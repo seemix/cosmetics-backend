@@ -46,11 +46,11 @@ describe('S2.1: проведене замовлення заморожене', (
     const updated = await payload.update({
       collection: 'orders',
       id: order.id,
-      data: { status: 'paid' },
+      data: { status: 'shipped' },
       depth: 0,
     })
 
-    expect(updated.status).toBe('paid')
+    expect(updated.status).toBe('shipped')
     expect(updated.total).toBe(1800)
     expect(updated.discount).toBe(200)
     expect(updated.items?.[0]?.price).toBe(1000)
@@ -84,7 +84,7 @@ describe('S2.1: проведене замовлення заморожене', (
     const { order } = await postedOrder()
 
     await expect(
-      payload.update({ collection: 'orders', id: order.id, data: { status: 'paid', ...patch(order) } }),
+      payload.update({ collection: 'orders', id: order.id, data: { status: 'shipped', ...patch(order) } }),
     ).rejects.toThrow(/cannot be edited|нельзя|nu poate/i)
 
     const after = await payload.findByID({ collection: 'orders', id: order.id, depth: 0 })

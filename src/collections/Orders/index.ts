@@ -112,7 +112,6 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       options: [
         { label: label('custom:status:pending'), value: 'pending' },
         { label: label('custom:status:backorder'), value: 'backorder' },
-        { label: label('custom:status:paid'), value: 'paid' },
         { label: label('custom:status:shipped'), value: 'shipped' },
         { label: label('custom:status:cancelled'), value: 'cancelled' },
       ],

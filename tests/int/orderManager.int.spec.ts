@@ -282,7 +282,7 @@ describe('M3: знімок менеджера в замовленні (розд.
   })
 
   describe('переходи статусів (В23)', () => {
-    type Status = 'pending' | 'paid' | 'backorder' | 'shipped' | 'cancelled'
+    type Status = 'pending' | 'backorder' | 'shipped' | 'cancelled'
 
     const orderIn = async (status: Status) => {
       const order = await payload.create({
@@ -312,14 +312,9 @@ describe('M3: знімок менеджера в замовленні (розд.
     })
 
     it.each<[Status, Status]>([
-      ['pending', 'paid'],
       ['pending', 'cancelled'],
       ['backorder', 'shipped'],
-      ['backorder', 'paid'],
       ['backorder', 'cancelled'],
-      ['paid', 'backorder'],
-      ['paid', 'pending'],
-      ['paid', 'shipped'],
       ['shipped', 'pending'],
     ])('manager: %s → %s відхиляється (403)', async (from, to) => {
       const order = await orderIn(from)
@@ -328,14 +323,11 @@ describe('M3: знімок менеджера в замовленні (розд.
     })
 
     it.each<[Status, Status]>([
-      ['pending', 'paid'],
       ['pending', 'backorder'],
       ['pending', 'cancelled'],
       ['backorder', 'pending'],
-      ['backorder', 'paid'],
       ['backorder', 'cancelled'],
-      ['paid', 'backorder'],
-      ['paid', 'shipped'],
+      ['pending', 'shipped'],
     ])('admin: %s → %s проходить', async (from, to) => {
       const order = await orderIn(from)
       const updated = await updateAs(admin, order.id, { status: to })

@@ -8,7 +8,6 @@ export const ro: CustomTranslationsObject = {
       reversed: 'Stornat',
       pending: 'În așteptare',
       backorder: 'La comandă',
-      paid: 'Plătită',
       shipped: 'Expediată',
       cancelled: 'Anulată',
     },

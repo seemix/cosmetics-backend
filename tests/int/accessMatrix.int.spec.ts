@@ -452,7 +452,6 @@ describe('M1: матриця прав (розд. 11)', () => {
 
     it.each([
       ['pending → cancelled', 'pending', { status: 'cancelled' }],
-      ['pending → paid', 'pending', { status: 'paid' }],
       ['shipped → pending', 'shipped', { status: 'pending' }],
       ['shipped → cancelled', 'shipped', { status: 'cancelled' }],
       ['зміна total відвантаженого', 'shipped', { total: 1 }],

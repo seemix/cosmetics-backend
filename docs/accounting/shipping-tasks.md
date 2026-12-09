@@ -25,7 +25,7 @@ P1 містить міграцію: її запускають відразу п�
 
 ## Задачі
 
-- [ ] **P1. Прибрати статус `paid`.**
+- [x] **P1. Прибрати статус `paid`.**
   Складність: M. Модель: **Opus 5.5**.
   Файли: `src/collections/Orders/index.ts`, `src/services/orders/orderState.ts`,
   `src/services/orders/reservationExpiry.ts`, `src/endpoints/reservationSummary.ts`,

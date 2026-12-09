@@ -8,7 +8,7 @@ import { requireSession } from '@/services/stock/session'
  * Перевірка й перебудова кешу залишків з журналу `stock-moves` (docs/accounting/design.md, розд. 4.4).
  * Журнал джерело правди: `stock-balances` має дорівнювати Σ qtyDelta за {product, warehouse},
  * `product-costs` Σ qtyDelta і Σ valueDeltaBani за product. `stock-balances.reserved` (В23) має
- * дорівнювати Σ `accounting.reservedItems[].qty` замовлень у `pending` і `paid`. Запускати в неробочий час:
+ * дорівнювати Σ `accounting.reservedItems[].qty` замовлень у `pending`. Запускати в неробочий час:
  * проведення, що йдуть паралельно, дають розбіжності, яких насправді немає.
  */
 
@@ -47,8 +47,8 @@ type BalanceRow = { _id: { product: ObjectIdLike; warehouse: ObjectIdLike }; qty
 type CostRow = { _id: ObjectIdLike; qty: number; valueBani: number }
 type ReservedRow = { _id: { product: ObjectIdLike; warehouse: ObjectIdLike }; qty: number }
 
-/** Статуси, у яких замовлення тримає резерв (В23). */
-const RESERVING_STATUSES = ['pending', 'paid']
+/** Статуси, у яких замовлення тримає резерв (В23; `paid` прибрано В24). */
+const RESERVING_STATUSES = ['pending']
 
 type Session = Awaited<ReturnType<typeof requireSession>>
 

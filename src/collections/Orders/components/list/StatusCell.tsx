@@ -12,12 +12,11 @@ type PillStyle = NonNullable<ComponentProps<typeof Pill>['pillStyle']>
 const STATUS_STYLE: Record<string, PillStyle> = {
   pending: 'warning',
   backorder: 'error',
-  paid: 'success',
   shipped: 'success',
   cancelled: 'light-gray',
 }
 
-type Status = 'pending' | 'backorder' | 'paid' | 'shipped' | 'cancelled'
+type Status = 'pending' | 'backorder' | 'shipped' | 'cancelled'
 
 /** Клітинка статусу замовлення: кольорова мітка. */
 export const OrderStatusCell = ({ cellData, i18n, rowData }: DefaultServerCellComponentProps) => {

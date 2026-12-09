@@ -8,7 +8,6 @@ export const ru: CustomTranslationsObject = {
       reversed: 'Сторнирован',
       pending: 'Ожидает',
       backorder: 'Под заказ',
-      paid: 'Оплачен',
       shipped: 'Отправлен',
       cancelled: 'Отменён',
     },

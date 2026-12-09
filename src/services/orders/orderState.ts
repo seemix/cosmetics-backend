@@ -25,10 +25,10 @@ export const isOrderAwaitingPosting = (order: OrderStateLike): boolean =>
 export const isOrderHistorical = (order: OrderStateLike): boolean =>
   !isOrderPosted(order) && order?.accounting?.stockTracked !== true
 
-/** Статуси, у яких облікове замовлення тримає резерв (В23). */
-const RESERVING_STATUSES = ['pending', 'paid']
+/** Статуси, у яких облікове замовлення тримає резерв (В23; `paid` прибрано В24). */
+const RESERVING_STATUSES = ['pending']
 
-/** Облікове замовлення до відвантаження в `pending` чи `paid`: має тримати резерв товару (В23). */
+/** Облікове замовлення до відвантаження в `pending`: має тримати резерв товару (В23). */
 export const isOrderReserving = (order: OrderStateLike): boolean =>
   isOrderAwaitingPosting(order) && RESERVING_STATUSES.includes(order?.status ?? '')
 

@@ -26,7 +26,7 @@ describe('швидкі фільтри списку замовлень', () => {
   })
 
   it('статус замінює лише свою умову й лишає інші', () => {
-    const start: Where = { or: [{ and: [{ total: { greater_than: 100 } }, { status: { equals: 'paid' } }] }] }
+    const start: Where = { or: [{ and: [{ total: { greater_than: 100 } }, { status: { equals: 'shipped' } }] }] }
     const next = replaceFieldConditions(start, 'status', statusConditions('pending'))
 
     expect(next).toEqual({ or: [{ and: [{ total: { greater_than: 100 } }, { status: { equals: 'pending' } }] }] })
@@ -34,7 +34,7 @@ describe('швидкі фільтри списку замовлень', () => {
   })
 
   it('«Усі» знімає умову поля, порожній фільтр стає {}', () => {
-    const withStatus = replaceFieldConditions(undefined, 'status', statusConditions('paid'))
+    const withStatus = replaceFieldConditions(undefined, 'status', statusConditions('shipped'))
     expect(hasFieldConditions(withStatus, 'status')).toBe(true)
 
     const cleared = replaceFieldConditions(withStatus, 'status', [])
@@ -65,10 +65,10 @@ describe('швидкі фільтри списку замовлень', () => {
   it('кожна група «АБО» отримує умову', () => {
     const where: Where = { or: [{ and: [{ total: { equals: 1 } }] }, { and: [{ total: { equals: 2 } }] }] }
 
-    expect(replaceFieldConditions(where, 'status', statusConditions('paid'))).toEqual({
+    expect(replaceFieldConditions(where, 'status', statusConditions('shipped'))).toEqual({
       or: [
-        { and: [{ total: { equals: 1 } }, { status: { equals: 'paid' } }] },
-        { and: [{ total: { equals: 2 } }, { status: { equals: 'paid' } }] },
+        { and: [{ total: { equals: 1 } }, { status: { equals: 'shipped' } }] },
+        { and: [{ total: { equals: 2 } }, { status: { equals: 'shipped' } }] },
       ],
     })
   })

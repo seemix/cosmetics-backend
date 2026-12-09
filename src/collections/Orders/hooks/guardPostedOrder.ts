@@ -21,7 +21,7 @@ export const guardPostedOrder: CollectionBeforeChangeHook = ({ data, originalDoc
     throw new APIError(customT(req.t)('custom:error:cancelledOrderFinal'), 409, undefined, true)
   }
 
-  // Замовлення, проведені до В20 при створенні, могли лишитися в `pending`/`paid`: їм статус змінювати можна.
+  // Замовлення, проведені до В20 при створенні, могли лишитися в `pending`: їм статус змінювати можна.
   if (isOrderPosted(originalDoc) && originalDoc.status === 'shipped' && statusChanged && data.status !== 'cancelled') {
     throw new APIError(customT(req.t)('custom:error:postedOrderStatus'), 409, undefined, true)
   }

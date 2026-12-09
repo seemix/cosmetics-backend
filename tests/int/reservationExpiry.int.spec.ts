@@ -39,10 +39,6 @@ describe('В23: строк резерву (сервіс)', () => {
     expect(isReservationExpired({ status: 'pending', accounting: { reservedItems: [{ qty: 1 }] } }, 1, now)).toBe(false)
   })
 
-  it('paid із резервом прострочується, як pending', () => {
-    expect(isReservationExpired(reserved(5, { status: 'paid' }), 3, now)).toBe(true)
-  })
-
   it('expiryDate і expiredBefore рахують від reservedAt і від now', () => {
     expect(expiryDate('2026-06-01T00:00:00.000Z', 2)?.toISOString()).toBe('2026-06-03T00:00:00.000Z')
     expect(expiredBefore(2, now)?.toISOString()).toBe('2026-06-08T12:00:00.000Z')

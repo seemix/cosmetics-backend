@@ -10,7 +10,6 @@ export const en = {
       reversed: 'Reversed',
       pending: 'Pending',
       backorder: 'Backorder',
-      paid: 'Paid',
       shipped: 'Shipped',
       cancelled: 'Cancelled',
     },

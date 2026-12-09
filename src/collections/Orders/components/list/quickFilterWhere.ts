@@ -4,7 +4,7 @@ import type { Where } from 'payload'
 export const STATUS_FIELD = 'status'
 export const DATE_FIELD = 'createdAt'
 
-export const ORDER_STATUSES = ['pending', 'backorder', 'paid', 'shipped', 'cancelled'] as const
+export const ORDER_STATUSES = ['pending', 'backorder', 'shipped', 'cancelled'] as const
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
 
 export const DATE_PRESETS = ['today', 'yesterday', 'last7', 'last30', 'thisMonth'] as const

@@ -196,7 +196,7 @@ describe('A13: перевірка й перебудова кешу залишк�
 
       // a: два замовлення тримають 2 + 3, у кеші 0.
       await orderWithReservation('pending', [[a, mainId, 2]])
-      await orderWithReservation('paid', [
+      await orderWithReservation('pending', [
         [a, mainId, 3],
         [c, shopId, 1],
       ])

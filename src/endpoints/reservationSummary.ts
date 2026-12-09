@@ -4,7 +4,7 @@ import { checkRole } from '@/access/utilities'
 import { expiredBefore } from '@/services/orders/reservationExpiry'
 
 export type ReservationSummary = {
-  /** Замовлення в pending/paid із резервом, строк якого минув. */
+  /** Замовлення в pending із резервом, строк якого минув. */
   expiredCount: number
   backorderCount: number
   /** Позиції stock-balances, де reserved > qty (перепродаж). */
@@ -26,7 +26,7 @@ export const getReservationSummary = async (req: PayloadRequest): Promise<Reserv
   const expiredWhere: Where | null = before
     ? {
         and: [
-          { status: { in: ['pending', 'paid'] } },
+          { status: { equals: 'pending' } },
           { 'accounting.reservedAt': { less_than: before.toISOString() } },
         ],
       }

@@ -37,7 +37,7 @@ export const ReservationWidget = async ({ req }: WidgetServerProps) => {
   // Фільтр списку замовлень у форматі, який розбирає Payload: where[and][0][status][in]=...
   const expiredHref = before
     ? listURL({
-        'where[and][0][status][in]': 'pending,paid',
+        'where[and][0][status][in]': 'pending',
         'where[and][1][accounting.reservedAt][less_than]': before.toISOString(),
       })
     : null

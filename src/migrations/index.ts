@@ -6,6 +6,7 @@ import * as migration_20261027_110000_customer_balance_debts from './20261027_11
 import * as migration_20261028_100000_opening_stock_warehouse from './20261028_100000_opening_stock_warehouse';
 import * as migration_20261122_100000_reserve_pending_orders from './20261122_100000_reserve_pending_orders';
 import * as migration_20261122_200000_backfill_order_numbers from './20261122_200000_backfill_order_numbers';
+import * as migration_20261209_100000_remove_paid_status from './20261209_100000_remove_paid_status';
 
 export const migrations = [
   {
@@ -47,5 +48,10 @@ export const migrations = [
     up: migration_20261122_200000_backfill_order_numbers.up,
     down: migration_20261122_200000_backfill_order_numbers.down,
     name: '20261122_200000_backfill_order_numbers'
+  },
+  {
+    up: migration_20261209_100000_remove_paid_status.up,
+    down: migration_20261209_100000_remove_paid_status.down,
+    name: '20261209_100000_remove_paid_status'
   },
 ];

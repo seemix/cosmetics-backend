@@ -213,7 +213,7 @@ export interface UserAuthOperations {
 export interface Order {
   id: string;
   customer?: (string | null) | User;
-  status?: ('pending' | 'backorder' | 'paid' | 'shipped' | 'cancelled') | null;
+  status?: ('pending' | 'backorder' | 'shipped' | 'cancelled') | null;
   warehouse?: (string | null) | Warehouse;
   total: number;
   orderNumber?: string | null;

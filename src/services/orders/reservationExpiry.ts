@@ -25,11 +25,11 @@ export const expiryDate = (reservedAt: Date | string | null | undefined, days: u
 }
 
 /**
- * Резерв прострочений: замовлення в `pending`/`paid` має знімок резерву, і строк минув
+ * Резерв прострочений: замовлення в `pending` має знімок резерву, і строк минув
  * (рівно N днів ще не прострочено). `backorder` без резерву прострочитись не може.
  */
 export const isReservationExpired = (order: ExpiryOrder, days: unknown, now: Date = new Date()): boolean => {
-  if (!order || !['pending', 'paid'].includes(order.status ?? '')) return false
+  if (!order || order.status !== 'pending') return false
   if (!Array.isArray(order.accounting?.reservedItems) || order.accounting.reservedItems.length === 0) return false
 
   const expires = expiryDate(order.accounting.reservedAt, days)
