@@ -9,6 +9,7 @@ import { getCustomerStatement } from '@/services/finance/customerStatement.servi
 import { dayKey, periodBounds } from '@/utilities/period'
 
 import { TestData } from './helpers/fixtures'
+import { shipOnCredit } from './helpers/ship'
 import { silenceSideEffects } from './helpers/orderCall'
 import { shiftDay } from './helpers/reports'
 import {
@@ -120,6 +121,7 @@ describe('Виписка по клієнту (розд. 6.5)', () => {
       collection: 'orders',
       user: admin,
       data: { items: [{ product, quantity: 1, price: 0 }], total: 0, status: 'shipped', customer } as never,
+      context: shipOnCredit,
       depth: 0,
     })
     orders.push(String(order.id))

@@ -1,4 +1,4 @@
-import type { CollectionAfterChangeHook } from 'payload'
+import type { CollectionAfterChangeHook, PayloadRequest } from 'payload'
 
 import { releaseOrderPayment, settleCustomer } from '@/services/finance/customerBalance.service'
 import { requireSession } from '@/services/stock/session'
@@ -13,15 +13,33 @@ const idOf = (value: unknown) =>
  * - скасоване замовлення клієнта повертає свою оплату на аванс, і той гасить інші борги.
  * Гостьові замовлення балансу не мають. Має йти після `cancelOrderStock`, до сповіщень.
  */
+/**
+ * Дата проведення з бази в сесії транзакції. `doc` у afterChange уже пройшов читання з правами
+ * користувача, і manager `accounting.stockPostedAt` не бачить: без цього відвантаження менеджером
+ * не гасило замовлення авансом клієнта.
+ */
+const storedStockPostedAt = async (req: PayloadRequest, id: string): Promise<Date | string | null> => {
+  const session = await requireSession(req)
+  const orders = req.payload.db.collections['orders']
+  const stored = await orders.collection.findOne<{ accounting?: { stockPostedAt?: Date | null } }>(
+    { _id: new orders.base.Types.ObjectId(id) },
+    { session, projection: { 'accounting.stockPostedAt': 1 } },
+  )
+  return stored?.accounting?.stockPostedAt ?? null
+}
+
 export const settleCustomerBalance: CollectionAfterChangeHook = async ({ doc, previousDoc, operation, req }) => {
   const customer = idOf(doc.customer)
   if (!customer) return doc
 
   const ref = { collection: 'orders', id: String(doc.id), number: doc.orderNumber ?? undefined }
-  const justPosted = Boolean(doc.accounting?.stockPostedAt) && (operation === 'create' || !previousDoc?.accounting?.stockPostedAt)
+  const stockPostedAt =
+    doc.status === 'shipped' && (operation === 'create' || !previousDoc?.accounting?.stockPostedAt)
+      ? await storedStockPostedAt(req, String(doc.id))
+      : null
 
-  if (justPosted) {
-    await settleCustomer(req, { customer, first: String(doc.id), doc: ref, date: new Date(doc.accounting.stockPostedAt) })
+  if (stockPostedAt) {
+    await settleCustomer(req, { customer, first: String(doc.id), doc: ref, date: new Date(stockPostedAt) })
   } else if (operation === 'update' && doc.status === 'cancelled' && previousDoc?.status !== 'cancelled') {
     const cancelledAt = doc.accounting?.cancelledAt
     await releaseOrderPayment(req, { order: String(doc.id), customer, doc: ref, date: cancelledAt ? new Date(cancelledAt) : new Date() })

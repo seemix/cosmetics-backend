@@ -8,6 +8,7 @@ import config from '@/payload.config'
 
 import { makeRequest, TestData } from './helpers/fixtures'
 import { silenceSideEffects } from './helpers/orderCall'
+import { shipOnCredit } from './helpers/ship'
 import { cleanupStock, deleteDocumentsDirectly, qtyAt, stockUp, type AuthUser } from './helpers/stock'
 
 type Role = 'admin' | 'manager' | 'customer' | 'guest'
@@ -84,11 +85,12 @@ const adminOrder = async (customer?: string, status = 'pending') => {
   })
   orders.push(String(order.id))
   if (status === 'pending') return order
-  return payload.update({ collection: 'orders', id: order.id, data: { status } as never, depth: 0 })
+  return payload.update({ collection: 'orders', id: order.id, data: { status } as never, depth: 0, context: shipOnCredit })
 }
 
+/** Відвантаження неоплаченого замовлення клієнта йде в кредит (В24). */
 const managerUpdate = (id: string | number, changes: Record<string, unknown>) =>
-  payload.update({ collection: 'orders', id, data: changes as never, user: users.manager, overrideAccess: false, depth: 0 })
+  payload.update({ collection: 'orders', id, data: changes as never, user: users.manager, overrideAccess: false, depth: 0, context: shipOnCredit })
 
 const rest = async (path: string, user?: AuthUser) => {
   const headers: Record<string, string> = {}
@@ -100,10 +102,10 @@ const rest = async (path: string, user?: AuthUser) => {
   return { status: response.status, body: (await response.json()) as any }
 }
 
-/** Manager бачить у accounting лише поля резерву (В23): без собівартості, виручки й проведення. */
+/** Manager бачить у accounting лише поля резерву (В23) і кредиту (В24): без собівартості, виручки й проведення. */
 const expectReservationOnly = (accounting: unknown) => {
   const keys = Object.keys((accounting as Record<string, unknown> | undefined) ?? {})
-  expect(keys.filter((key) => !['reservedItems', 'reservedAt', 'shortages', 'id'].includes(key))).toEqual([])
+  expect(keys.filter((key) => !['reservedItems', 'reservedAt', 'shortages', 'creditBani', 'creditApprovedBy', 'creditApprovedAt', 'id'].includes(key))).toEqual([])
 }
 
 describe('M1: матриця прав (розд. 11)', () => {
@@ -146,6 +148,10 @@ describe('M1: матриця прав (розд. 11)', () => {
     await payload.updateGlobal({ slug: 'accounting-settings', data: { stockControlEnabled: previousSettings.stockControlEnabled } as never })
     await payload.updateGlobal({ slug: 'accounting-settings', data: previousSettings as never }).catch(() => {})
     await deleteDocumentsDirectly(payload, 'orders', orders)
+    // Відвантаження в кредит пише баланс клієнтів (В24).
+    const buyers = [String(users.customer.id), String(otherCustomer.id)]
+    await payload.delete({ collection: 'customer-moves', where: { customer: { in: buyers } } })
+    await payload.delete({ collection: 'customer-balances', where: { customer: { in: buyers } } })
     await cleanupStock(payload, products, warehouses)
     await data.cleanup()
   })
@@ -416,8 +422,15 @@ describe('M1: матриця прав (розд. 11)', () => {
 
     it('update статусу: admin і manager (pending → shipped), customer і гість ні', async () => {
       await expectMatrix(async (role) => {
-        const order = await adminOrder()
-        await payload.update({ collection: 'orders', id: order.id, data: { status: 'shipped' }, user: userOf(role), overrideAccess: false })
+        const order = await adminOrder(String(users.customer.id))
+        await payload.update({
+          collection: 'orders',
+          id: order.id,
+          data: { status: 'shipped' },
+          user: userOf(role),
+          overrideAccess: false,
+          context: shipOnCredit,
+        })
       }, ADMIN_MANAGER)
     })
 
@@ -425,7 +438,7 @@ describe('M1: матриця прав (розд. 11)', () => {
       const pending = await adminOrder()
       await payload.delete({ collection: 'orders', id: pending.id, user: users.admin, overrideAccess: false })
 
-      const posted = await adminOrder(undefined, 'shipped')
+      const posted = await adminOrder(String(users.customer.id), 'shipped')
       await expectMatrix(async (role) => {
         if (role === 'admin') return
         await payload.delete({ collection: 'orders', id: posted.id, user: userOf(role), overrideAccess: false })
@@ -510,7 +523,7 @@ describe('M1: матриця прав (розд. 11)', () => {
       const before = await qtyAt(payload, publishedProduct, shop)
       const order = await payload.create({
         collection: 'orders',
-        data: { items: [{ product: publishedProduct, quantity: 2, price: 1 }], total: 0, warehouse: shop } as never,
+        data: { items: [{ product: publishedProduct, quantity: 2, price: 1 }], total: 0, warehouse: shop, customer: String(users.customer.id) } as never,
         user: users.manager,
         overrideAccess: false,
         depth: 0,

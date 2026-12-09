@@ -6,6 +6,7 @@ import type { CashOperation, Order } from '@/payload-types'
 import { getCustomerDebts, getCustomerDebtTotals } from '@/services/finance/debts.service'
 
 import { TestData } from './helpers/fixtures'
+import { shipOnCredit } from './helpers/ship'
 import { silenceSideEffects } from './helpers/orderCall'
 import { type AuthUser, cleanupStock, createAdmin, deleteDocumentsDirectly, stockUp } from './helpers/stock'
 
@@ -67,6 +68,7 @@ const newOrder = async ({
       user: admin,
       data: { items: [{ product, quantity: 1, price: 0 }], total: 0, status: 'shipped', ...(buyer ? { customer: buyer } : {}) } as never,
       depth: 0,
+      context: shipOnCredit,
     })
     .finally(() => settings({ stockControlEnabled: true }))
   orders.push(String(order.id))
@@ -255,7 +257,9 @@ describe('C5: борги покупців', () => {
     })
 
     it('підсумок по клієнтах: гості в окремій групі без клієнта', async () => {
-      const [mine, guest] = [await newOrder({ owner: customer }), await newOrder({ guest: true })]
+      // Неоплачене гостьове замовлення не проводиться (В24): борг гостя — початковий борг історичного замовлення.
+      const [mine, guest] = [await newOrder({ owner: customer }), await newOrder({ historical: true, guest: true })]
+      await debtOn(guest, 5000)
       await receive(mine, 1000)
 
       const debts = await debtsOf({ customer })

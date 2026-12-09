@@ -7,6 +7,7 @@ import type { CashOperation, Order } from '@/payload-types'
 import { applyCashMoves } from '@/services/finance/cashLedger.service'
 
 import { TestData } from './helpers/fixtures'
+import { shipOnCredit } from './helpers/ship'
 import { silenceSideEffects } from './helpers/orderCall'
 import {
   cleanupStock,
@@ -62,6 +63,7 @@ const newOrder = async (customer: string, retailPrice = 100): Promise<Order> => 
     collection: 'orders',
     user: admin,
     data: { items: [{ product, quantity: 1, price: 0 }], total: 0, status: 'shipped', customer } as never,
+    context: shipOnCredit,
     depth: 0,
   })
   orders.push(String(order.id))

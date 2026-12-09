@@ -5,12 +5,14 @@ import { email, text } from 'payload/shared'
 import { createOrder } from '@/collections/Orders/endpoints/createOrder'
 import { acceptPayment } from '@/collections/Orders/endpoints/acceptPayment'
 import { getOrderPayments } from '@/collections/Orders/endpoints/getOrderPayments'
+import { shipExistingOrder, shipNewOrder, shipPreview } from '@/collections/Orders/endpoints/shipOrder'
 import { setOrderNumber } from '@/collections/Orders/hooks/setOrderNumber'
 import { getMyOrders } from '@/collections/Orders/endpoints/getMyOrders'
 import { reservationSummary } from '@/endpoints/reservationSummary'
 import { sendNewOrderNotification } from '@/collections/Orders/hooks/sendNewOrderNotification'
 import { assignAccountingFields } from '@/collections/Orders/hooks/assignAccountingFields'
 import { postOrderStock } from '@/collections/Orders/hooks/postOrderStock'
+import { guardOrderSettlement } from '@/collections/Orders/hooks/guardOrderSettlement'
 import { writeOrderStockMoves } from '@/collections/Orders/hooks/writeOrderStockMoves'
 import {
   cancelOrderStock,
@@ -41,6 +43,9 @@ const adminCreateOnly = { read: adminOrManagerField, create: adminOrManagerField
 
 /** Поля резерву (В23): бачать admin і manager, змінюють лише хуки (Local API без перевірки доступу). */
 const reservationFieldAccess = { read: adminOrManagerField, create: () => false, update: () => false }
+
+/** Кредит при проведенні (В24): бачать admin і manager, пише лише `guardOrderSettlement`. */
+const creditFieldAccess = reservationFieldAccess
 
 /** Облікові поля групи `accounting` без резерву: лише admin (собівартість, виручка). */
 const adminOnlyRead = { read: adminOnlyFieldAccess }
@@ -411,11 +416,22 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
             { name: 'available', label: label('custom:field:available'), type: 'number', required: true },
           ],
         },
+        // Кредит при проведенні (В24): залишок, відвантажений без оплати, хто й коли його дозволив.
+        moneyField({ name: 'creditBani', label: label('custom:field:creditBani'), access: creditFieldAccess, admin: { readOnly: true } }),
+        {
+          name: 'creditApprovedBy',
+          label: label('custom:field:creditApprovedBy'),
+          type: 'relationship',
+          relationTo: 'users',
+          access: creditFieldAccess,
+          admin: { readOnly: true },
+        },
+        { name: 'creditApprovedAt', label: label('custom:field:creditApprovedAt'), type: 'date', access: creditFieldAccess, admin: { readOnly: true } },
       ],
     },
   ],
   indexes: [{ fields: ['manager', 'createdAt'] }],
-  endpoints: [createOrder, getMyOrders, acceptPayment, getOrderPayments, reservationSummary],
+  endpoints: [createOrder, getMyOrders, acceptPayment, getOrderPayments, reservationSummary, shipPreview, shipNewOrder, shipExistingOrder],
   hooks: {
     beforeOperation: [guardSortFields],
     // Додаємо хук перед збереженням замовлення.
@@ -427,7 +443,8 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       prepareOrderCancel,
       populatePricesAndTotal,
       assignAccountingFields,
-      postOrderStock,
+      postOrderStock,
+      guardOrderSettlement,
       releaseCancelledReservation,
     ],
     afterChange: [writeOrderStockMoves, cancelOrderStock, settleCustomerBalance, sendNewOrderNotification],

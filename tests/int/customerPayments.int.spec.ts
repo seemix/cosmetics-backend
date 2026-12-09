@@ -8,6 +8,7 @@ import { applyCashMoves } from '@/services/finance/cashLedger.service'
 import { getOrderRevenueBani } from '@/services/finance/orderPayments.service'
 
 import { TestData } from './helpers/fixtures'
+import { shipOnCredit } from './helpers/ship'
 import { silenceSideEffects } from './helpers/orderCall'
 import {
   cleanupStock,
@@ -82,9 +83,9 @@ const newCustomer = async () => {
 }
 
 /**
- * Замовлення з адмінки на 1 шт. за 100,00: відвантажене й проведене, якщо облік увімкнено; `pending`
- * чекає відвантаження (В20). Кожне має свого клієнта, бо гроші клієнта гасять усі його борги (розд. 6.4);
- * гостьове без клієнта.
+ * Замовлення з адмінки на 1 шт. за 100,00: відвантажене (в кредит, В24) й проведене, якщо облік увімкнено;
+ * `pending` чекає відвантаження (В20). Кожне має свого клієнта, бо гроші клієнта гасять усі його борги
+ * (розд. 6.4); гостьове без клієнта й лишається `pending`: неоплачений гість не відвантажується (В24).
  */
 const newOrder = async (options: { guest?: boolean; pending?: boolean } = {}): Promise<Order> => {
   const product = String((await data.product({ brand, retailPrice: 100 })).id)
@@ -97,10 +98,11 @@ const newOrder = async (options: { guest?: boolean; pending?: boolean } = {}): P
     data: {
       items: [{ product, quantity: 1, price: 0 }],
       total: 0,
-      status: options.pending ? 'pending' : 'shipped',
+      status: options.pending || options.guest ? 'pending' : 'shipped',
       ...(options.guest ? {} : { customer: await newCustomer() }),
     } as never,
     depth: 0,
+    context: shipOnCredit,
   })
   orders.push(String(order.id))
   return order
@@ -123,7 +125,7 @@ const paymentOf = async (order: Order) => {
 }
 
 const setStatus = (order: Order, status: Order['status']) =>
-  payload.update({ collection: 'orders', id: order.id, user: admin, data: { status }, depth: 0 })
+  payload.update({ collection: 'orders', id: order.id, user: admin, data: { status }, depth: 0, context: shipOnCredit })
 
 type PaymentType = Extract<CashOperation['type'], 'customer_receipt' | 'customer_refund'>
 
@@ -483,7 +485,7 @@ describe('C3: надходження й повернення від покупц
       await pay('customer_receipt', order, account, 10000)
 
       await expect(setStatus(order, 'cancelled')).rejects.toThrow(/refund the customer/)
-      expect((await orderOf(order)).status).toBe('shipped')
+      expect((await orderOf(order)).status).toBe('pending')
 
       await pay('customer_refund', order, account, 10000)
       const cancelled = await setStatus(order, 'cancelled')
@@ -557,9 +559,13 @@ describe('C3: надходження й повернення від покупц
       ).rejects.toThrow(/paid or historical/)
       await expect(payload.delete({ collection: 'orders', id: order.id, user: admin })).rejects.toThrow(/has payments/)
 
+      // Гість з залишком не відвантажується навіть з дозволом кредиту (В24).
+      await expect(setStatus(order, 'shipped')).rejects.toMatchObject({ status: 409 })
+      await pay('customer_receipt', order, account, 6000)
+
       const shipped = await setStatus(order, 'shipped')
       expect(shipped.accounting?.stockPostedAt).toBeTruthy()
-      expect(await paymentOf(order)).toEqual({ paidBani: 4000, paymentState: 'partial', status: 'shipped' })
+      expect(await paymentOf(order)).toEqual({ paidBani: 10000, paymentState: 'paid', status: 'shipped' })
     })
 
     it('клієнт pending: надходження по замовленню йде на аванс, відвантаження гасить замовлення авансом', async () => {

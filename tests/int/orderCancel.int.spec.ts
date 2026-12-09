@@ -6,6 +6,7 @@ import type { Order } from '@/payload-types'
 
 import { TestData } from './helpers/fixtures'
 import { silenceSideEffects } from './helpers/orderCall'
+import { shipOnCredit } from './helpers/ship'
 import {
   cleanupStock,
   costOf,
@@ -22,6 +23,7 @@ let data: TestData
 let admin: AuthUser
 let brand: string
 let warehouse: string
+let buyer: string
 let previousSettings: Record<string, unknown>
 
 const tag = `OCNL-${Date.now()}`
@@ -40,20 +42,27 @@ const newProduct = async () => {
   return id
 }
 
-/** Відвантажене замовлення з адмінки на тестовому складі: проводиться, якщо облік увімкнено (В20). */
-const adminOrder = async (product: string, quantity: number): Promise<Order> => {
+const setStatus = (order: Order, status: Order['status']) =>
+  payload.update({ collection: 'orders', id: order.id, user: admin, data: { status }, depth: 0, context: shipOnCredit })
+
+/**
+ * Відвантажене замовлення з адмінки на тестовому складі: проводиться, якщо облік увімкнено (В20).
+ * Замовлення клієнта відвантажується в кредит; гостьове лише повністю оплачене (В24).
+ */
+const adminOrder = async (product: string, quantity: number, { paidGuest = false } = {}): Promise<Order> => {
   const order = await payload.create({
     collection: 'orders',
     user: admin,
-    data: { items: [{ product, quantity, price: 0 }], total: 0, status: 'shipped' } as never,
+    data: { items: [{ product, quantity, price: 0 }], total: 0, ...(paidGuest ? {} : { status: 'shipped', customer: buyer }) } as never,
     depth: 0,
+    context: shipOnCredit,
   })
   orders.push(String(order.id))
-  return order
-}
+  if (!paidGuest) return order
 
-const setStatus = (order: Order, status: Order['status']) =>
-  payload.update({ collection: 'orders', id: order.id, user: admin, data: { status }, depth: 0 })
+  await payload.update({ collection: 'orders', id: order.id, data: { paidBani: order.accounting?.revenueBani ?? 0 }, depth: 0 })
+  return setStatus(order, 'shipped')
+}
 
 const rejection = (promise: Promise<unknown>) => promise.then(() => null, (reason: unknown) => reason)
 
@@ -64,6 +73,7 @@ describe('S2.5: скасування замовлення', () => {
     silenceSideEffects(payload)
     admin = await createAdmin(payload, data)
     brand = String((await data.brand()).id)
+    buyer = String((await data.user()).id)
 
     const doc = await payload.create({ collection: 'warehouses', data: { name: `${tag} shop`, code: `${tag}-shop` } })
     warehouse = String(doc.id)
@@ -84,6 +94,9 @@ describe('S2.5: скасування замовлення', () => {
     await settings(previousSettings).catch(() => {})
     // Проведені замовлення хук видалення не дає прибрати.
     await deleteDocumentsDirectly(payload, 'orders', orders)
+    // Відвантаження в кредит пише баланс клієнта (В24).
+    await payload.delete({ collection: 'customer-moves', where: { customer: { equals: buyer } } })
+    await payload.delete({ collection: 'customer-balances', where: { customer: { equals: buyer } } })
     await cleanupStock(payload, products, warehouses)
     await data.cleanup()
     vi.restoreAllMocks()
@@ -195,8 +208,8 @@ describe('S2.5: скасування замовлення', () => {
     const product = await newProduct()
     await stockUp(payload, product, warehouse, 2, 2000)
 
-    const order = await adminOrder(product, 1)
-    await payload.update({ collection: 'orders', id: order.id, user: admin, data: { paidBani: 100 }, depth: 0 })
+    // Оплачене замовлення клієнта скасовується з поверненням оплати на аванс (В14), тож тут гостьове.
+    const order = await adminOrder(product, 1, { paidGuest: true })
 
     const error = await rejection(setStatus(order, 'cancelled'))
     expect(error).toBeInstanceOf(APIError)

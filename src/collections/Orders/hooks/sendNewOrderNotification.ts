@@ -5,16 +5,21 @@ import { emailFooter } from '@/email-templates/email-footer'
 import { generateOrderEmailHtml } from '@/email-templates/new-order'
 import { getNormalizedOrders } from '@/collections/Orders/services/getNormalizedOrders'
 import { buildTelegramMessage } from '@/collections/Orders/services/buildTelegramMessage'
-import { runAfterCommit } from '@/services/notifications/afterCommit'
+import { isQueuedAfterCommit, runAfterCommit } from '@/services/notifications/afterCommit'
 import { sendEmailSafely } from '@/services/notifications/email'
 import { callTelegram } from '@/services/notifications/telegram'
 
 type HookArgs = Parameters<CollectionAfterChangeHook>[0]
 
 export const sendNewOrderNotification: CollectionAfterChangeHook = async (args) => {
-  // Хук виконується до коміту транзакції. Якщо транзакцію відкрив createOrder,
+  // Хук виконується до коміту транзакції. Якщо транзакцію відкрив ендпоінт (createOrder, shipOrder),
   // сповіщення підуть лише після коміту, тож для відкоченого замовлення їх не буде.
-  await runAfterCommit(args.req, () => notify(args))
+  // Кілька збережень одного замовлення в такій транзакції дають одне сповіщення з останнім станом;
+  // створене в ній замовлення лишається створенням (лист покупцю й нове повідомлення в Telegram).
+  const id = String(args.doc.id)
+  const created = args.operation === 'create' || isQueuedAfterCommit(args.req, `order-created:${id}`)
+  const operation = created ? 'create' : args.operation
+  await runAfterCommit(args.req, () => notify({ ...args, operation }), `order-${created ? 'created' : 'updated'}:${id}`)
 }
 
 const notify = async ({ doc, req, operation }: HookArgs) => {

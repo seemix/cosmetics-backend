@@ -7,6 +7,7 @@ import { endOfDay, startOfDay } from '@/utilities/period'
 
 import { TestData } from './fixtures'
 import { silenceSideEffects } from './orderCall'
+import { shipOnCredit } from './ship'
 import { type AuthUser, cleanupStock, createAdmin, deleteDocumentsDirectly, inTransaction } from './stock'
 
 /**
@@ -92,6 +93,12 @@ export class ReportScenario {
   private readonly warehouses: string[] = []
   private previousSettings: Record<string, unknown> = {}
   private counter = 0
+  private defaultBuyer?: string
+
+  private async buyer() {
+    this.defaultBuyer ??= String((await this.data.user()).id)
+    return this.defaultBuyer
+  }
 
   constructor(
     readonly payload: Payload,
@@ -271,12 +278,17 @@ export class ReportScenario {
     return post ? this.post('purchases', id) : doc
   }
 
+  /**
+   * Відвантажене неоплачене замовлення, у кредит (В24). Гість з залишком не відвантажується, тож
+   * без `customer` замовлення отримує спільного клієнта сценарію.
+   */
   async order(items: Array<{ product: string; quantity: number }>, { customer }: { customer?: string } = {}): Promise<Order> {
     const order = await this.payload.create({
       collection: 'orders',
       user: this.admin,
-      data: { items: items.map((item) => ({ ...item, price: 0 })), total: 0, status: 'shipped', ...(customer ? { customer } : {}) } as never,
+      data: { items: items.map((item) => ({ ...item, price: 0 })), total: 0, status: 'shipped', customer: customer ?? (await this.buyer()) } as never,
       depth: 0,
+      context: shipOnCredit,
     })
     this.track('orders', order.id)
     return order
@@ -369,6 +381,10 @@ export class ReportScenario {
     await this.payload.delete({ collection: 'cash-accounts', where: { id: { in: accounts } } })
     await this.payload.delete({ collection: 'expense-categories', where: { id: { in: this.docs['expense-categories'] ?? [] } } })
     await this.payload.delete({ collection: 'suppliers', where: { id: { in: this.docs.suppliers ?? [] } } })
+    if (this.defaultBuyer) {
+      await this.payload.delete({ collection: 'customer-moves', where: { customer: { equals: this.defaultBuyer } } })
+      await this.payload.delete({ collection: 'customer-balances', where: { customer: { equals: this.defaultBuyer } } })
+    }
     await cleanupStock(this.payload, this.products, this.warehouses)
     await this.data.cleanup()
   }

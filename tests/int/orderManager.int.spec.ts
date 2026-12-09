@@ -6,6 +6,7 @@ import config from '@/payload.config'
 
 import { makeRequest, TestData } from './helpers/fixtures'
 import { callCreateOrder, shippingAddress, silenceSideEffects } from './helpers/orderCall'
+import { shipOnCredit } from './helpers/ship'
 import { cleanupStock, deleteDocumentsDirectly, qtyAt, stockUp, type AuthUser } from './helpers/stock'
 
 let payload: Payload
@@ -96,6 +97,11 @@ describe('M3: знімок менеджера в замовленні (розд.
 
   afterAll(async () => {
     await payload.updateGlobal({ slug: 'accounting-settings', data: previousSettings as never }).catch(() => {})
+    // Відвантаження в кредит пише баланс клієнтів (В24).
+    const { docs } = await payload.find({ collection: 'orders', where: { id: { in: orders } }, pagination: false, depth: 0 })
+    const buyers = docs.flatMap((doc) => (doc.customer ? [idOf(doc.customer)] : []))
+    await payload.delete({ collection: 'customer-moves', where: { customer: { in: buyers } } })
+    await payload.delete({ collection: 'customer-balances', where: { customer: { in: buyers } } })
     await deleteDocumentsDirectly(payload, 'orders', orders)
     await cleanupStock(payload, products, warehouses)
     await data.cleanup()
@@ -248,6 +254,7 @@ describe('M3: знімок менеджера в замовленні (розд.
         overrideAccess: false,
         data: { manager: managerOne.id, status: 'shipped' } as never,
         depth: 0,
+        context: shipOnCredit,
       })
       expect(updated.status).toBe('shipped')
       expect(await storedManager(order.id)).toBe(String(managerOne.id))
@@ -260,8 +267,8 @@ describe('M3: знімок менеджера в замовленні (розд.
     })
 
     it('замовлення, створені до M3, лишаються з manager = null', async () => {
-      const order = await createInAdmin(admin)
-      await payload.update({ collection: 'orders', id: order.id, data: { status: 'shipped' } as never, depth: 0 })
+      const order = await createInAdmin(admin, (await customerOf()).id)
+      await payload.update({ collection: 'orders', id: order.id, data: { status: 'shipped' } as never, depth: 0, context: shipOnCredit })
       expect(await storedManager(order.id)).toBeNull()
     })
   })
@@ -287,8 +294,15 @@ describe('M3: знімок менеджера в замовленні (розд.
     const orderIn = async (status: Status) => {
       const order = await payload.create({
         collection: 'orders',
-        data: { items: [{ product: productId, quantity: 1, price: 0 }], total: 0, warehouse: warehouseId, status } as never,
+        data: {
+          items: [{ product: productId, quantity: 1, price: 0 }],
+          total: 0,
+          warehouse: warehouseId,
+          status,
+          customer: (await customerOf()).id,
+        } as never,
         depth: 0,
+        context: shipOnCredit,
       })
       orders.push(String(order.id))
       expect(order.status).toBe(status)
@@ -296,7 +310,7 @@ describe('M3: знімок менеджера в замовленні (розд.
     }
 
     const updateAs = (user: AuthUser, id: string | number, patch: Record<string, unknown>) =>
-      payload.update({ collection: 'orders', id, user, overrideAccess: false, data: patch as never, depth: 0 })
+      payload.update({ collection: 'orders', id, user, overrideAccess: false, data: patch as never, depth: 0, context: shipOnCredit })
 
     const statusOf = async (id: string | number) =>
       (await payload.findByID({ collection: 'orders', id, depth: 0, overrideAccess: true })).status
@@ -371,6 +385,7 @@ describe('M3: знімок менеджера в замовленні (розд.
         overrideAccess: false,
         data: { status: 'shipped' } as never,
         depth: 0,
+        context: shipOnCredit,
       })
 
       const stored = await payload.findByID({ collection: 'orders', id: order.id, depth: 0, overrideAccess: true })

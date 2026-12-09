@@ -7,6 +7,7 @@ import { issue } from '@/services/stock/stockLedger.service'
 
 import { TestData } from './helpers/fixtures'
 import { callCreateOrder, loadOrder, shippingAddress, silenceSideEffects } from './helpers/orderCall'
+import { shipOnCredit, shipOrder } from './helpers/ship'
 import {
   cleanupStock,
   costOf,
@@ -60,9 +61,22 @@ const reservedAt = async (product: string, warehouse: string) =>
 const orderCreates = (spy: { mock: { calls: unknown[][] } }) =>
   spy.mock.calls.filter(([args]) => (args as { collection?: string }).collection === 'orders').length
 
-/** Відвантаження в адмінці: саме воно проводить замовлення (В20). */
-const ship = (id: string | number) =>
-  payload.update({ collection: 'orders', id, user: admin, data: { status: 'shipped' } as never, depth: 0 })
+/** Відвантаження в адмінці: саме воно проводить замовлення (В20); гостьове після повної оплати (В24). */
+const ship = (id: string | number) => shipOrder(payload, id, admin)
+
+const buyers: string[] = []
+
+/** Клієнт замовлення з адмінки: його неоплачене замовлення відвантажується в кредит (В24). */
+const newBuyer = async () => {
+  const id = String((await data.user()).id)
+  buyers.push(id)
+  return id
+}
+
+const cleanupBuyers = async () => {
+  await payload.delete({ collection: 'customer-moves', where: { customer: { in: buyers } } })
+  await payload.delete({ collection: 'customer-balances', where: { customer: { in: buyers } } })
+}
 
 const createWeb = async (items: Array<{ product: string; quantity: number }>) => {
   const response = await callCreateOrder(payload, { body: { items, shippingAddress } })
@@ -113,6 +127,7 @@ describe('S2.3/S2.4, В20: списання при відвантаженні з
     await payload.updateGlobal({ slug: 'accounting-settings', data: previousSettings as never }).catch(() => {})
     // Проведені замовлення хук видалення не дає прибрати.
     await deleteDocumentsDirectly(payload, 'orders', orders)
+    await cleanupBuyers()
     await cleanupStock(payload, products, warehouses)
     await data.cleanup()
     vi.restoreAllMocks()
@@ -266,8 +281,9 @@ describe('S2.3/S2.4, В20: списання при відвантаженні з
     const order = await payload.create({
       collection: 'orders',
       user: admin,
-      data: { items: [{ product, quantity: 2, price: 0 }], total: 0, status: 'shipped' } as never,
+      data: { items: [{ product, quantity: 2, price: 0 }], total: 0, status: 'shipped', customer: await newBuyer() } as never,
       depth: 0,
+      context: shipOnCredit,
     })
     orders.push(String(order.id))
 
@@ -408,6 +424,7 @@ describe('В20: замовлення до відвантаження', () => {
       user: admin,
       data: { items: [{ product, quantity: 1, price: 0 }], total: 0, ...extra } as never,
       depth: 0,
+      context: shipOnCredit,
     })
     orders.push(String(order.id))
     return order
@@ -442,6 +459,7 @@ describe('В20: замовлення до відвантаження', () => {
     await setStockControl(previousSettings.stockControlEnabled === true)
     await payload.updateGlobal({ slug: 'accounting-settings', data: previousSettings as never }).catch(() => {})
     await deleteDocumentsDirectly(payload, 'orders', orders)
+    await cleanupBuyers()
     await cleanupStock(payload, products, warehouses)
     await data.cleanup()
     vi.restoreAllMocks()
@@ -481,13 +499,13 @@ describe('В20: замовлення до відвантаження', () => {
     await payload.delete({ collection: 'orders', id: pending.id, user: admin })
     expect(await payload.count({ collection: 'orders', where: { id: { equals: pending.id } } })).toEqual({ totalDocs: 0 })
 
-    const shipped = await createAdminOrder({ status: 'shipped' })
+    const shipped = await createAdminOrder({ status: 'shipped', customer: await newBuyer() })
     const error = await payload.delete({ collection: 'orders', id: shipped.id, user: admin }).catch((reason: unknown) => reason)
     expect((error as Error).message).toMatch(/cannot be deleted/)
   })
 
   it('відвантажене не редагується й не повертається в pending; скасування можливе', async () => {
-    const order = await createAdminOrder({ status: 'shipped' })
+    const order = await createAdminOrder({ status: 'shipped', customer: await newBuyer() })
 
     const edit = await payload
       .update({ collection: 'orders', id: order.id, user: admin, data: { items: [{ product, quantity: 3, price: 0 }] } as never })
@@ -516,7 +534,7 @@ describe('В20: замовлення до відвантаження', () => {
     expect(idOf(moved.warehouse)).toBe(second)
 
     const before = await qtyAt(payload, product, adminWarehouse)
-    await payload.update({ collection: 'orders', id: order.id, user: admin, data: { status: 'shipped' } as never, depth: 0 })
+    await ship(order.id)
     expect(await qtyAt(payload, product, second)).toBe(4)
     expect(await qtyAt(payload, product, adminWarehouse)).toBe(before)
 
@@ -527,7 +545,7 @@ describe('В20: замовлення до відвантаження', () => {
   })
 
   it('зміна позицій і відвантаження в одному збереженні списує нові позиції', async () => {
-    const order = await createAdminOrder()
+    const order = await createAdminOrder({ customer: await newBuyer() })
     const before = await qtyAt(payload, product, adminWarehouse)
 
     const shipped = await payload.update({
@@ -536,6 +554,7 @@ describe('В20: замовлення до відвантаження', () => {
       user: admin,
       data: { items: [{ product, quantity: 3, price: 0 }], status: 'shipped' } as never,
       depth: 0,
+      context: shipOnCredit,
     })
 
     expect(shipped.total).toBe(300)
@@ -609,6 +628,7 @@ describe('В23: резерв замовлень до відвантаження'
     await setStockControl(previousSettings.stockControlEnabled === true)
     await payload.updateGlobal({ slug: 'accounting-settings', data: previousSettings as never }).catch(() => {})
     await deleteDocumentsDirectly(payload, 'orders', orders)
+    await cleanupBuyers()
     await cleanupStock(payload, products, warehouses)
     await data.cleanup()
     vi.restoreAllMocks()

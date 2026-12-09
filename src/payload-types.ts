@@ -267,6 +267,9 @@ export interface Order {
           id?: string | null;
         }[]
       | null;
+    creditBani?: number | null;
+    creditApprovedBy?: (string | null) | User;
+    creditApprovedAt?: string | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1393,6 +1396,9 @@ export interface OrdersSelect<T extends boolean = true> {
               available?: T;
               id?: T;
             };
+        creditBani?: T;
+        creditApprovedBy?: T;
+        creditApprovedAt?: T;
       };
   updatedAt?: T;
   createdAt?: T;
