@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FieldDescription, FieldError, FieldLabel, fieldBaseClass, useField } from '@payloadcms/ui'
+import { mergeFieldStyles } from '@payloadcms/ui/shared'
 import type { NumberFieldClientComponent } from 'payload'
 
 import { formatMDL, formatMDLRounded, toBani } from '@/utilities/money'
@@ -69,6 +70,8 @@ export const MoneyField: NumberFieldClientComponent = (props) => {
       className={[fieldBaseClass, 'number', className, showError && 'error', isReadOnly && 'read-only']
         .filter(Boolean)
         .join(' ')}
+      // `admin.width` у ряду: без стилю поле вужче за сусідні.
+      style={mergeFieldStyles(field)}
     >
       <FieldLabel label={label} localized={localized} path={path} required={required} />
       <div className={`${fieldBaseClass}__wrap`}>
