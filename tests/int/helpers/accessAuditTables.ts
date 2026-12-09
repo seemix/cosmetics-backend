@@ -287,6 +287,15 @@ export const ENDPOINTS: EndpointCase[] = [
     garbage: { method: 'GET', path: '/orders/x/payments?limit=-1' },
   },
   {
+    key: 'GET /orders/:id/invoice',
+    access: 'staff',
+    why: 'накладна замовлення для друку (HTML), admin і manager; роль перевіряється першою',
+    request: () => ({ method: 'GET', path: '/orders/000000000000000000000000/invoice' }),
+    // Неіснуюче замовлення: 404 після перевірки ролі; вміст покрито в orderInvoice.int.spec.ts.
+    expect: { guest: 403, customer: 403, manager: 404, admin: 404 },
+    garbage: { method: 'GET', path: '/orders/x/invoice?x=%00' },
+  },
+  {
     key: 'POST /orders/ship',
     access: 'staff',
     why: 'В24: «Зберегти і провести» нове замовлення, admin і manager; дані замовлення йдуть Local API від імені користувача; роль перевіряється першою',
@@ -631,6 +640,9 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Orders/endpoints/createOrder.ts:create:orders#1': 'service',
   'collections/Orders/endpoints/createOrder.ts:findByID:orders#1': 'service',
   'collections/Orders/endpoints/getMyOrders.ts:find:orders#1': 'own',
+  'collections/Orders/endpoints/getOrderInvoice.ts:find:products#1': 'staff',
+  'collections/Orders/endpoints/getOrderInvoice.ts:findGlobal:accounting-settings#1': 'staff',
+  'collections/Orders/endpoints/getOrderInvoice.ts:findByID:users#1': 'staff',
   'collections/Orders/endpoints/getOrderPayments.ts:findByID:orders#1': 'staff',
   'collections/Orders/endpoints/getOrderPayments.ts:find:customer-moves#1': 'staff',
   // Запис замовлення й оплати йде від імені користувача (`overrideAccess: false` у спільних опціях),

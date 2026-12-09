@@ -2155,6 +2155,12 @@ export interface AccountingSetting {
   lockedUntil?: string | null;
   reservationDays?: number | null;
   assignOrderToCreatorIfNoManager?: boolean | null;
+  seller?: {
+    name?: string | null;
+    idno?: string | null;
+    address?: string | null;
+    phone?: string | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2170,6 +2176,14 @@ export interface AccountingSettingsSelect<T extends boolean = true> {
   lockedUntil?: T;
   reservationDays?: T;
   assignOrderToCreatorIfNoManager?: T;
+  seller?:
+    | T
+    | {
+        name?: T;
+        idno?: T;
+        address?: T;
+        phone?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

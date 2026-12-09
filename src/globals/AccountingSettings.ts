@@ -94,5 +94,17 @@ export const AccountingSettings: GlobalConfig = {
       type: 'checkbox',
       defaultValue: false,
     },
+    {
+      // Шапка накладної замовлення; порожні поля в ній не виводяться.
+      name: 'seller',
+      label: label('custom:field:seller'),
+      type: 'group',
+      fields: [
+        { name: 'name', label: label('custom:field:sellerName'), type: 'text' },
+        { name: 'idno', label: label('custom:field:idno'), type: 'text' },
+        { name: 'address', label: label('custom:field:address'), type: 'text' },
+        { name: 'phone', label: label('custom:field:phone'), type: 'text' },
+      ],
+    },
   ],
 }

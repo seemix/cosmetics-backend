@@ -14,6 +14,7 @@ import { PaymentStateField as PaymentStateField_94eb398b48c8ae80a02cfe842e2901b7
 import { MoneyCell as MoneyCell_2a1fbccdf68fd9be845df4de166fa2b2 } from '@/components/MoneyField/Cell'
 import { MoneyField as MoneyField_323e4e658f0a50038070131cb758c455 } from '@/components/MoneyField/Field'
 import { OrdersQuickFilters as OrdersQuickFilters_830ac3873652e4ec0297e740c6e1d471 } from '@/collections/Orders/components/list/QuickFilters'
+import { PrintInvoiceButton as PrintInvoiceButton_267586e3b8b56b485d65073bd16d7158 } from '@/collections/Orders/components/PrintInvoiceButton'
 import { AcceptPaymentButton as AcceptPaymentButton_5d3e082bcdb974da74b1d8d5dddba180 } from '@/collections/Orders/components/AcceptPaymentButton'
 import { ShipOrderButton as ShipOrderButton_cdf630a3411c2f8075a6dae2834117e1 } from '@/collections/Orders/components/ShipOrderButton'
 import { FieldHintDescription as FieldHintDescription_27b539a0ca19b7bbc35948cf796a5b63 } from '@/components/FieldHint/Description'
@@ -78,6 +79,7 @@ export const importMap = {
   "@/components/MoneyField/Cell#MoneyCell": MoneyCell_2a1fbccdf68fd9be845df4de166fa2b2,
   "@/components/MoneyField/Field#MoneyField": MoneyField_323e4e658f0a50038070131cb758c455,
   "@/collections/Orders/components/list/QuickFilters#OrdersQuickFilters": OrdersQuickFilters_830ac3873652e4ec0297e740c6e1d471,
+  "@/collections/Orders/components/PrintInvoiceButton#PrintInvoiceButton": PrintInvoiceButton_267586e3b8b56b485d65073bd16d7158,
   "@/collections/Orders/components/AcceptPaymentButton#AcceptPaymentButton": AcceptPaymentButton_5d3e082bcdb974da74b1d8d5dddba180,
   "@/collections/Orders/components/ShipOrderButton#ShipOrderButton": ShipOrderButton_cdf630a3411c2f8075a6dae2834117e1,
   "@/components/FieldHint/Description#FieldHintDescription": FieldHintDescription_27b539a0ca19b7bbc35948cf796a5b63,
