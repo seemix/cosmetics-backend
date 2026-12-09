@@ -136,6 +136,7 @@ export const ro: CustomTranslationsObject = {
       paymentOrderCancelled: 'Comanda {{order}} este anulată și nu acceptă plăți',
       paymentOrderNotPosted: 'Pentru comanda {{order}} stocul nu a fost descărcat, nu acceptă plăți',
       paymentNothingDue: 'Comanda {{order}} nu mai are nimic de plătit',
+      paymentCoveredByAdvance: 'Comanda {{order}} este acoperită de avansul clientului ({{advance}}): se va stinge la expediere',
       paymentNoCashAccount: 'Nu există casă activă de tip „{{kind}}” pentru comanda {{order}}, creați una în Case',
       paymentOverpaid: 'Plată în plus pentru comanda {{order}}: solicitat {{requested}}, rămas de achitat {{remaining}}',
       paymentExceedsPaid: 'Pentru comanda {{order}} s-a achitat doar {{paid}}, solicitat {{requested}}',

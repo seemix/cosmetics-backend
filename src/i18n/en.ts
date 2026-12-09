@@ -138,6 +138,7 @@ export const en = {
       paymentOrderCancelled: 'Order {{order}} is cancelled and cannot accept payments',
       paymentOrderNotPosted: 'Order {{order}} has not deducted stock, it cannot accept payments',
       paymentNothingDue: 'Order {{order}} has nothing left to pay',
+      paymentCoveredByAdvance: "Order {{order}} is covered by the customer's advance ({{advance}}): it will be applied at shipment",
       paymentNoCashAccount: 'No active {{kind}} account for order {{order}}, create one in Cash accounts',
       paymentOverpaid: 'Overpayment on order {{order}}: requested {{requested}}, left to pay {{remaining}}',
       paymentExceedsPaid: 'Order {{order}} has only {{paid}} paid, requested {{requested}}',

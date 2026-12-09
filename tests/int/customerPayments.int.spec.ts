@@ -2,6 +2,7 @@ import axios from 'axios'
 import { createLocalReq, getPayload, initTransaction, killTransaction, type Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { acceptPayment } from '@/collections/Orders/endpoints/acceptPayment'
 import config from '@/payload.config'
 import type { CashOperation, Order } from '@/payload-types'
 import { applyCashMoves } from '@/services/finance/cashLedger.service'
@@ -568,16 +569,82 @@ describe('C3: надходження й повернення від покупц
       expect(await paymentOf(order)).toEqual({ paidBani: 10000, paymentState: 'paid', status: 'shipped' })
     })
 
-    it('клієнт pending: надходження по замовленню йде на аванс, відвантаження гасить замовлення авансом', async () => {
+    it('клієнт pending (В25): надходження по замовленню оплачує його одразу, відвантаження зберігає оплату', async () => {
       const account = await newAccount('prepay-customer')
       const order = await newOrder({ pending: true })
 
-      await pay('customer_receipt', order, account, 10000)
-      expect(await paymentOf(order)).toEqual({ paidBani: 0, paymentState: 'unpaid', status: 'pending' })
-      expect(await advanceOf(order)).toBe(10000)
+      await pay('customer_receipt', order, account, 4000)
+      expect(await paymentOf(order)).toEqual({ paidBani: 4000, paymentState: 'partial', status: 'pending' })
+      expect(await advanceOf(order)).toBe(0)
+
+      const product = idOf(order.items?.[0]?.product)
+      await expect(
+        payload.update({ collection: 'orders', id: order.id, user: admin, data: { items: [{ product, quantity: 2, price: 0 }] } as never }),
+      ).rejects.toThrow(/paid or historical/)
+
+      await pay('customer_receipt', order, account, 6000)
+      expect(await paymentOf(order)).toEqual({ paidBani: 10000, paymentState: 'paid', status: 'pending' })
 
       await setStatus(order, 'shipped')
       expect(await paymentOf(order)).toEqual({ paidBani: 10000, paymentState: 'paid', status: 'shipped' })
+      expect(await advanceOf(order)).toBe(0)
+    })
+
+    it('клієнт pending (В25): переплата лишається авансом; сторно знімає спершу аванс, далі оплату замовлення', async () => {
+      const account = await newAccount('prepay-over')
+      const order = await newOrder({ pending: true })
+
+      const receipt = await pay('customer_receipt', order, account, 12000)
+      expect(await paymentOf(order)).toEqual({ paidBani: 10000, paymentState: 'paid', status: 'pending' })
+      expect(await advanceOf(order)).toBe(2000)
+
+      await reverse(receipt.id)
+      expect(await paymentOf(order)).toEqual({ paidBani: 0, paymentState: 'unpaid', status: 'pending' })
+      expect(await advanceOf(order)).toBe(0)
+    })
+
+    it('клієнт pending (В25): скасування повертає передоплату на аванс', async () => {
+      const account = await newAccount('prepay-cancel')
+      const order = await newOrder({ pending: true })
+
+      await pay('customer_receipt', order, account, 3000)
+      await setStatus(order, 'cancelled')
+
+      expect(await paymentOf(order)).toEqual({ paidBani: 0, paymentState: 'unpaid', status: 'cancelled' })
+      expect(await advanceOf(order)).toBe(3000)
+    })
+
+    it('аванс клієнта не гасить інше невідвантажене замовлення, а «Прийняти оплату» його враховує', async () => {
+      const account = await newAccount('prepay-advance')
+      const order = await newOrder({ pending: true })
+      const customer = idOf(order.customer)
+
+      const advance = await payload.create({
+        collection: 'cash-operations',
+        data: { status: 'draft', operationDate: '2026-10-25T00:00:00.000Z', type: 'customer_receipt', account, amountBani: 3000, customer },
+        ...asAdmin,
+      })
+      operations.push(advance.id)
+      await post(advance.id)
+      expect(await paymentOf(order)).toEqual({ paidBani: 0, paymentState: 'unpaid', status: 'pending' })
+      expect(await advanceOf(order)).toBe(3000)
+
+      const accept = async () => {
+        const req = await createLocalReq({ user: { ...admin, collection: 'users' } as never }, payload)
+        req.routeParams = { id: order.id }
+        const response = await acceptPayment.handler(req)
+        return { status: response.status, body: (await response.json()) as { id?: string; message?: string } }
+      }
+
+      const first = await accept()
+      expect(first.status).toBe(201)
+      operations.push(String(first.body.id))
+      const receipt = await payload.findByID({ collection: 'cash-operations', id: String(first.body.id), depth: 0 })
+      expect(receipt.amountBani).toBe(7000)
+
+      await payload.update({ collection: 'cash-operations', id: receipt.id, data: { account }, ...asAdmin })
+      await post(receipt.id)
+      expect(await paymentOf(order)).toEqual({ paidBani: 10000, paymentState: 'paid', status: 'pending' })
       expect(await advanceOf(order)).toBe(0)
     })
   })

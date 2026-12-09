@@ -2,11 +2,12 @@ import { APIError, type PayloadRequest } from 'payload'
 
 import type { CustomerMove } from '@/payload-types'
 import { customT } from '@/i18n'
+import { isOrderAwaitingPosting } from '@/services/orders/orderState'
 import { requireSession } from '@/services/stock/session'
 import { formatMDL } from '@/utilities/money'
 
 import { getCustomerDebts } from './debts.service'
-import { changeOrderPaid } from './orderPayments.service'
+import { changeOrderPaid, getOrderRevenueBani, type PaymentOrder } from './orderPayments.service'
 
 /**
  * Баланс клієнта (docs/accounting/design.md, розд. 6.4). Гроші клієнта спершу йдуть на аванс
@@ -132,8 +133,26 @@ const writeMove = (req: PayloadRequest, { doc, date }: MoveArgs, move: MoveData)
   })
 
 /**
- * Аванс гасить борги клієнта: спершу `first` (якщо в ньому є борг), далі від найстарішого
- * замовлення. `exclude` не отримує нічого (наприклад, замовлення, з якого гроші щойно повернулися).
+ * Передоплата (В25): замовлення клієнта, що чекає відвантаження, боргом ще не є, але, вказане
+ * в надходженні, отримує гроші на залишок до своєї виручки. Інакше `null`.
+ */
+const prepaymentDebt = async (req: PayloadRequest, customer: string, order: string) => {
+  const session = await requireSession(req)
+  const doc = await req.payload.db.collections['orders'].collection.findOne<PaymentOrder>(
+    { _id: toObjectId(req, order), customer: toObjectId(req, customer) },
+    { session },
+  )
+  if (!doc || doc.status === 'cancelled' || !isOrderAwaitingPosting(doc)) return null
+
+  const debtBani = getOrderRevenueBani(doc) - (Number(doc.paidBani) || 0)
+  return debtBani > 0 ? { orderId: order, debtBani } : null
+}
+
+/**
+ * Аванс гасить борги клієнта: спершу `first` (якщо в ньому є борг або воно чекає відвантаження
+ * й сплачене не повністю, В25), далі від найстарішого проведеного замовлення. Інші невідвантажені
+ * замовлення аванс не гасить, це робить їхнє відвантаження. `exclude` не отримує нічого
+ * (наприклад, замовлення, з якого гроші щойно повернулися).
  */
 export const settleCustomer = async (
   req: PayloadRequest,
@@ -143,6 +162,7 @@ export const settleCustomer = async (
   // Без авансу розподіляти нічого, але борг міг змінитися (нове замовлення, скасування).
   if (advance <= 0) return refreshCustomerDebt(req, customer)
 
+  const prepayment = first && !exclude.includes(first) ? await prepaymentDebt(req, customer, first) : null
   const rank = (orderId: string) => (orderId === first ? 0 : 1)
   const debts = (await getCustomerDebts(req, { customer }))
     .filter((debt) => !exclude.includes(debt.orderId))
@@ -153,7 +173,7 @@ export const settleCustomer = async (
         a.orderId.localeCompare(b.orderId),
     )
 
-  for (const debt of debts) {
+  for (const debt of prepayment ? [prepayment, ...debts] : debts) {
     if (advance <= 0) break
 
     const amountBani = Math.min(advance, debt.debtBani)

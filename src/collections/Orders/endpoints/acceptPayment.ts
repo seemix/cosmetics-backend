@@ -4,6 +4,7 @@ import { isManager } from '@/access/isAdmin'
 import { checkRole } from '@/access/utilities'
 import { customT, type CustomTranslationsKeys } from '@/i18n'
 import { getOrderRevenueBani } from '@/services/finance/orderPayments.service'
+import { isOrderAwaitingPosting } from '@/services/orders/orderState'
 import { formatMDL } from '@/utilities/money'
 
 const idOf = (value: unknown): string | null =>
@@ -20,7 +21,8 @@ const fail = (req: PayloadRequest, key: CustomTranslationsKeys, status: number, 
 /**
  * Кнопка «Прийняти оплату» в замовленні: створює чернетку `customer_receipt` (розд. 6.2) з готовими
  * касою (за `paymentType`: готівка → каса `cash`, переказ → `bank`), замовленням, клієнтом і сумою
- * залишку. Проводить її admin або manager (В19) сам, тож оплата лишається підтвердженою людиною.
+ * залишку (у невідвантаженого за вирахуванням авансу клієнта). Проводить її admin або manager (В19) сам, тож оплата
+ * лишається підтвердженою людиною.
  * Якщо своя чернетка надходження по цьому замовленню вже є, повертає її, а не створює дубль:
  * manager бачить лише свої операції, тож чужу чернетку він би не відкрив.
  */
@@ -52,8 +54,18 @@ export const acceptPayment: Endpoint = {
       })
       if (existing.docs[0]) return Response.json({ id: existing.docs[0].id })
 
-      const dueBani = getOrderRevenueBani(order) - (order.paidBani ?? 0)
-      if (dueBani <= 0) fail(req, 'custom:error:paymentNothingDue', 409, { order: number })
+      const unpaidBani = getOrderRevenueBani(order) - (order.paidBani ?? 0)
+      if (unpaidBani <= 0) fail(req, 'custom:error:paymentNothingDue', 409, { order: number })
+
+      // Невідвантажене замовлення аванс клієнта погасить при відвантаженні (В14, В25), тож до оплати
+      // лише те, чого аванс не покриває. Проведене аванс гасить одразу, тож аванс поруч із боргом не стоїть.
+      const customer = isOrderAwaitingPosting(order) ? idOf(order.customer) : null
+      const { docs: balances } = customer
+        ? await req.payload.find({ collection: 'customer-balances', where: { customer: { equals: customer } }, limit: 1, depth: 0, req })
+        : { docs: [] }
+      const advanceBani = Math.max(balances[0]?.balanceBani ?? 0, 0)
+      const dueBani = unpaidBani - advanceBani
+      if (dueBani <= 0) fail(req, 'custom:error:paymentCoveredByAdvance', 409, { order: number, advance: formatMDL(advanceBani) })
 
       const kind = order.paymentType === 'transfer' ? 'bank' : 'cash'
       const { docs: accounts } = await req.payload.find({

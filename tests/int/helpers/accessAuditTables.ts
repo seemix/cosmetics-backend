@@ -596,6 +596,7 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Orders/endpoints/acceptPayment.ts:findByID:orders#1': 'staff',
   'collections/Orders/endpoints/acceptPayment.ts:find:cash-operations#1': 'staff',
   'collections/Orders/endpoints/acceptPayment.ts:find:cash-accounts#1': 'staff',
+  'collections/Orders/endpoints/acceptPayment.ts:find:customer-balances#1': 'staff',
   'collections/Orders/endpoints/acceptPayment.ts:create:cash-operations#1': 'staff',
   'collections/Orders/endpoints/createOrder.ts:findByID:products#1': 'public',
   'collections/Orders/endpoints/createOrder.ts:create:orders#1': 'service',
