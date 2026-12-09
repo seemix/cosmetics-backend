@@ -145,10 +145,9 @@ describe('createOrder: промокод і оптовий покупець', () 
       expect(order.total).toBe(900)
     })
 
-    // Хук populatePricesAndTotal (beforeChange) перераховує ціну позиції за повною оптовою
-    // ціною й затирає брендову знижку, яку handler порахував (900 за одиницю).
-    // Тест фіксує ПОТОЧНУ поведінку; це розбіжність handler і хука, а не вимога.
-    it('[поточна поведінка] хук затирає брендову знижку оптовика', async () => {
+    // Хук populatePricesAndTotal рахує ціну позиції тим самим правилом, що кошик і handler
+    // (calculateProductPrice): брендова знижка оптовика зберігається (900 за одиницю).
+    it('брендова знижка оптовика зберігається в ціні позиції', async () => {
       const brand = await data.brand()
       const product = await data.product({ brand: brand.id, retailPrice: 1200, wholesalePrice: 1000 })
       const user = await data.user({
@@ -163,8 +162,8 @@ describe('createOrder: промокод і оптовий покупець', () 
 
       expect(status).toBe(201)
       const order = await loadOrder(payload, data, body.order.id)
-      expect(order.items?.[0]?.price).toBe(1000)
-      expect(order.total).toBe(2000)
+      expect(order.items?.[0]?.price).toBe(900)
+      expect(order.total).toBe(1800)
     })
   })
 })
