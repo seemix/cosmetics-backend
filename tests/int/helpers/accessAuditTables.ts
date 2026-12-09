@@ -358,6 +358,15 @@ export const ENDPOINTS: EndpointCase[] = [
     garbage: { method: 'POST', path: `/reports/sales/transfer${REPORT_GARBAGE}&source=%00` },
   },
   {
+    key: 'POST /products/bulk-prices',
+    access: 'admin',
+    why: 'масова зміна роздрібних і оптових цін, лише admin (В8); роль перевіряється першою (requireAdmin)',
+    // Без тіла admin отримує 400 і нічого не змінюється; успішний шлях у bulkPrices.int.spec.ts.
+    request: () => ({ method: 'POST', path: '/products/bulk-prices' }),
+    expect: adminOnly(400),
+    garbage: { method: 'POST', path: '/products/bulk-prices', body: { items: [{ id: { $ne: null }, retailPrice: -1 }] } },
+  },
+  {
     key: 'POST /users/favorites',
     access: 'auth',
     why: 'обране поточного користувача',

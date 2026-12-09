@@ -1,0 +1,139 @@
+/* Модальне вікно масового редагування цін: затемнення з розмиттям, картка по центру. */
+.modal {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: var(--base);
+  border: 0;
+  background: transparent;
+  color: var(--theme-text);
+}
+
+.modal::before,
+.modal::after {
+  content: ' ';
+  position: absolute;
+  inset: 0;
+}
+
+.modal::before {
+  background: var(--theme-bg);
+  opacity: 0.75;
+}
+
+.modal::after {
+  backdrop-filter: blur(8px);
+}
+
+.card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 0.75);
+  width: min(900px, 100%);
+  height: 85vh;
+  padding: calc(var(--base) * 1.25);
+  background: var(--theme-bg);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.25);
+}
+
+.title {
+  margin: 0;
+  font-size: calc(var(--base) * 0.9);
+  font-weight: 600;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 0.25);
+  max-width: 320px;
+}
+
+.filter > span {
+  color: var(--theme-elevation-500);
+}
+
+.filter select,
+.table input {
+  height: calc(var(--base) * 1.75);
+  padding: 0 calc(var(--base) * 0.5);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  font: inherit;
+}
+
+/* Прокручується лише таблиця: фільтр і кнопки лишаються на місці. */
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  background: var(--theme-bg);
+  color: var(--theme-elevation-500);
+  font-weight: 400;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: calc(var(--base) * 0.25) calc(var(--base) * 0.4);
+  border-bottom: 1px solid var(--theme-elevation-100);
+}
+
+.table input {
+  width: 110px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table input[data-changed='true'] {
+  border-color: var(--theme-success-500);
+  background: var(--theme-success-100);
+}
+
+.table input[aria-invalid='true'] {
+  border-color: var(--theme-error-500);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--base) * 0.5);
+}
+
+.actions {
+  display: flex;
+  gap: calc(var(--base) * 0.5);
+}
+
+.muted {
+  margin: 0;
+  color: var(--theme-elevation-500);
+}
+
+.error {
+  color: var(--theme-error-500);
+}

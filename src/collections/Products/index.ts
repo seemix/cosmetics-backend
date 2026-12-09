@@ -17,6 +17,7 @@ import { searchProducts } from '@/collections/Products/endpoints/searchProducts'
 import { getBestSellers } from '@/collections/Products/endpoints/getBestSellers'
 import { autoTranslate } from '@/collections/Products/hooks/autoTranslate'
 import { getSingleProduct } from '@/collections/Products/endpoints/getSingleProduct'
+import { bulkUpdatePrices } from '@/collections/Products/endpoints/bulkUpdatePrices'
 import { setTitleWithArticle } from '@/collections/Products/hooks/setTitleWithArticle'
 import { guardManagerPublish } from '@/collections/Products/hooks/guardManagerPublish'
 import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
@@ -52,6 +53,11 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   admin: {
     ...defaultCollection?.admin,
     group: localized('custom:group:ecommerce'),
+    components: {
+      ...defaultCollection?.admin?.components,
+      // Кнопка масового редагування цін біля «Створити», лише admin.
+      beforeListTable: ['@/collections/Products/components/BulkPrices#BulkPrices'],
+    },
     defaultColumns: ['title', 'enableVariants', '_status', 'variants.variants'],
     listSearchableFields: ['title', 'article'],
     meta: {
@@ -289,7 +295,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
     },
     localizedSlugField(),
   ],
-  endpoints: [getProductsByCategory, getProductsByBrand, searchProducts, getBestSellers, getSingleProduct],
+  endpoints: [getProductsByCategory, getProductsByBrand, searchProducts, getBestSellers, getSingleProduct, bulkUpdatePrices],
   hooks: {
    beforeOperation: [guardManagerPublish, guardSortFields],
    afterRead: [populateRelatedProducts],
