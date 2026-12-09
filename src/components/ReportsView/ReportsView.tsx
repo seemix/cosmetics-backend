@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 
 import type { CustomTranslationsKeys } from '@/i18n'
+import type { CashReport } from '@/services/reports/cash.service'
 import type { DebtsReport } from '@/services/reports/debts.service'
 import type { ExpensesReport } from '@/services/reports/expenses.service'
 import type { ProfitReport } from '@/services/reports/profit.service'
@@ -16,6 +17,7 @@ import { canRetry, errorKey, fieldErrorKeys, type ReportError } from './lib/erro
 import { buildReportUrl, parseState, serializeState, TABS, validateState, type ReportTab, type ViewState } from './lib/urlState'
 import { Filters } from './parts/Filters'
 import { ReportsProvider, useReports, WarningBanner, type ReportsContextValue } from './parts/Ui'
+import { CashTab } from './tabs/Cash'
 import { DebtsTab } from './tabs/Debts'
 import { ExpensesTab } from './tabs/Expenses'
 import { ProfitTab } from './tabs/Profit'
@@ -31,11 +33,12 @@ const TAB_LABELS: Record<ReportTab, CustomTranslationsKeys> = {
   sales: 'custom:reports:tabSales',
   purchases: 'custom:reports:tabPurchases',
   expenses: 'custom:reports:tabExpenses',
+  cash: 'custom:reports:tabCash',
   debts: 'custom:reports:tabDebts',
   salary: 'custom:reports:tabSalary',
 }
 
-type ReportData = ProfitReport | StockReport | SalesReport | PurchasesReport | ExpensesReport | DebtsReport | SalaryReport
+type ReportData = ProfitReport | StockReport | SalesReport | PurchasesReport | ExpensesReport | DebtsReport | SalaryReport | CashReport
 
 type Result = { url: string; data?: ReportData; error?: ReportError }
 
@@ -105,6 +108,8 @@ const Report = ({ state, data, onPage }: { state: ViewState; data: ReportData; o
       return <PurchasesTab data={data as PurchasesReport} onPage={onPage} />
     case 'expenses':
       return <ExpensesTab data={data as ExpensesReport} onPage={onPage} />
+    case 'cash':
+      return <CashTab data={data as CashReport} onPage={onPage} />
     case 'debts':
       return <DebtsTab data={data as DebtsReport} onPage={onPage} />
     case 'salary':

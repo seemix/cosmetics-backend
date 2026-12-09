@@ -152,6 +152,9 @@ describe('стан у URL', () => {
     expect(buildReportUrl({ ...state, tab: 'debts', asOf: '2026-03-01', page: 1 }, '/custom-api')).toBe(
       '/custom-api/reports/debts?asOf=2026-03-01',
     )
+    expect(buildReportUrl({ ...state, tab: 'cash', account: ID }, '/api')).toBe(
+      `/api/reports/cash?from=2026-01-01&to=2026-02-01&account=${ID}&page=2`,
+    )
     expect(buildReportUrl({ ...state, tab: 'salary', manager: ID }, '/api')).toBe(
       `/api/reports/salary?from=2026-01-01&to=2026-02-01&manager=${ID}`,
     )

@@ -217,6 +217,9 @@ export const Filters = ({
           <OptionSelect name="account" label={t('custom:term:cashAccount')} value={state.account} onChange={(account) => onChange({ account })} />
         </>
       )}
+      {tab === 'cash' && (
+        <OptionSelect name="account" label={t('custom:term:cashAccount')} value={state.account} onChange={(account) => onChange({ account })} />
+      )}
       {tab === 'salary' && (
         <OptionSelect name="manager" label={t('custom:term:manager')} value={state.manager} onChange={(manager) => onChange({ manager })} />
       )}

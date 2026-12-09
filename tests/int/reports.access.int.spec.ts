@@ -2,6 +2,7 @@ import { getPayload, type Endpoint, type Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { reportActionEndpoints, reportEndpoints } from '@/endpoints/reports'
+import { cashReport } from '@/endpoints/reports/cash'
 import { debtsReport } from '@/endpoints/reports/debts'
 import { expensesReport } from '@/endpoints/reports/expenses'
 import { profitReport } from '@/endpoints/reports/profit'
@@ -44,6 +45,19 @@ const cases: Array<{
       { query: { ...period, page: '0' }, code: 'INVALID_PARAMS', fields: [{ field: 'page', reason: 'range' }] },
       { query: { ...period, page: '-1' }, code: 'INVALID_PARAMS', fields: [{ field: 'page', reason: 'format' }] },
       { query: { ...period, category: '{"$ne":null}' }, code: 'INVALID_PARAMS', fields: [{ field: 'category', reason: 'format' }] },
+    ],
+  },
+  {
+    endpoint: cashReport,
+    valid: period,
+    invalid: [
+      { query: { from: '2003-01-01' }, code: 'INVALID_PARAMS', fields: [{ field: 'to', reason: 'required' }] },
+      { query: { ...period, account: 'abc' }, code: 'INVALID_PARAMS', fields: [{ field: 'account', reason: 'format' }] },
+      {
+        query: { ...period, account: 'ffffffffffffffffffffffff' },
+        code: 'INVALID_PARAMS',
+        fields: [{ field: 'account', reason: 'not_found' }],
+      },
     ],
   },
   {

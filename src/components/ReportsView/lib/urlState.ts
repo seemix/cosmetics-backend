@@ -6,7 +6,7 @@ import { isDay, presetRange, validatePeriod, type PeriodError } from './periods'
  * лишаються й показуються повідомленням, запит у такому разі не надсилається.
  */
 
-export const TABS = ['profit', 'stock', 'sales', 'purchases', 'expenses', 'debts', 'salary'] as const
+export const TABS = ['profit', 'stock', 'sales', 'purchases', 'expenses', 'cash', 'debts', 'salary'] as const
 export type ReportTab = (typeof TABS)[number]
 
 /** Сортування залишків; порожнє — за назвою (типове, у URL не пишеться). */
@@ -36,7 +36,7 @@ const OBJECT_ID = /^[0-9a-fA-F]{24}$/
 const MAX_QUERY_LENGTH = 100
 const MAX_PAGE = 1_000_000
 
-const PERIOD_TABS: readonly ReportTab[] = ['profit', 'sales', 'purchases', 'expenses', 'salary']
+const PERIOD_TABS: readonly ReportTab[] = ['profit', 'sales', 'purchases', 'expenses', 'cash', 'salary']
 
 export const usesPeriod = (tab: ReportTab) => PERIOD_TABS.includes(tab)
 
@@ -47,6 +47,7 @@ const TAB_PARAMS: Record<ReportTab, ReadonlyArray<Exclude<keyof ViewState, 'tab'
   sales: ['from', 'to', 'warehouse'],
   purchases: ['from', 'to', 'supplier', 'page'],
   expenses: ['from', 'to', 'category', 'account', 'page'],
+  cash: ['from', 'to', 'account', 'page'],
   debts: ['asOf', 'page'],
   salary: ['from', 'to', 'manager'],
 }
