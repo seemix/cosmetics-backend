@@ -595,6 +595,12 @@ export const ru: CustomTranslationsObject = {
       stockValue: 'Стоимость остатка',
       lastPurchaseCost: 'Себестоимость последней закупки',
     },
+    cashForm: {
+      saveAndPost: 'Сохранить и провести',
+      postHeading: 'Сохранить и провести операцию',
+      postConfirm: 'Проведённую операцию нельзя изменить, только сторнировать. Провести?',
+      posted: 'Операция {{number}} сохранена и проведена',
+    },
     orderForm: {
       priceError: 'Не удалось получить цену, проверьте API',
       itemRow: 'Item {{number}}',

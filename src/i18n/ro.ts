@@ -595,6 +595,12 @@ export const ro: CustomTranslationsObject = {
       stockValue: 'Valoarea stocului',
       lastPurchaseCost: 'Costul ultimei achiziții',
     },
+    cashForm: {
+      saveAndPost: 'Salvează și validează',
+      postHeading: 'Salvează și validează operațiunea',
+      postConfirm: 'O operațiune validată nu poate fi modificată, doar stornată. O validați?',
+      posted: 'Operațiunea {{number}} a fost salvată și validată',
+    },
     orderForm: {
       priceError: 'Eroare la obținerea prețului, verificați API',
       itemRow: 'Item {{number}}',

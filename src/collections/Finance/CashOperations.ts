@@ -3,6 +3,7 @@ import { APIError, type Access, type CollectionBeforeChangeHook, type Collection
 import { adminOrManager } from '@/access/adminOrManager'
 import { hiddenUnlessAdminOrManager, isAdmin, isManager } from '@/access/isAdmin'
 import { activeCashAccountsOnly } from '@/collections/Finance/CashAccounts'
+import { postNewCashOperation } from '@/collections/Finance/endpoints/postCashOperation'
 import { activeExpenseCategoriesOnly } from '@/collections/Finance/ExpenseCategories'
 import { activeSuppliersOnly } from '@/collections/Suppliers'
 import { moneyField } from '@/fields/money'
@@ -295,7 +296,14 @@ export const CashOperations: CollectionConfig = {
     defaultColumns: ['number', 'status', 'type', 'account', 'amountBani', 'postedAt'],
     listSearchableFields: ['number'],
     group: localized('custom:group:finance'),
+    components: {
+      // «Зберегти і провести» — у панелі керування документом, безпосередньо перед «Зберегти».
+      edit: {
+        beforeDocumentControls: ['@/collections/Finance/components/PostCashOperationButton#PostCashOperationButton'],
+      },
+    },
   },
+  endpoints: [postNewCashOperation],
   defaultSort: '-createdAt',
   indexes: [
     { fields: ['type', 'status', 'operationDate'] },

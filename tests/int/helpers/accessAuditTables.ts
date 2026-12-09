@@ -296,6 +296,15 @@ export const ENDPOINTS: EndpointCase[] = [
     garbage: { method: 'POST', path: '/orders/x/ship', body: { ship: 'x' } },
   },
   {
+    key: 'POST /cash-operations/post',
+    access: 'staff',
+    why: '«Зберегти і провести» нову касову операцію, admin і manager (типи manager перевіряють хуки, В19); дані йдуть Local API від імені користувача; роль перевіряється першою',
+    // Порожня операція: 400 валідації, нічого не створюється; успішний шлях покрито в cashOperations.int.spec.ts.
+    request: () => ({ method: 'POST', path: '/cash-operations/post', body: {} }),
+    expect: { guest: 403, customer: 403, manager: 400, admin: 400 },
+    garbage: { method: 'POST', path: '/cash-operations/post', body: { type: 'x', garbage: true } },
+  },
+  {
     key: 'GET /orders/ship-preview',
     access: 'staff',
     why: 'В24: доступний аванс клієнта для вікна «Зберегти і провести», admin і manager (баланси читає лише admin); роль перевіряється першою',
@@ -593,6 +602,8 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Carts/services/getOrCreateCart.ts:find:carts#1': 'own',
   'collections/Carts/services/getOrCreateCart.ts:create:carts#1': 'own',
   'collections/Carts/services/normalizedCart.ts:find:products#1': 'public',
+  'collections/Finance/endpoints/postCashOperation.ts:create:cash-operations#1': 'staff',
+  'collections/Finance/endpoints/postCashOperation.ts:update:cash-operations#1': 'staff',
   'collections/Orders/endpoints/acceptPayment.ts:findByID:orders#1': 'staff',
   'collections/Orders/endpoints/acceptPayment.ts:find:cash-operations#1': 'staff',
   'collections/Orders/endpoints/acceptPayment.ts:find:cash-accounts#1': 'staff',

@@ -16,6 +16,7 @@ import { MoneyField as MoneyField_323e4e658f0a50038070131cb758c455 } from '@/com
 import { OrdersQuickFilters as OrdersQuickFilters_830ac3873652e4ec0297e740c6e1d471 } from '@/collections/Orders/components/list/QuickFilters'
 import { AcceptPaymentButton as AcceptPaymentButton_5d3e082bcdb974da74b1d8d5dddba180 } from '@/collections/Orders/components/AcceptPaymentButton'
 import { ShipOrderButton as ShipOrderButton_cdf630a3411c2f8075a6dae2834117e1 } from '@/collections/Orders/components/ShipOrderButton'
+import { PostCashOperationButton as PostCashOperationButton_09c6f61693d7355c7f32b24679ea1d96 } from '@/collections/Finance/components/PostCashOperationButton'
 import { StatementDownload as StatementDownload_6f6dfcdfcaac8972a8622c3ee4ed2a7a } from '@/collections/Finance/components/StatementDownload'
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -77,6 +78,7 @@ export const importMap = {
   "@/collections/Orders/components/list/QuickFilters#OrdersQuickFilters": OrdersQuickFilters_830ac3873652e4ec0297e740c6e1d471,
   "@/collections/Orders/components/AcceptPaymentButton#AcceptPaymentButton": AcceptPaymentButton_5d3e082bcdb974da74b1d8d5dddba180,
   "@/collections/Orders/components/ShipOrderButton#ShipOrderButton": ShipOrderButton_cdf630a3411c2f8075a6dae2834117e1,
+  "@/collections/Finance/components/PostCashOperationButton#PostCashOperationButton": PostCashOperationButton_09c6f61693d7355c7f32b24679ea1d96,
   "@/collections/Finance/components/StatementDownload#StatementDownload": StatementDownload_6f6dfcdfcaac8972a8622c3ee4ed2a7a,
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,

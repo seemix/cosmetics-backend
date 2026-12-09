@@ -1,6 +1,7 @@
 import { createLocalReq, getPayload, initTransaction, killTransaction, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { postNewCashOperation } from '@/collections/Finance/endpoints/postCashOperation'
 import { acceptPayment } from '@/collections/Orders/endpoints/acceptPayment'
 import config from '@/payload.config'
 import type { CashOperation, User } from '@/payload-types'
@@ -571,6 +572,41 @@ describe('C2: касові операції', () => {
         ...as(manager),
       })
       expect(docs.map((doc) => doc.id)).toEqual([rent])
+    })
+  })
+
+  describe('«Зберегти і провести» нову операцію', () => {
+    /** Викликає ендпоінт так, як його викликає форма: дані документа в тілі. */
+    const saveAndPost = async (fields: Record<string, unknown>) => {
+      const req = await createLocalReq({ user: { ...admin, collection: 'users' } as User }, payload)
+      req.data = { operationDate: '2026-10-25T00:00:00.000Z', ...fields }
+      const response = await postNewCashOperation.handler(req)
+      const body = (await response.json()) as { doc?: CashOperation; message?: string }
+      if (body.doc) operations.push(body.doc.id)
+      return { status: response.status, body }
+    }
+
+    it('створює проведену операцію й змінює касу', async () => {
+      const account = await newAccount('save-post')
+      await fund(account, 5000)
+
+      const { status, body } = await saveAndPost({ type: 'expense', account, amountBani: 1200, category: rent })
+
+      expect(status).toBe(201)
+      expect(body.doc?.status).toBe('posted')
+      expect(await balanceOf(account)).toBe(3800)
+      expect(await movesOf(body.doc!.id)).toHaveLength(1)
+    })
+
+    it('при помилці проведення (нестача в касі) не зберігається навіть чернетка', async () => {
+      const account = await newAccount('save-post-short')
+
+      const { status } = await saveAndPost({ type: 'expense', account, amountBani: 100, category: rent })
+
+      expect(status).toBeGreaterThanOrEqual(400)
+      expect(status).toBeLessThan(500)
+      expect((await payload.count({ collection: 'cash-operations', where: { account: { equals: account } } })).totalDocs).toBe(0)
+      expect(await balanceOf(account)).toBe(0)
     })
   })
 

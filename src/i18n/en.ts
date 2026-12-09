@@ -597,6 +597,12 @@ export const en = {
       stockValue: 'Stock value',
       lastPurchaseCost: 'Last purchase cost',
     },
+    cashForm: {
+      saveAndPost: 'Save and post',
+      postHeading: 'Save and post operation',
+      postConfirm: 'A posted operation cannot be edited, only reversed. Post it?',
+      posted: 'Operation {{number}} saved and posted',
+    },
     orderForm: {
       priceError: 'Error getting price, check API',
       itemRow: 'Item {{number}}',
