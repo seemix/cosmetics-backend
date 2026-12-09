@@ -29,6 +29,21 @@ const periodDay = (value: string) => value.split('-').reverse().join('.')
 const money = (bani: number, { blankZero = false } = {}) =>
   blankZero && bani === 0 ? '' : `<span class="${bani < 0 ? 'neg' : ''}">${formatMDL(bani)}</span>`
 
+/**
+ * Сальдо без знака: борг клієнта темно-червоним, наш борг клієнту (аванс) темно-зеленим.
+ * З `note` поруч із ненульовою сумою пишемо, хто кому винен.
+ */
+const balance = (t: T, bani: number, { note = false } = {}) => {
+  if (bani === 0) return `<span>${formatMDL(0)}</span>`
+
+  const owes = bani > 0
+  const hint = note
+    ? ` <span class="owes">(${escape(t(owes ? 'custom:statement:customerOwes' : 'custom:statement:shopOwes'))})</span>`
+    : ''
+
+  return `<span class="${owes ? 'debt' : 'advance'}">${formatMDL(Math.abs(bani))}${hint}</span>`
+}
+
 const KIND_KEYS: Record<StatementKind, CustomTranslationsKeys> = {
   order: 'custom:statement:kindOrder',
   orderCancel: 'custom:statement:kindOrderCancel',
@@ -89,6 +104,9 @@ const STYLE = `
   tr.total td { font-weight: 600; border-top: 2px solid #c8d1db; }
   tr.edge td { font-weight: 600; background: #f6f8fa; }
   .neg { color: #b42318; }
+  .debt { color: #8b1a1a; }
+  .advance { color: #1e6b2e; }
+  .owes { font-weight: 400; font-size: 12.5px; }
   .muted { color: #6e7781; }
   .empty { font-style: italic; color: #6e7781; }
   @media print { body { margin: 0; max-width: none; } thead { display: table-header-group; } tr { break-inside: avoid; } }
@@ -105,7 +123,7 @@ export const buildStatementHtml = (statement: CustomerStatement, t: T, generated
       <td>${escape(describe(t, line))}</td>
       <td class="num">${money(line.chargedBani, { blankZero: true })}</td>
       <td class="num">${money(line.paidBani, { blankZero: true })}</td>
-      <td class="num">${money(line.balanceBani)}</td>
+      <td class="num">${balance(t, line.balanceBani)}</td>
     </tr>`
     const order = (line.kind === 'order' || line.kind === 'openingDebt') && line.orderId ? statement.orders[line.orderId] : undefined
 
@@ -143,10 +161,10 @@ ${meta.map(([term, value]) => `  <dt>${escape(term)}</dt><dd>${escape(value)}</d
   </tr>
 </thead>
 <tbody>
-  <tr class="edge"><td></td><td>${escape(t('custom:statement:opening'))}</td><td></td><td></td><td class="num">${money(statement.openingBani)}</td></tr>
+  <tr class="edge"><td></td><td>${escape(t('custom:statement:opening'))}</td><td></td><td></td><td class="num">${balance(t, statement.openingBani)}</td></tr>
 ${rows.length > 0 ? rows.join('\n') : `  <tr><td></td><td colspan="4" class="empty">${escape(t('custom:statement:noMoves'))}</td></tr>`}
   <tr class="total"><td></td><td>${escape(t('custom:statement:totalPeriod'))}</td><td class="num">${money(statement.chargedBani)}</td><td class="num">${money(statement.paidBani)}</td><td></td></tr>
-  <tr class="edge"><td></td><td>${escape(t('custom:statement:closing'))}</td><td></td><td></td><td class="num">${money(statement.closingBani)}</td></tr>
+  <tr class="edge"><td></td><td>${escape(t('custom:statement:closing'))}</td><td></td><td></td><td class="num">${balance(t, statement.closingBani, { note: true })}</td></tr>
 </tbody>
 </table>
 </body>

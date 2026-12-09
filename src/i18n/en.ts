@@ -786,6 +786,8 @@ export const en = {
       generated: 'Generated',
       opening: 'Opening balance',
       closing: 'Closing balance',
+      customerOwes: 'customer owes',
+      shopOwes: 'we owe the customer',
       totalPeriod: 'Total for the period',
       colDate: 'Date',
       colDescription: 'Description',

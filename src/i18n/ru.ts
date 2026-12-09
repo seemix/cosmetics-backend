@@ -784,6 +784,8 @@ export const ru: CustomTranslationsObject = {
       generated: 'Сформировано',
       opening: 'Сальдо на начало',
       closing: 'Сальдо на конец',
+      customerOwes: 'клиент должен',
+      shopOwes: 'мы должны клиенту',
       totalPeriod: 'Итого за период',
       colDate: 'Дата',
       colDescription: 'Описание',

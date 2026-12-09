@@ -209,8 +209,11 @@ describe('Виписка по клієнту (розд. 6.5)', () => {
       const html = await response.text()
       expect(html.match(/<table/g)).toHaveLength(1)
       expect(html).toContain('Opening balance')
-      expect(html).toContain('-50.00')
+      // Сальдо без знака: аванс клієнта зеленим, борг клієнта червоним; біля кінцевого — хто кому винен.
+      expect(html).toContain('<span class="advance">50.00</span>')
+      expect(html).not.toContain('-50.00')
       expect(html).toContain('Closing balance')
+      expect(html).toContain('<span class="debt">20.00 <span class="owes">(customer owes)</span></span>')
 
       // Рядок нарахування замовлення, одразу за ним позиція, потім наступний рух.
       // Рядка стану оплати під замовленням немає з 057ec26 (спрощена виписка).

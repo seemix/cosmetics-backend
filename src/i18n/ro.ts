@@ -784,6 +784,8 @@ export const ro: CustomTranslationsObject = {
       generated: 'Generat',
       opening: 'Sold inițial',
       closing: 'Sold final',
+      customerOwes: 'clientul datorează',
+      shopOwes: 'datorăm clientului',
       totalPeriod: 'Total pe perioadă',
       colDate: 'Data',
       colDescription: 'Descriere',
