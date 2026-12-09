@@ -707,8 +707,8 @@ export interface CashOperation {
   postedBy?: (string | null) | User;
   reversedAt?: string | null;
   reversedBy?: (string | null) | User;
-  reversalReason?: string | null;
   comment?: string | null;
+  reversalReason?: string | null;
   createdBy?: (string | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -1471,8 +1471,8 @@ export interface CashOperationsSelect<T extends boolean = true> {
   postedBy?: T;
   reversedAt?: T;
   reversedBy?: T;
-  reversalReason?: T;
   comment?: T;
+  reversalReason?: T;
   createdBy?: T;
   updatedAt?: T;
   createdAt?: T;

@@ -282,7 +282,12 @@ const onlyForPayments = (data: Record<string, unknown>) => PAYMENT_TYPES.has(dat
 
 const isDateField = (field: Field) => 'name' in field && field.name === 'operationDate'
 const dateField = lifecycle.fields.find(isDateField)!
-const headerRest = lifecycle.fields.filter((field) => !isDateField(field))
+const isReversalReason = (field: Field) => 'name' in field && field.name === 'reversalReason'
+// Причина сторнування — після коментаря.
+const headerRest = [
+  ...lifecycle.fields.filter((field) => !isDateField(field) && !isReversalReason(field)),
+  ...lifecycle.fields.filter(isReversalReason),
+]
 
 /**
  * Кожному полю в ряду — половина ширини. Без `width` Payload розмірює поле за вмістом,
@@ -294,6 +299,16 @@ const halfWidthRows = (fields: Field[]): Field[] =>
       ? { ...field, fields: field.fields.map((child) => ({ ...child, admin: { ...child.admin, width: '50%' } }) as Field) }
       : field,
   )
+
+/** Пояснення полів форми — спливаючою підказкою біля мітки, а не текстом під полем. */
+const withHints = (fields: Field[]): Field[] =>
+  fields.map((field) => {
+    if (field.type === 'row') return { ...field, fields: withHints(field.fields) }
+    if (!field.admin || !('description' in field.admin)) return field
+
+    const components = { ...field.admin.components, Description: '@/components/FieldHint/Description#FieldHintDescription' }
+    return { ...field, admin: { ...field.admin, components } } as Field
+  })
 
 /** Касові операції: витрата, переказ, оплата постачальнику, надходження й повернення покупця; див. docs/accounting/design.md, розд. 2.4, 6.2, 6.4. */
 export const CashOperations: CollectionConfig = {
@@ -332,8 +347,9 @@ export const CashOperations: CollectionConfig = {
     beforeChange: [validateOperation, ...lifecycle.hooks.beforeChange],
     beforeDelete: lifecycle.hooks.beforeDelete,
   },
-  fields: halfWidthRows([
-    // Порядок форми: дата, клієнт, сума, тип, каса, далі решта; по два поля в ряд.
+  fields: withHints(halfWidthRows([
+    // Порядок форми: дата, клієнт, сума, тип, каса, далі решта; по два поля в ряд,
+    // крім каси й замовлення — вони окремими рядками.
     {
       type: 'row',
       fields: [
@@ -378,34 +394,29 @@ export const CashOperations: CollectionConfig = {
       ],
     },
     {
-      type: 'row',
-      fields: [
-        {
-          name: 'account',
-          label: label('custom:term:cashAccount'),
-          type: 'relationship',
-          relationTo: 'cash-accounts',
-          required: true,
-          filterOptions: activeCashAccountsOnly,
-        },
-        {
-          name: 'toAccount',
-          label: label('custom:field:toAccount'),
-          type: 'relationship',
-          relationTo: 'cash-accounts',
-          filterOptions: activeCashAccountsOnly,
-          admin: { condition: onlyFor('transfer') },
-        },
-        {
-          name: 'order',
-          label: label('custom:field:order'),
-          type: 'relationship',
-          relationTo: 'orders',
-          // Обраний клієнт звужує список до його замовлень; гостьові без клієнта.
-          filterOptions: ({ data }) => (data?.customer ? { customer: { equals: idOf(data.customer as Relation) } } : true),
-          admin: { condition: onlyForPayments, description: description('custom:desc:paymentOrder') },
-        },
-      ],
+      name: 'account',
+      label: label('custom:term:cashAccount'),
+      type: 'relationship',
+      relationTo: 'cash-accounts',
+      required: true,
+      filterOptions: activeCashAccountsOnly,
+    },
+    {
+      name: 'toAccount',
+      label: label('custom:field:toAccount'),
+      type: 'relationship',
+      relationTo: 'cash-accounts',
+      filterOptions: activeCashAccountsOnly,
+      admin: { condition: onlyFor('transfer') },
+    },
+    {
+      name: 'order',
+      label: label('custom:field:order'),
+      type: 'relationship',
+      relationTo: 'orders',
+      // Обраний клієнт звужує список до його замовлень; гостьові без клієнта.
+      filterOptions: ({ data }) => (data?.customer ? { customer: { equals: idOf(data.customer as Relation) } } : true),
+      admin: { condition: onlyForPayments, description: description('custom:desc:paymentOrder') },
     },
     {
       type: 'row',
@@ -481,5 +492,5 @@ export const CashOperations: CollectionConfig = {
       // Ставить `validateOperation`; за ним manager бачить свої операції (В19).
       admin: { readOnly: true, position: 'sidebar' },
     },
-  ]),
+  ])),
 }

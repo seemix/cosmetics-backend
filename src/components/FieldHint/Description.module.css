@@ -1,0 +1,47 @@
+/* Відносно `.field-type__wrap`: над ним, у рядку мітки. */
+.hint {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  display: inline-flex;
+  cursor: help;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--theme-elevation-400);
+  border-radius: 50%;
+  color: var(--theme-elevation-500);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.text {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 10;
+  visibility: hidden;
+  width: max-content;
+  max-width: 260px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--theme-elevation-800);
+  color: var(--theme-elevation-0);
+  font-size: 11px;
+  font-weight: normal;
+  line-height: 1.4;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.hint:hover .text,
+.hint:focus-visible .text {
+  visibility: visible;
+  opacity: 1;
+}
