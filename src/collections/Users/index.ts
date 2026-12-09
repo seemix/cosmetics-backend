@@ -200,9 +200,10 @@ export const Users: CollectionConfig = {
       type: 'join',
       collection: 'orders',
       on: 'customer',
+      // Join-полям не задаємо `defaultColumns`: Payload зберігає колонки таблиці join-поля під тим самим
+      // ключем `collection-<slug>`, що й список колекції, і відкриття картки скидало колонки списку.
       admin: {
         allowCreate: false,
-        defaultColumns: ['id', 'createdAt', 'total', 'currency', 'items'],
       },
     },
     {
@@ -213,7 +214,6 @@ export const Users: CollectionConfig = {
       on: 'customer',
       admin: {
         allowCreate: false,
-        defaultColumns: ['id', 'createdAt', 'total', 'currency', 'items'],
       },
     },
     {
@@ -224,7 +224,6 @@ export const Users: CollectionConfig = {
       on: 'customer',
       admin: {
         allowCreate: false,
-        defaultColumns: ['id'],
       },
 
     },
