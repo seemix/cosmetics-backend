@@ -269,6 +269,15 @@ export const ENDPOINTS: EndpointCase[] = [
     garbage: { method: 'POST', path: '/orders/x/accept-payment', body: { garbage: true } },
   },
   {
+    key: 'GET /orders/:id/accept-payment',
+    access: 'staff',
+    why: 'стан кнопки «Прийняти оплату» (ті самі перевірки, що в POST, без створення) для admin і manager; роль перевіряється першою',
+    request: () => ({ method: 'GET', path: '/orders/000000000000000000000000/accept-payment' }),
+    // Неіснуюче замовлення: 404 після перевірки ролі; відповіді покрито в customerPayments.int.spec.ts.
+    expect: { guest: 403, customer: 403, manager: 404, admin: 404 },
+    garbage: { method: 'GET', path: '/orders/x/accept-payment?x=%00' },
+  },
+  {
     key: 'GET /orders/:id/payments',
     access: 'staff',
     why: 'В24: рухи оплати замовлення для admin і manager (журнал читає лише admin); роль перевіряється першою',

@@ -3,7 +3,7 @@ import type { FieldAccess, PayloadRequest, TextFieldValidation } from 'payload'
 import { email, text } from 'payload/shared'
 
 import { createOrder } from '@/collections/Orders/endpoints/createOrder'
-import { acceptPayment } from '@/collections/Orders/endpoints/acceptPayment'
+import { acceptPayment, acceptPaymentState } from '@/collections/Orders/endpoints/acceptPayment'
 import { getOrderPayments } from '@/collections/Orders/endpoints/getOrderPayments'
 import { shipExistingOrder, shipNewOrder, shipPreview } from '@/collections/Orders/endpoints/shipOrder'
 import { setOrderNumber } from '@/collections/Orders/hooks/setOrderNumber'
@@ -434,7 +434,7 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
     },
   ],
   indexes: [{ fields: ['manager', 'createdAt'] }],
-  endpoints: [createOrder, getMyOrders, acceptPayment, getOrderPayments, reservationSummary, shipPreview, shipNewOrder, shipExistingOrder],
+  endpoints: [createOrder, getMyOrders, acceptPayment, acceptPaymentState, getOrderPayments, reservationSummary, shipPreview, shipNewOrder, shipExistingOrder],
   hooks: {
     beforeOperation: [guardSortFields],
     // Додаємо хук перед збереженням замовлення.

@@ -2,7 +2,7 @@ import axios from 'axios'
 import { commitTransaction, createLocalReq, getPayload, initTransaction, killTransaction, type Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { acceptPayment } from '@/collections/Orders/endpoints/acceptPayment'
+import { acceptPayment, acceptPaymentState } from '@/collections/Orders/endpoints/acceptPayment'
 import { checkCashCache } from '@/endpoints/cashCacheCheck'
 import { up as migratePrepayments } from '@/migrations/20261209_200000_allocate_customer_prepayments'
 import config from '@/payload.config'
@@ -766,6 +766,16 @@ describe('C3: надходження й повернення від покупц
         return { status: response.status, body: (await response.json()) as { id?: string; message?: string } }
       }
 
+      const state = async () => {
+        const req = await createLocalReq({ user: { ...admin, collection: 'users' } as never }, payload)
+        req.routeParams = { id: order.id }
+        const response = await acceptPaymentState.handler(req)
+        return { status: response.status, body: (await response.json()) as { available: boolean; message?: string } }
+      }
+
+      // Аванс покриває лише частину: кнопка активна.
+      expect(await state()).toEqual({ status: 200, body: { available: true } })
+
       const first = await accept()
       expect(first.status).toBe(201)
       operations.push(String(first.body.id))
@@ -776,6 +786,42 @@ describe('C3: надходження й повернення від покупц
       await post(receipt.id)
       expect(await paymentOf(order)).toEqual({ paidBani: 10000, paymentState: 'paid', status: 'pending' })
       expect(await advanceOf(order)).toBe(0)
+
+      // Сплачене: кнопка неактивна з причиною.
+      const paid = await state()
+      expect(paid.body.available).toBe(false)
+      expect(paid.body.message).toEqual(expect.any(String))
+    })
+
+    it('аванс покриває весь залишок: кнопка «Прийняти оплату» неактивна, POST відмовляє тією самою причиною', async () => {
+      const account = await newAccount('prepay-covered')
+      const order = await newOrder({ pending: true })
+      const customer = idOf(order.customer)
+
+      const advance = await payload.create({
+        collection: 'cash-operations',
+        data: { status: 'draft', operationDate: '2026-10-25T00:00:00.000Z', type: 'customer_receipt', account, amountBani: 12000, customer },
+        ...asAdmin,
+      })
+      operations.push(advance.id)
+      await post(advance.id)
+      expect(await advanceOf(order)).toBe(12000)
+
+      const call = async (endpoint: typeof acceptPayment) => {
+        const req = await createLocalReq({ user: { ...admin, collection: 'users' } as never }, payload)
+        req.routeParams = { id: order.id }
+        const response = await endpoint.handler(req)
+        return { status: response.status, body: (await response.json()) as { available?: boolean; id?: string; message?: string } }
+      }
+
+      const state = await call(acceptPaymentState)
+      expect(state.status).toBe(200)
+      expect(state.body.available).toBe(false)
+
+      const accept = await call(acceptPayment)
+      expect(accept.status).toBe(409)
+      expect(accept.body.id).toBeUndefined()
+      expect(accept.body.message).toBe(state.body.message)
     })
   })
 })

@@ -1,5 +1,6 @@
 import { APIError, type Endpoint, type PayloadRequest } from 'payload'
 
+import type { Order } from '@/payload-types'
 import { isManager } from '@/access/isAdmin'
 import { checkRole } from '@/access/utilities'
 import { customT, type CustomTranslationsKeys } from '@/i18n'
@@ -18,6 +19,62 @@ const fail = (req: PayloadRequest, key: CustomTranslationsKeys, status: number, 
   throw new APIError(customT(req.t)(key, variables), status, undefined, true)
 }
 
+/** Що зробить «Прийняти оплату»: відкриє наявну чернетку або створить нову на `dueBani`. */
+type AcceptPaymentPlan = { order: Order; number: string; draftId: string } | { order: Order; number: string; dueBani: number }
+
+/**
+ * Перевірки «Прийняти оплату» без створення чернетки: їх використовують і кнопка (GET, щоб бути
+ * неактивною), і саме створення (POST). Відмова — `APIError` з текстом для користувача.
+ */
+const planAcceptPayment = async (req: PayloadRequest, id: string): Promise<AcceptPaymentPlan> => {
+  const order = await req.payload.findByID({ collection: 'orders', id, depth: 0, req })
+  const number = order.orderNumber ?? id
+
+  if (order.status === 'cancelled') fail(req, 'custom:error:paymentOrderCancelled', 409, { order: number })
+
+  const existing = await req.payload.find({
+    collection: 'cash-operations',
+    where: {
+      order: { equals: id },
+      type: { equals: 'customer_receipt' },
+      status: { equals: 'draft' },
+      ...(isManager(req.user) ? { createdBy: { equals: req.user?.id } } : {}),
+    },
+    limit: 1,
+    depth: 0,
+    req,
+  })
+  if (existing.docs[0]) return { order, number, draftId: String(existing.docs[0].id) }
+
+  const unpaidBani = getOrderRevenueBani(order) - (order.paidBani ?? 0)
+  if (unpaidBani <= 0) fail(req, 'custom:error:paymentNothingDue', 409, { order: number })
+
+  // Невідвантажене замовлення аванс клієнта погасить при відвантаженні (В14, В25), тож до оплати
+  // лише те, чого аванс не покриває. Проведене аванс гасить одразу, тож аванс поруч із боргом не стоїть.
+  const customer = isOrderAwaitingPosting(order) ? idOf(order.customer) : null
+  const { docs: balances } = customer
+    ? await req.payload.find({ collection: 'customer-balances', where: { customer: { equals: customer } }, limit: 1, depth: 0, req })
+    : { docs: [] }
+  const advanceBani = Math.max(balances[0]?.balanceBani ?? 0, 0)
+  const dueBani = unpaidBani - advanceBani
+  if (dueBani <= 0) fail(req, 'custom:error:paymentCoveredByAdvance', 409, { order: number, advance: formatMDL(advanceBani) })
+
+  return { order, number, dueBani }
+}
+
+const handleErrors = async (req: PayloadRequest, run: () => Promise<Response>): Promise<Response> => {
+  try {
+    if (!checkRole(['admin', 'manager'], req.user)) return Response.json({ message: 'Forbidden' }, { status: 403 })
+    return await run()
+  } catch (error) {
+    if (error instanceof APIError) {
+      return Response.json({ message: error.message }, { status: error.status })
+    }
+    req.payload.logger.error({ err: error, msg: 'acceptPayment failed' })
+    return Response.json({ message: 'Internal error' }, { status: 500 })
+  }
+}
+
 /**
  * Кнопка «Прийняти оплату» в замовленні: створює чернетку `customer_receipt` (розд. 6.2) з готовими
  * касою (за `paymentType`: готівка → каса `cash`, переказ → `bank`), замовленням, клієнтом і сумою
@@ -30,43 +87,13 @@ export const acceptPayment: Endpoint = {
   path: '/:id/accept-payment',
   method: 'post',
 
-  handler: async (req: PayloadRequest): Promise<Response> => {
-    try {
-      if (!checkRole(['admin', 'manager'], req.user)) return Response.json({ message: 'Forbidden' }, { status: 403 })
-
+  handler: (req: PayloadRequest): Promise<Response> =>
+    handleErrors(req, async () => {
       const id = String(req.routeParams?.id ?? '')
-      const order = await req.payload.findByID({ collection: 'orders', id, depth: 0, req })
-      const number = order.orderNumber ?? id
+      const plan = await planAcceptPayment(req, id)
+      if ('draftId' in plan) return Response.json({ id: plan.draftId })
 
-      if (order.status === 'cancelled') fail(req, 'custom:error:paymentOrderCancelled', 409, { order: number })
-
-      const existing = await req.payload.find({
-        collection: 'cash-operations',
-        where: {
-          order: { equals: id },
-          type: { equals: 'customer_receipt' },
-          status: { equals: 'draft' },
-          ...(isManager(req.user) ? { createdBy: { equals: req.user?.id } } : {}),
-        },
-        limit: 1,
-        depth: 0,
-        req,
-      })
-      if (existing.docs[0]) return Response.json({ id: existing.docs[0].id })
-
-      const unpaidBani = getOrderRevenueBani(order) - (order.paidBani ?? 0)
-      if (unpaidBani <= 0) fail(req, 'custom:error:paymentNothingDue', 409, { order: number })
-
-      // Невідвантажене замовлення аванс клієнта погасить при відвантаженні (В14, В25), тож до оплати
-      // лише те, чого аванс не покриває. Проведене аванс гасить одразу, тож аванс поруч із боргом не стоїть.
-      const customer = isOrderAwaitingPosting(order) ? idOf(order.customer) : null
-      const { docs: balances } = customer
-        ? await req.payload.find({ collection: 'customer-balances', where: { customer: { equals: customer } }, limit: 1, depth: 0, req })
-        : { docs: [] }
-      const advanceBani = Math.max(balances[0]?.balanceBani ?? 0, 0)
-      const dueBani = unpaidBani - advanceBani
-      if (dueBani <= 0) fail(req, 'custom:error:paymentCoveredByAdvance', 409, { order: number, advance: formatMDL(advanceBani) })
-
+      const { order, number, dueBani } = plan
       const kind = order.paymentType === 'transfer' ? 'bank' : 'cash'
       const { docs: accounts } = await req.payload.find({
         collection: 'cash-accounts',
@@ -98,12 +125,28 @@ export const acceptPayment: Endpoint = {
       })
 
       return Response.json({ id: operation.id }, { status: 201 })
-    } catch (error) {
-      if (error instanceof APIError) {
-        return Response.json({ message: error.message }, { status: error.status })
+    }),
+}
+
+/**
+ * Стан кнопки «Прийняти оплату»: `{ available: true }` або `{ available: false, message }` з тією самою
+ * причиною, з якою відмовив би POST (скасоване, нічого до сплати, залишок покриває аванс клієнта).
+ * Касу не перевіряє: її відсутність кнопка покаже після натискання.
+ */
+export const acceptPaymentState: Endpoint = {
+  path: '/:id/accept-payment',
+  method: 'get',
+
+  handler: (req: PayloadRequest): Promise<Response> =>
+    handleErrors(req, async () => {
+      try {
+        await planAcceptPayment(req, String(req.routeParams?.id ?? ''))
+        return Response.json({ available: true })
+      } catch (error) {
+        if (error instanceof APIError && error.status === 409) {
+          return Response.json({ available: false, message: error.message })
+        }
+        throw error
       }
-      req.payload.logger.error({ err: error, msg: 'acceptPayment failed' })
-      return Response.json({ message: 'Internal error' }, { status: 500 })
-    }
-  },
+    }),
 }
