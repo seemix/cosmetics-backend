@@ -613,9 +613,9 @@ describe('C2: касові операції', () => {
   describe('форма в адмінці', () => {
     // filterOptions поля type іде в стан форми на клієнт (RSC): функція в результаті валить сторінку операції.
     it('варіанти типу серіалізуються без функцій: admin усі, manager лише свої типи', async () => {
-      const field = payload.collections['cash-operations'].config.fields.find(
-        (candidate) => 'name' in candidate && candidate.name === 'type',
-      ) as { options: unknown[]; filterOptions: (args: unknown) => unknown[] }
+      const field = payload.collections['cash-operations'].config.flattenedFields.find(
+        (candidate) => candidate.name === 'type',
+      ) as unknown as { options: unknown[]; filterOptions: (args: unknown) => unknown[] }
       const optionsFor = async (user: unknown) =>
         field.filterOptions({ options: field.options, req: await createLocalReq({ user: user as never }, payload), data: {}, siblingData: {} })
 

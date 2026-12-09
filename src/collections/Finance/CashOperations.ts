@@ -1,4 +1,4 @@
-import { APIError, type Access, type CollectionBeforeChangeHook, type CollectionConfig, type PayloadRequest } from 'payload'
+import { APIError, type Access, type CollectionBeforeChangeHook, type CollectionConfig, type Field, type PayloadRequest } from 'payload'
 
 import { adminOrManager } from '@/access/adminOrManager'
 import { hiddenUnlessAdminOrManager, isAdmin, isManager } from '@/access/isAdmin'
@@ -280,6 +280,21 @@ const validateOperation: CollectionBeforeChangeHook = async ({ data, originalDoc
 const onlyFor = (type: CashOperationType) => (data: Record<string, unknown>) => data?.type === type
 const onlyForPayments = (data: Record<string, unknown>) => PAYMENT_TYPES.has(data?.type as CashOperationType)
 
+const isDateField = (field: Field) => 'name' in field && field.name === 'operationDate'
+const dateField = lifecycle.fields.find(isDateField)!
+const headerRest = lifecycle.fields.filter((field) => !isDateField(field))
+
+/**
+ * Кожному полю в ряду — половина ширини. Без `width` Payload розмірює поле за вмістом,
+ * і поле з довгим описом переноситься на наступний рядок.
+ */
+const halfWidthRows = (fields: Field[]): Field[] =>
+  fields.map((field) =>
+    field.type === 'row'
+      ? { ...field, fields: field.fields.map((child) => ({ ...child, admin: { ...child.admin, width: '50%' } }) as Field) }
+      : field,
+  )
+
 /** Касові операції: витрата, переказ, оплата постачальнику, надходження й повернення покупця; див. docs/accounting/design.md, розд. 2.4, 6.2, 6.4. */
 export const CashOperations: CollectionConfig = {
   slug: 'cash-operations',
@@ -317,26 +332,50 @@ export const CashOperations: CollectionConfig = {
     beforeChange: [validateOperation, ...lifecycle.hooks.beforeChange],
     beforeDelete: lifecycle.hooks.beforeDelete,
   },
-  fields: [
-    ...lifecycle.fields,
+  fields: halfWidthRows([
+    // Порядок форми: дата, клієнт, сума, тип, каса, далі решта; по два поля в ряд.
     {
-      name: 'type',
-      label: label('custom:term:kind'),
-      type: 'select',
-      required: true,
-      defaultValue: 'expense',
-      options: [
-        { label: label('custom:option:opExpense'), value: 'expense' },
-        { label: label('custom:option:opTransfer'), value: 'transfer' },
-        { label: label('custom:option:opSupplierPayment'), value: 'supplier_payment' },
-        { label: label('custom:option:opCustomerReceipt'), value: 'customer_receipt' },
-        { label: label('custom:option:opCustomerRefund'), value: 'customer_refund' },
+      type: 'row',
+      fields: [
+        dateField,
+        {
+          name: 'customer',
+          label: label('custom:field:customer'),
+          type: 'relationship',
+          relationTo: 'users',
+          filterOptions: { roles: { in: ['customer'] } },
+          admin: {
+            condition: onlyForPayments,
+            description: description('custom:desc:paymentCustomer'),
+            components: { Cell: '@/collections/Orders/components/list/CustomerNameCell#OrderCustomerNameCell' },
+          },
+        },
       ],
-      // Лише значення: результат іде в стан форми на клієнт, а `label` тут функція з `label()`, яку RSC не серіалізує.
-      filterOptions: ({ options, req }) =>
-        options
-          .map((option) => (typeof option === 'string' ? option : option.value))
-          .filter((value) => !isManager(req.user) || MANAGER_TYPES.has(value as CashOperationType)),
+    },
+    {
+      type: 'row',
+      fields: [
+        moneyField({ name: 'amountBani', label: label('custom:term:amount'), required: true, min: 1 }),
+        {
+          name: 'type',
+          label: label('custom:term:kind'),
+          type: 'select',
+          required: true,
+          defaultValue: 'expense',
+          options: [
+            { label: label('custom:option:opExpense'), value: 'expense' },
+            { label: label('custom:option:opTransfer'), value: 'transfer' },
+            { label: label('custom:option:opSupplierPayment'), value: 'supplier_payment' },
+            { label: label('custom:option:opCustomerReceipt'), value: 'customer_receipt' },
+            { label: label('custom:option:opCustomerRefund'), value: 'customer_refund' },
+          ],
+          // Лише значення: результат іде в стан форми на клієнт, а `label` тут функція з `label()`, яку RSC не серіалізує.
+          filterOptions: ({ options, req }) =>
+            options
+              .map((option) => (typeof option === 'string' ? option : option.value))
+              .filter((value) => !isManager(req.user) || MANAGER_TYPES.has(value as CashOperationType)),
+        },
+      ],
     },
     {
       type: 'row',
@@ -357,24 +396,6 @@ export const CashOperations: CollectionConfig = {
           filterOptions: activeCashAccountsOnly,
           admin: { condition: onlyFor('transfer') },
         },
-      ],
-    },
-    moneyField({ name: 'amountBani', label: label('custom:term:amount'), required: true, min: 1 }),
-    {
-      type: 'row',
-      fields: [
-        {
-          name: 'customer',
-          label: label('custom:field:customer'),
-          type: 'relationship',
-          relationTo: 'users',
-          filterOptions: { roles: { in: ['customer'] } },
-          admin: {
-            condition: onlyForPayments,
-            description: description('custom:desc:paymentCustomer'),
-            components: { Cell: '@/collections/Orders/components/list/CustomerNameCell#OrderCustomerNameCell' },
-          },
-        },
         {
           name: 'order',
           label: label('custom:field:order'),
@@ -387,21 +408,26 @@ export const CashOperations: CollectionConfig = {
       ],
     },
     {
-      name: 'supplier',
-      label: label('custom:term:supplier'),
-      type: 'relationship',
-      relationTo: 'suppliers',
-      index: true,
-      filterOptions: activeSuppliersOnly,
-      admin: { condition: onlyFor('supplier_payment') },
-    },
-    {
-      name: 'purchase',
-      label: label('custom:field:purchase'),
-      type: 'relationship',
-      relationTo: 'purchases',
-      filterOptions: ({ data }) => (data?.supplier ? { supplier: { equals: idOf(data.supplier) } } : true),
-      admin: { condition: onlyFor('supplier_payment'), description: description('custom:desc:purchaseForReference') },
+      type: 'row',
+      fields: [
+        {
+          name: 'supplier',
+          label: label('custom:term:supplier'),
+          type: 'relationship',
+          relationTo: 'suppliers',
+          index: true,
+          filterOptions: activeSuppliersOnly,
+          admin: { condition: onlyFor('supplier_payment') },
+        },
+        {
+          name: 'purchase',
+          label: label('custom:field:purchase'),
+          type: 'relationship',
+          relationTo: 'purchases',
+          filterOptions: ({ data }) => (data?.supplier ? { supplier: { equals: idOf(data.supplier) } } : true),
+          admin: { condition: onlyFor('supplier_payment'), description: description('custom:desc:purchaseForReference') },
+        },
+      ],
     },
     {
       type: 'row',
@@ -446,6 +472,7 @@ export const CashOperations: CollectionConfig = {
         description: description('custom:desc:salaryPayroll'),
       },
     },
+    ...headerRest,
     {
       name: 'createdBy',
       label: label('custom:field:createdBy'),
@@ -454,5 +481,5 @@ export const CashOperations: CollectionConfig = {
       // Ставить `validateOperation`; за ним manager бачить свої операції (В19).
       admin: { readOnly: true, position: 'sidebar' },
     },
-  ],
+  ]),
 }

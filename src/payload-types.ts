@@ -689,26 +689,26 @@ export interface Supplier {
  */
 export interface CashOperation {
   id: string;
-  number?: string | null;
-  status: 'draft' | 'posted' | 'reversed';
   operationDate: string;
-  postedAt?: string | null;
-  postedBy?: (string | null) | User;
-  reversedAt?: string | null;
-  reversedBy?: (string | null) | User;
-  reversalReason?: string | null;
-  comment?: string | null;
+  customer?: (string | null) | User;
+  amountBani: number;
   type: 'expense' | 'transfer' | 'supplier_payment' | 'customer_receipt' | 'customer_refund';
   account: string | CashAccount;
   toAccount?: (string | null) | CashAccount;
-  amountBani: number;
-  customer?: (string | null) | User;
   order?: (string | null) | Order;
   supplier?: (string | null) | Supplier;
   purchase?: (string | null) | Purchase;
   category?: (string | null) | ExpenseCategory;
   manager?: (string | null) | User;
   payroll?: (string | null) | Payroll;
+  number?: string | null;
+  status: 'draft' | 'posted' | 'reversed';
+  postedAt?: string | null;
+  postedBy?: (string | null) | User;
+  reversedAt?: string | null;
+  reversedBy?: (string | null) | User;
+  reversalReason?: string | null;
+  comment?: string | null;
   createdBy?: (string | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -1453,26 +1453,26 @@ export interface PurchasesSelect<T extends boolean = true> {
  * via the `definition` "cash-operations_select".
  */
 export interface CashOperationsSelect<T extends boolean = true> {
-  number?: T;
-  status?: T;
   operationDate?: T;
-  postedAt?: T;
-  postedBy?: T;
-  reversedAt?: T;
-  reversedBy?: T;
-  reversalReason?: T;
-  comment?: T;
+  customer?: T;
+  amountBani?: T;
   type?: T;
   account?: T;
   toAccount?: T;
-  amountBani?: T;
-  customer?: T;
   order?: T;
   supplier?: T;
   purchase?: T;
   category?: T;
   manager?: T;
   payroll?: T;
+  number?: T;
+  status?: T;
+  postedAt?: T;
+  postedBy?: T;
+  reversedAt?: T;
+  reversedBy?: T;
+  reversalReason?: T;
+  comment?: T;
   createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
