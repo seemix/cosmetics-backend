@@ -1,8 +1,10 @@
 import axios from 'axios'
-import { createLocalReq, getPayload, initTransaction, killTransaction, type Payload } from 'payload'
+import { commitTransaction, createLocalReq, getPayload, initTransaction, killTransaction, type Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { acceptPayment } from '@/collections/Orders/endpoints/acceptPayment'
+import { checkCashCache } from '@/endpoints/cashCacheCheck'
+import { up as migratePrepayments } from '@/migrations/20261209_200000_allocate_customer_prepayments'
 import config from '@/payload.config'
 import type { CashOperation, Order } from '@/payload-types'
 import { applyCashMoves } from '@/services/finance/cashLedger.service'
@@ -612,6 +614,134 @@ describe('C3: надходження й повернення від покупц
 
       expect(await paymentOf(order)).toEqual({ paidBani: 0, paymentState: 'unpaid', status: 'cancelled' })
       expect(await advanceOf(order)).toBe(3000)
+    })
+
+    describe('міграція старих передоплат', () => {
+      const oid = (id: number | string) => new payload.db.collections.orders.base.Types.ObjectId(String(id))
+
+      /** Міграція так, як її запускає Payload: `req` з відкритою транзакцією і її сесія. */
+      const runMigration = async () => {
+        const req = await createLocalReq({}, payload)
+        await initTransaction(req)
+        try {
+          const session = payload.db.sessions?.[(await req.transactionID) as string]
+          await migratePrepayments({ payload, req, session } as never)
+          await commitTransaction(req)
+        } catch (error) {
+          await killTransaction(req)
+          throw error
+        }
+      }
+
+      /** Передоплата як до В25: гроші на авансі клієнта, замовлення не оплачене, у надходженні `order`. */
+      const legacyPrepayment = async (order: Order, account: string, amountBani: number) => {
+        const doc = await payload.create({
+          collection: 'cash-operations',
+          data: {
+            status: 'draft',
+            operationDate: '2026-10-25T00:00:00.000Z',
+            type: 'customer_receipt',
+            account,
+            amountBani,
+            customer: idOf(order.customer),
+          },
+          ...asAdmin,
+        })
+        operations.push(doc.id)
+        await post(doc.id)
+        await payload.db.collections['cash-operations'].collection.updateOne({ _id: oid(doc.id) }, { $set: { order: oid(order.id) } })
+        return doc
+      }
+
+      const allocationsOf = async (order: Order) =>
+        (
+          await payload.find({
+            collection: 'customer-moves',
+            where: { order: { equals: order.id }, kind: { equals: 'allocation' } },
+            depth: 0,
+          })
+        ).docs.map((move) => ({ docId: move.docId, orderDeltaBani: move.orderDeltaBani }))
+
+      it('передоплата переходить з авансу в замовлення, переплата лишається авансом; повторний запуск нічого не змінює', async () => {
+        const account = await newAccount('migrate-prepay')
+        const partial = await newOrder({ pending: true })
+        const over = await newOrder({ pending: true })
+        // Аванс без зв'язку з замовленням міграція не чіпає: його погасить відвантаження.
+        const unrelated = await newOrder({ pending: true })
+
+        const partialReceipt = await legacyPrepayment(partial, account, 4000)
+        const overReceipt = await legacyPrepayment(over, account, 12000)
+        const advance = await payload.create({
+          collection: 'cash-operations',
+          data: {
+            status: 'draft',
+            operationDate: '2026-10-25T00:00:00.000Z',
+            type: 'customer_receipt',
+            account,
+            amountBani: 3000,
+            customer: idOf(unrelated.customer),
+          },
+          ...asAdmin,
+        })
+        operations.push(advance.id)
+        await post(advance.id)
+
+        expect(await paymentOf(partial)).toEqual({ paidBani: 0, paymentState: 'unpaid', status: 'pending' })
+        expect(await advanceOf(partial)).toBe(4000)
+
+        await runMigration()
+
+        expect(await paymentOf(partial)).toEqual({ paidBani: 4000, paymentState: 'partial', status: 'pending' })
+        expect(await advanceOf(partial)).toBe(0)
+        expect(await allocationsOf(partial)).toEqual([{ docId: String(partialReceipt.id), orderDeltaBani: 4000 }])
+        expect(await paymentOf(over)).toEqual({ paidBani: 10000, paymentState: 'paid', status: 'pending' })
+        expect(await advanceOf(over)).toBe(2000)
+        expect(await allocationsOf(over)).toEqual([{ docId: String(overReceipt.id), orderDeltaBani: 10000 }])
+        expect(await paymentOf(unrelated)).toEqual({ paidBani: 0, paymentState: 'unpaid', status: 'pending' })
+        expect(await advanceOf(unrelated)).toBe(3000)
+
+        await runMigration()
+        expect(await paymentOf(partial)).toEqual({ paidBani: 4000, paymentState: 'partial', status: 'pending' })
+        expect(await allocationsOf(over)).toHaveLength(1)
+        expect(await advanceOf(over)).toBe(2000)
+
+        // Кеш оплат і авансів збігається з журналом.
+        const ids = new Set([partial, over, unrelated].flatMap((order) => [String(order.id), idOf(order.customer)]))
+        const discrepancies = await checkCashCache(await createLocalReq({}, payload))
+        expect(discrepancies.filter((item) => 'id' in item && ids.has(String(item.id)))).toEqual([])
+      })
+
+      it('сторнована передоплата й гроші, яких уже немає на авансі, не переносяться', async () => {
+        const account = await newAccount('migrate-prepay-gone')
+        const reversed = await newOrder({ pending: true })
+        const spent = await newOrder({ pending: true })
+
+        const receipt = await legacyPrepayment(reversed, account, 5000)
+        await reverse(receipt.id)
+        await legacyPrepayment(spent, account, 5000)
+        // Частину авансу вже повернули клієнту.
+        const refund = await payload.create({
+          collection: 'cash-operations',
+          data: {
+            status: 'draft',
+            operationDate: '2026-10-25T00:00:00.000Z',
+            type: 'customer_refund',
+            account,
+            amountBani: 2000,
+            customer: idOf(spent.customer),
+          },
+          ...asAdmin,
+        })
+        operations.push(refund.id)
+        await post(refund.id)
+
+        await runMigration()
+
+        expect(await paymentOf(reversed)).toEqual({ paidBani: 0, paymentState: 'unpaid', status: 'pending' })
+        expect(await advanceOf(reversed)).toBe(0)
+        expect(await paymentOf(spent)).toEqual({ paidBani: 3000, paymentState: 'partial', status: 'pending' })
+        expect(await advanceOf(spent)).toBe(0)
+      })
     })
 
     it('аванс клієнта не гасить інше невідвантажене замовлення, а «Прийняти оплату» його враховує', async () => {

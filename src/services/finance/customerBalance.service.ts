@@ -189,6 +189,23 @@ export const settleCustomer = async (
 }
 
 /**
+ * Частина авансу клієнта переходить в оплату замовлення (рух `allocation`), без розподілу решти
+ * по боргах. Для міграції передоплат (В25). Переплату й скасоване замовлення відхиляє
+ * `changeOrderPaid`, нестачу авансу `changeAdvance`.
+ */
+export const allocateAdvanceToOrder = async (
+  req: PayloadRequest,
+  { customer, order, amountBani, ...args }: MoveArgs & { customer: string; order: string; amountBani: number },
+) => {
+  assertAmount(amountBani)
+
+  await changeAdvance(req, customer, -amountBani)
+  await changeOrderPaid(req, { order, deltaBani: amountBani })
+  await writeMove(req, args, { customer, kind: 'allocation', advanceDeltaBani: -amountBani, order, orderDeltaBani: amountBani })
+  await refreshCustomerDebt(req, customer)
+}
+
+/**
  * Гроші надходять клієнту (надходження, початковий аванс, сторно повернення): аванс зростає й
  * одразу гасить борги, спершу замовлення `first`.
  */
