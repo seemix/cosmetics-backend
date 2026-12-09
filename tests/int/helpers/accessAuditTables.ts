@@ -269,6 +269,15 @@ export const ENDPOINTS: EndpointCase[] = [
     garbage: { method: 'POST', path: '/orders/x/accept-payment', body: { garbage: true } },
   },
   {
+    key: 'GET /orders/:id/payments',
+    access: 'staff',
+    why: 'В24: рухи оплати замовлення для admin і manager (журнал читає лише admin); роль перевіряється першою',
+    request: () => ({ method: 'GET', path: '/orders/000000000000000000000000/payments' }),
+    // Неіснуюче замовлення: 404 після перевірки ролі; рядки покрито в orderPaymentMoves.int.spec.ts.
+    expect: { guest: 403, customer: 403, manager: 404, admin: 404 },
+    garbage: { method: 'GET', path: '/orders/x/payments?limit=-1' },
+  },
+  {
     key: 'GET /stock/product/:id',
     access: 'staff',
     why: 'В11: admin бачить залишки з вартістю, manager лише кількість; customer 403',
@@ -566,6 +575,8 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Orders/endpoints/createOrder.ts:create:orders#1': 'service',
   'collections/Orders/endpoints/createOrder.ts:findByID:orders#1': 'service',
   'collections/Orders/endpoints/getMyOrders.ts:find:orders#1': 'own',
+  'collections/Orders/endpoints/getOrderPayments.ts:findByID:orders#1': 'staff',
+  'collections/Orders/endpoints/getOrderPayments.ts:find:customer-moves#1': 'staff',
   'collections/Orders/services/getNormalizedOrders.ts:findByID:products#1': 'own',
   'collections/Pages/endpoints/getPageBySlug.ts:find:pages#1': 'public',
   'collections/Posts/endpoints/getPosts.ts:find:posts#1': 'public',

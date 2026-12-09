@@ -4,6 +4,7 @@ import { email, text } from 'payload/shared'
 
 import { createOrder } from '@/collections/Orders/endpoints/createOrder'
 import { acceptPayment } from '@/collections/Orders/endpoints/acceptPayment'
+import { getOrderPayments } from '@/collections/Orders/endpoints/getOrderPayments'
 import { setOrderNumber } from '@/collections/Orders/hooks/setOrderNumber'
 import { getMyOrders } from '@/collections/Orders/endpoints/getMyOrders'
 import { reservationSummary } from '@/endpoints/reservationSummary'
@@ -245,6 +246,16 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       ],
     },
     {
+      name: 'paymentMoves',
+      type: 'ui',
+      admin: {
+        disableListColumn: true,
+        components: {
+          Field: '@/collections/Orders/components/OrderPayments#OrderPayments',
+        },
+      },
+    },
+    {
       type: 'row',
       fields: [
         {
@@ -404,7 +415,7 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
     },
   ],
   indexes: [{ fields: ['manager', 'createdAt'] }],
-  endpoints: [createOrder, getMyOrders, acceptPayment, reservationSummary],
+  endpoints: [createOrder, getMyOrders, acceptPayment, getOrderPayments, reservationSummary],
   hooks: {
     beforeOperation: [guardSortFields],
     // Додаємо хук перед збереженням замовлення.

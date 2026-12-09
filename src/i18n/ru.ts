@@ -593,6 +593,13 @@ export const ru: CustomTranslationsObject = {
       acceptPaymentHint: 'Создаёт черновик поступления на остаток суммы, проверьте и проведите его',
       acceptPaymentFailed: 'Не удалось создать оплату',
     },
+    orderPayments: {
+      title: 'Движения оплаты',
+      amount: 'Сумма',
+      document: 'Документ',
+      empty: 'Оплат по заказу ещё нет',
+      loadFailed: 'Не удалось загрузить оплаты',
+    },
     ordersList: {
       postedOn: 'Проведён {{date}}',
       itemsSummary: 'Товаров: {{count}}, {{units}} шт.',

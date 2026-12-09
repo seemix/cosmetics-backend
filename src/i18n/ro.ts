@@ -593,6 +593,13 @@ export const ro: CustomTranslationsObject = {
       acceptPaymentHint: 'Creează o chitanță ciornă pentru suma rămasă, verificați-o și înregistrați-o',
       acceptPaymentFailed: 'Nu s-a putut crea plata',
     },
+    orderPayments: {
+      title: 'Mișcări de plată',
+      amount: 'Suma',
+      document: 'Document',
+      empty: 'Comanda nu are încă plăți',
+      loadFailed: 'Plățile nu au putut fi încărcate',
+    },
     ordersList: {
       postedOn: 'Operată {{date}}',
       itemsSummary: 'Produse: {{count}}, {{units}} buc.',

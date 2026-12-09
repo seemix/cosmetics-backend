@@ -595,6 +595,13 @@ export const en = {
       acceptPaymentHint: 'Creates a draft cash receipt for the remaining amount, review and post it',
       acceptPaymentFailed: 'Could not create the payment',
     },
+    orderPayments: {
+      title: 'Payments',
+      amount: 'Amount',
+      document: 'Document',
+      empty: 'No payments for this order yet',
+      loadFailed: 'Could not load the payments',
+    },
     ordersList: {
       postedOn: 'Posted {{date}}',
       itemsSummary: '{{count}} items, {{units}} pcs',

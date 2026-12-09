@@ -7,6 +7,7 @@ import { ReservationBanner as ReservationBanner_7e8e17a89fcc34c14c196518c4db9cca
 import { PriceField as PriceField_26d3ff61e3685d035d1966db2d7f432e } from '@/collections/Orders/components/PriceField'
 import { OrderItemsCell as OrderItemsCell_107ecc37a0464fe9c17dfd05b4aa13eb } from '@/collections/Orders/components/list/ItemsCell'
 import { OrderItemRowLabel as OrderItemRowLabel_7b764f5b00163fd15564193297d5bc95 } from '@/collections/Orders/components/ItemsRowLabel'
+import { OrderPayments as OrderPayments_4a1260611c269d8931eb66d29f002689 } from '@/collections/Orders/components/OrderPayments'
 import { ShippingFromCustomer as ShippingFromCustomer_95b58c7d302148c741f7fc24ddb3f3ae } from '@/collections/Orders/components/ShippingFromCustomer'
 import { OrderPaymentStateCell as OrderPaymentStateCell_f8e59e377c16012cc807ae4ac9bbd12e } from '@/collections/Orders/components/list/PaymentStateCell'
 import { PaymentStateField as PaymentStateField_94eb398b48c8ae80a02cfe842e2901b7 } from '@/collections/Orders/components/PaymentStateField'
@@ -66,6 +67,7 @@ export const importMap = {
   "@/collections/Orders/components/PriceField#PriceField": PriceField_26d3ff61e3685d035d1966db2d7f432e,
   "@/collections/Orders/components/list/ItemsCell#OrderItemsCell": OrderItemsCell_107ecc37a0464fe9c17dfd05b4aa13eb,
   "@/collections/Orders/components/ItemsRowLabel#OrderItemRowLabel": OrderItemRowLabel_7b764f5b00163fd15564193297d5bc95,
+  "@/collections/Orders/components/OrderPayments#OrderPayments": OrderPayments_4a1260611c269d8931eb66d29f002689,
   "@/collections/Orders/components/ShippingFromCustomer#ShippingFromCustomer": ShippingFromCustomer_95b58c7d302148c741f7fc24ddb3f3ae,
   "@/collections/Orders/components/list/PaymentStateCell#OrderPaymentStateCell": OrderPaymentStateCell_f8e59e377c16012cc807ae4ac9bbd12e,
   "@/collections/Orders/components/PaymentStateField#PaymentStateField": PaymentStateField_94eb398b48c8ae80a02cfe842e2901b7,
