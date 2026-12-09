@@ -263,6 +263,24 @@ describe('P5 (В24): проведення з оплатою або в креди
     expect(order.accounting?.reservedItems?.map((line) => line.qty)).toEqual([1])
   })
 
+  it('звичайне збереження в shipped із залишком — 409 з підказкою про «Зберегти і провести» (P6)', async () => {
+    const product = await newProduct()
+    const customer = await newCustomer()
+    const id = await pendingOrder(product, 1, customer)
+    const guest = await pendingOrder(product, 1)
+    const hint = /Use the «Save and post» button/
+
+    for (const order of [id, guest]) {
+      const saved = payload.update({ collection: 'orders', id: order, data: { status: 'shipped' }, user: admin, overrideAccess: false, depth: 0 })
+      await expect(saved).rejects.toThrow(hint)
+      expect(await load(order)).toMatchObject({ status: 'pending' })
+    }
+
+    const viaEndpoint = await call(admin, {}, id)
+    expect(viaEndpoint.status).toBe(409)
+    expect(viaEndpoint.body.message).not.toMatch(hint)
+  })
+
   it('manager відвантажує в кредит сам', async () => {
     const product = await newProduct()
     const customer = await newCustomer()

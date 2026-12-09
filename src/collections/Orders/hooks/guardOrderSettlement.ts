@@ -42,13 +42,15 @@ export const guardOrderSettlement: CollectionBeforeChangeHook = async ({ data, o
   const remainingBani = revenueBani - paidBani - advanceBani
   if (remainingBani <= 0) return data
 
+  const t = customT(req.t)
   const variables = { order: String(data.orderNumber ?? originalDoc?.orderNumber ?? ''), remaining: formatMDL(remainingBani) }
-  if (!customer) {
-    throw new APIError(customT(req.t)('custom:error:orderShipGuestUnpaid', variables), 409, undefined, true)
+  // Звичайне збереження (ендпоінт завжди ставить ключ, true чи false): підказка про кнопку «Зберегти і провести».
+  const viaShipEndpoint = SHIP_CREDIT_CONTEXT_KEY in req.context
+  const refuse = (message: string): never => {
+    throw new APIError(viaShipEndpoint ? message : `${message}. ${t('custom:error:orderShipUseButton')}`, 409, undefined, true)
   }
-  if (req.context[SHIP_CREDIT_CONTEXT_KEY] !== true) {
-    throw new APIError(customT(req.t)('custom:error:orderShipUnpaid', variables), 409, undefined, true)
-  }
+  if (!customer) refuse(t('custom:error:orderShipGuestUnpaid', variables))
+  if (req.context[SHIP_CREDIT_CONTEXT_KEY] !== true) refuse(t('custom:error:orderShipUnpaid', variables))
 
   accounting.creditBani = remainingBani
   accounting.creditApprovedBy = relationID(req.user) ?? null

@@ -92,9 +92,12 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
     // Кнопки швидких фільтрів за статусом і датою над таблицею.
     components: {
       beforeListTable: ['@/collections/Orders/components/list/QuickFilters#OrdersQuickFilters'],
-      // Прийом оплати — у панелі керування документом, безпосередньо перед «Зберегти».
+      // Прийом оплати й «Зберегти і провести» (В24) — у панелі керування документом, безпосередньо перед «Зберегти».
       edit: {
-        beforeDocumentControls: ['@/collections/Orders/components/AcceptPaymentButton#AcceptPaymentButton'],
+        beforeDocumentControls: [
+          '@/collections/Orders/components/AcceptPaymentButton#AcceptPaymentButton',
+          '@/collections/Orders/components/ShipOrderButton#ShipOrderButton',
+        ],
       },
     },
     group: localized('custom:group:ecommerce'),
@@ -443,11 +446,11 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       prepareOrderCancel,
       populatePricesAndTotal,
       assignAccountingFields,
-      postOrderStock,
-      guardOrderSettlement,
+      postOrderStock,
+      guardOrderSettlement,
       releaseCancelledReservation,
     ],
     afterChange: [writeOrderStockMoves, cancelOrderStock, settleCustomerBalance, sendNewOrderNotification],
     beforeDelete: [forbidDeletePosted, releaseOrderReservation],
   },
-})
+})
