@@ -9,6 +9,7 @@ const fullName = (name: unknown, surname: unknown): string =>
 /**
  * Клітинка «Клієнт» у списку замовлень: ім'я та прізвище з адреси доставки
  * (форма заповнює її з клієнта), а якщо там порожньо — з картки клієнта.
+ * Також у списку касових операцій: адреси там немає, тож ім'я завжди з картки.
  */
 export const OrderCustomerNameCell = async ({ cellData, payload, rowData }: DefaultServerCellComponentProps) => {
   const shippingName = (rowData as { shippingAddress?: { name?: unknown } } | undefined)?.shippingAddress?.name

@@ -369,7 +369,11 @@ export const CashOperations: CollectionConfig = {
           type: 'relationship',
           relationTo: 'users',
           filterOptions: { roles: { in: ['customer'] } },
-          admin: { condition: onlyForPayments, description: description('custom:desc:paymentCustomer') },
+          admin: {
+            condition: onlyForPayments,
+            description: description('custom:desc:paymentCustomer'),
+            components: { Cell: '@/collections/Orders/components/list/CustomerNameCell#OrderCustomerNameCell' },
+          },
         },
         {
           name: 'order',
