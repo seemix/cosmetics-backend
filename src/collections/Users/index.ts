@@ -22,6 +22,7 @@ import { verifyEmail } from '@/email-templates/verify-email'
 import { getFavorites } from './endpoints/getFavorites'
 import { ensureFirstUserIsAdmin } from './hooks/ensureFirstUserIsAdmin'
 import { assignCustomerManager } from './hooks/assignCustomerManager'
+import { readFullName, setFullName } from './hooks/fullName'
 import { guardAccountFields } from './hooks/guardAccountFields'
 
 /** Manager бачить себе й клієнтів: роль `customer` без ролей `admin` і `manager` (розд. 11). */
@@ -52,8 +53,11 @@ export const Users: CollectionConfig = {
   admin: {
     group: localized('custom:group:users'),
     defaultColumns: ['name', 'email', 'roles'],
-    useAsTitle: 'name',
+    useAsTitle: 'fullName',
+    listSearchableFields: ['fullName', 'name', 'surname', 'email'],
   },
+  // Без них `readFullName` не мав би з чого скласти заголовок, коли запитано лише `fullName`.
+  forceSelect: { name: true, surname: true },
   auth: {
    // cookies: { domain: '.nextlevelshop.md', secure: true, sameSite: 'Lax' },
     depth: 3,
@@ -90,6 +94,14 @@ export const Users: CollectionConfig = {
       name: 'name',
       label: label('custom:field:name'),
       type: 'text',
+    },
+    {
+      name: 'fullName',
+      label: label('custom:field:fullName'),
+      type: 'text',
+      index: true,
+      admin: { hidden: true },
+      hooks: { beforeChange: [setFullName], afterRead: [readFullName] },
     },
     {
       name: 'email',

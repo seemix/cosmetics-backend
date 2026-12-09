@@ -281,6 +281,7 @@ export interface Order {
 export interface User {
   id: string;
   name?: string | null;
+  fullName?: string | null;
   wholesale?: boolean | null;
   surname: string;
   phone: string;
@@ -1507,6 +1508,7 @@ export interface StockBalancesSelect<T extends boolean = true> {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  fullName?: T;
   wholesale?: T;
   surname?: T;
   phone?: T;
