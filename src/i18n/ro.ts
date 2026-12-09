@@ -594,6 +594,7 @@ export const ro: CustomTranslationsObject = {
       acceptPaymentFailed: 'Nu s-a putut crea plata',
     },
     ordersList: {
+      postedOn: 'Operată {{date}}',
       itemsSummary: 'Produse: {{count}}, {{units}} buc.',
       unknownProduct: 'Produs șters',
       editOrder: 'Editează comanda',

@@ -596,6 +596,7 @@ export const en = {
       acceptPaymentFailed: 'Could not create the payment',
     },
     ordersList: {
+      postedOn: 'Posted {{date}}',
       itemsSummary: '{{count}} items, {{units}} pcs',
       unknownProduct: 'Deleted product',
       editOrder: 'Edit order',

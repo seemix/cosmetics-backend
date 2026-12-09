@@ -7,6 +7,13 @@
   white-space: nowrap;
 }
 
+.status {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
 .editButton,
 .pickButton {
   display: inline-flex;

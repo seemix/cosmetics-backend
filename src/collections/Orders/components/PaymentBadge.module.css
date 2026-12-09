@@ -1,0 +1,27 @@
+.payment {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.amounts {
+  color: var(--theme-elevation-500);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Той самий зелений, що й у мітки «Відвантажено» (StatusCell). */
+.paidPill {
+  --pill-background-color: #dcfce7 !important;
+  --pill-text-color: #166534 !important;
+  background-color: #dcfce7 !important;
+  color: #166534 !important;
+}
+
+.paidPill :global(button),
+.paidPill :global(span) {
+  background-color: #dcfce7 !important;
+  color: #166534 !important;
+}

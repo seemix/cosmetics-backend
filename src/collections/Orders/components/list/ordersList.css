@@ -46,6 +46,12 @@
   }
 }
 
+/* Колонка оплати займає рівно стільки, скільки мітка й суми. */
+.collection-list--orders .table td.cell-paymentState,
+.collection-list--orders .table #heading-paymentState {
+  width: 1%;
+}
+
 /* Швидкі фільтри над таблицею. */
 .orders-quick-filters {
   display: flex;

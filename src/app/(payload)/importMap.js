@@ -1,5 +1,6 @@
 import { OrderCustomerNameCell as OrderCustomerNameCell_371dc88377e09537870ae67f6741f4dc } from '@/collections/Orders/components/list/CustomerNameCell'
 import { OrderStatusCell as OrderStatusCell_a1566a1cd28a27f66f0524cfa16c0f63 } from '@/collections/Orders/components/list/StatusCell'
+import { StatusPostedMark as StatusPostedMark_b80b0f31568198486950b9f094f20a3b } from '@/collections/Orders/components/StatusPostedMark'
 import { OrderTotalCell as OrderTotalCell_7177017e5facd2bd3c19a739aa5ba688 } from '@/collections/Orders/components/list/TotalCell'
 import { OrderManager as OrderManager_335956527a86746b9253d4f624bab000 } from '@/collections/Orders/components/OrderManager'
 import { ReservationBanner as ReservationBanner_7e8e17a89fcc34c14c196518c4db9cca } from '@/collections/Orders/components/ReservationBanner'
@@ -7,6 +8,8 @@ import { PriceField as PriceField_26d3ff61e3685d035d1966db2d7f432e } from '@/col
 import { OrderItemsCell as OrderItemsCell_107ecc37a0464fe9c17dfd05b4aa13eb } from '@/collections/Orders/components/list/ItemsCell'
 import { OrderItemRowLabel as OrderItemRowLabel_7b764f5b00163fd15564193297d5bc95 } from '@/collections/Orders/components/ItemsRowLabel'
 import { ShippingFromCustomer as ShippingFromCustomer_95b58c7d302148c741f7fc24ddb3f3ae } from '@/collections/Orders/components/ShippingFromCustomer'
+import { OrderPaymentStateCell as OrderPaymentStateCell_f8e59e377c16012cc807ae4ac9bbd12e } from '@/collections/Orders/components/list/PaymentStateCell'
+import { PaymentStateField as PaymentStateField_94eb398b48c8ae80a02cfe842e2901b7 } from '@/collections/Orders/components/PaymentStateField'
 import { MoneyCell as MoneyCell_2a1fbccdf68fd9be845df4de166fa2b2 } from '@/components/MoneyField/Cell'
 import { MoneyField as MoneyField_323e4e658f0a50038070131cb758c455 } from '@/components/MoneyField/Field'
 import { OrdersQuickFilters as OrdersQuickFilters_830ac3873652e4ec0297e740c6e1d471 } from '@/collections/Orders/components/list/QuickFilters'
@@ -56,6 +59,7 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 export const importMap = {
   "@/collections/Orders/components/list/CustomerNameCell#OrderCustomerNameCell": OrderCustomerNameCell_371dc88377e09537870ae67f6741f4dc,
   "@/collections/Orders/components/list/StatusCell#OrderStatusCell": OrderStatusCell_a1566a1cd28a27f66f0524cfa16c0f63,
+  "@/collections/Orders/components/StatusPostedMark#StatusPostedMark": StatusPostedMark_b80b0f31568198486950b9f094f20a3b,
   "@/collections/Orders/components/list/TotalCell#OrderTotalCell": OrderTotalCell_7177017e5facd2bd3c19a739aa5ba688,
   "@/collections/Orders/components/OrderManager#OrderManager": OrderManager_335956527a86746b9253d4f624bab000,
   "@/collections/Orders/components/ReservationBanner#ReservationBanner": ReservationBanner_7e8e17a89fcc34c14c196518c4db9cca,
@@ -63,6 +67,8 @@ export const importMap = {
   "@/collections/Orders/components/list/ItemsCell#OrderItemsCell": OrderItemsCell_107ecc37a0464fe9c17dfd05b4aa13eb,
   "@/collections/Orders/components/ItemsRowLabel#OrderItemRowLabel": OrderItemRowLabel_7b764f5b00163fd15564193297d5bc95,
   "@/collections/Orders/components/ShippingFromCustomer#ShippingFromCustomer": ShippingFromCustomer_95b58c7d302148c741f7fc24ddb3f3ae,
+  "@/collections/Orders/components/list/PaymentStateCell#OrderPaymentStateCell": OrderPaymentStateCell_f8e59e377c16012cc807ae4ac9bbd12e,
+  "@/collections/Orders/components/PaymentStateField#PaymentStateField": PaymentStateField_94eb398b48c8ae80a02cfe842e2901b7,
   "@/components/MoneyField/Cell#MoneyCell": MoneyCell_2a1fbccdf68fd9be845df4de166fa2b2,
   "@/components/MoneyField/Field#MoneyField": MoneyField_323e4e658f0a50038070131cb758c455,
   "@/collections/Orders/components/list/QuickFilters#OrdersQuickFilters": OrdersQuickFilters_830ac3873652e4ec0297e740c6e1d471,

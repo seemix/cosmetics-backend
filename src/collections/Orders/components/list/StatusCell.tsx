@@ -3,6 +3,7 @@ import { Pill } from '@payloadcms/ui'
 import type { ComponentProps } from 'react'
 
 import { customT } from '@/i18n/labels'
+import { PostedMark } from '../PostedMark'
 import { EditOrderLink } from './EditOrderLink'
 import { PickOrderButton, type PickItem } from './PickOrderButton'
 import styles from './StatusCell.module.css'
@@ -42,9 +43,14 @@ export const OrderStatusCell = ({ cellData, i18n, rowData }: DefaultServerCellCo
 
   return (
     <span className={styles.statusCell}>
-      <Pill pillStyle={STATUS_STYLE[cellData]} size="small" className={className}>
-        {customT(i18n.t)(`custom:status:${cellData as Status}`)}
-      </Pill>
+      <span className={styles.status}>
+        <Pill pillStyle={STATUS_STYLE[cellData]} size="small" className={className}>
+          {customT(i18n.t)(`custom:status:${cellData as Status}`)}
+        </Pill>
+        {isShipped && (
+          <PostedMark postedAt={rowData?.accounting?.stockPostedAt} language={i18n.language} t={customT(i18n.t)} />
+        )}
+      </span>
       {orderId && (
         <span className={styles.actions}>
           <PickOrderButton

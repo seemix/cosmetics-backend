@@ -594,6 +594,7 @@ export const ru: CustomTranslationsObject = {
       acceptPaymentFailed: 'Не удалось создать оплату',
     },
     ordersList: {
+      postedOn: 'Проведён {{date}}',
       itemsSummary: 'Товаров: {{count}}, {{units}} шт.',
       unknownProduct: 'Удалённый товар',
       editOrder: 'Редактировать заказ',

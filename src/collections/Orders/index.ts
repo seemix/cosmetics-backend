@@ -82,7 +82,7 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
     // Заголовок документа й поле пошуку списку; у полях вибору замовлення теж показується номер.
     useAsTitle: 'orderNumber',
     // Колонки для нових користувачів; збережені налаштування колонок у профілі мають пріоритет.
-    defaultColumns: ['orderNumber', 'createdAt', 'customer', 'total', 'status', 'items'],
+    defaultColumns: ['orderNumber', 'createdAt', 'customer', 'total', 'status', 'paymentState', 'items'],
     // Кнопки швидких фільтрів за статусом і датою над таблицею.
     components: {
       beforeListTable: ['@/collections/Orders/components/list/QuickFilters#OrdersQuickFilters'],
@@ -118,7 +118,10 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       defaultValue: 'pending',
       admin: {
         position: 'sidebar',
-        components: { Cell: '@/collections/Orders/components/list/StatusCell#OrderStatusCell' },
+        components: {
+          Cell: '@/collections/Orders/components/list/StatusCell#OrderStatusCell',
+          afterInput: ['@/collections/Orders/components/StatusPostedMark#StatusPostedMark'],
+        },
       },
     },
     {
@@ -348,7 +351,14 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
         { label: label('custom:option:paymentPaid'), value: 'paid' },
       ],
       access: { read: adminOrOwnerRead, create: adminOnlyFieldAccess, update: adminOnlyFieldAccess },
-      admin: { readOnly: true, position: 'sidebar' },
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        components: {
+          Cell: '@/collections/Orders/components/list/PaymentStateCell#OrderPaymentStateCell',
+          Field: '@/collections/Orders/components/PaymentStateField#PaymentStateField',
+        },
+      },
     },
     {
       name: 'accounting',
