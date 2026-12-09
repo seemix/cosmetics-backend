@@ -3,6 +3,7 @@ import { APIError, type CollectionBeforeChangeHook } from 'payload'
 import { isManager } from '@/access/isAdmin'
 import { customT } from '@/i18n'
 import { isOrderEditable } from '@/services/orders/orderState'
+import { isManagerTransition, MANAGER_TRANSITION_ERROR, MANAGER_TRANSITION_STATUS } from '@/services/orders/orderTransitions'
 
 /** Службові поля, які адмінка надсилає разом із документом і які не є зміною замовлення. */
 const IGNORED_KEYS = new Set(['id', 'createdAt', 'updatedAt'])
@@ -34,12 +35,10 @@ const normalize = (value: unknown): unknown => {
 
 const same = (next: unknown, prev: unknown) => JSON.stringify(normalize(next)) === JSON.stringify(normalize(prev))
 
-/** Переходи статусу, дозволені менеджеру (В23), у вигляді `від→до`. Решту робить admin. */
-const MANAGER_TRANSITIONS: ReadonlySet<string> = new Set(['pending→shipped', 'backorder→pending', 'pending→backorder'])
-
 /**
- * Менеджер змінює статус замовлення лише переходами `pending → shipped`, `backorder → pending`
- * і `pending → backorder` (розд. 11, В9, В23), зокрема в тому самому збереженні, що й правки.
+ * Менеджер змінює статус замовлення лише переходами з `MANAGER_TRANSITIONS` (`orderTransitions.ts`:
+ * `pending → shipped`, `backorder → pending`, `pending → backorder`; розд. 11, В9, В23),
+ * зокрема в тому самому збереженні, що й правки.
  * Поля він може змінити лише в замовленні, що чекає відвантаження й не оплачене (В21):
  * ціни, суму й виручку тоді перераховують хуки, а поля без права на запис (ціна позиції, склад,
  * облікові) Payload уже прибрав з `data` (field access). В іншому замовленні будь-яка зміна поля
@@ -49,7 +48,7 @@ export const guardManagerOrderUpdate: CollectionBeforeChangeHook = ({ data, orig
   if (operation !== 'update' || !data || !originalDoc || !isManager(req.user)) return data
 
   const reject = () => {
-    throw new APIError(customT(req.t)('custom:error:managerOrderTransition'), 403, undefined, true)
+    throw new APIError(customT(req.t)(MANAGER_TRANSITION_ERROR), MANAGER_TRANSITION_STATUS, undefined, true)
   }
 
   if (!isOrderEditable(originalDoc)) {
@@ -60,7 +59,7 @@ export const guardManagerOrderUpdate: CollectionBeforeChangeHook = ({ data, orig
   }
 
   const status = data.status ?? originalDoc.status
-  if (status !== originalDoc.status && !MANAGER_TRANSITIONS.has(`${originalDoc.status}→${status}`)) reject()
+  if (status !== originalDoc.status && !isManagerTransition(originalDoc.status, status)) reject()
 
   return data
 }

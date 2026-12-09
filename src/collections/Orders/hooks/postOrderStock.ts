@@ -1,7 +1,12 @@
 import { APIError, type CollectionBeforeChangeHook, type PayloadRequest } from 'payload'
 
 import { customT } from '@/i18n'
-import { isOrderAwaitingPosting, isOrderReserving, relationID } from '@/services/orders/orderState'
+import { isOrderAwaitingPosting, isOrderPosted, isOrderReserving, relationID } from '@/services/orders/orderState'
+import {
+  FORBIDDEN_TRANSITION_ERRORS,
+  FORBIDDEN_TRANSITION_STATUS,
+  forbiddenTransition,
+} from '@/services/orders/orderTransitions'
 import { InsufficientStockError, type StockShortage } from '@/services/stock/errors'
 import {
   assertAvailable,
@@ -162,8 +167,10 @@ export const postOrderStock: CollectionBeforeChangeHook = async ({ data, origina
   // Скасоване й уже відвантажене замовлення резерв тут не змінює.
   if (status === 'cancelled' || (status === 'shipped' && previousStatus === 'shipped')) return data
 
-  if (status === 'shipped' && previousStatus === 'backorder') {
-    throw new APIError(customT(req.t)('custom:error:backorderNotShippable'), 409, undefined, true)
+  // `backorder → shipped` заборонено (`orderTransitions.ts`); решту заборон перевіряє `guardPostedOrder`.
+  const forbidden = forbiddenTransition(previousStatus, status, { posted: isOrderPosted(originalDoc) })
+  if (forbidden === 'backorderNotShippable') {
+    throw new APIError(customT(req.t)(FORBIDDEN_TRANSITION_ERRORS[forbidden]), FORBIDDEN_TRANSITION_STATUS, undefined, true)
   }
 
   const tracked = Boolean(settings.stockControlEnabled) && isOrderAwaitingPosting(data)

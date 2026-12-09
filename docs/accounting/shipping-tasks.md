@@ -47,7 +47,7 @@ P1 містить міграцію: її запускають відразу п�
      стан оплати брати з paymentState.
   ```
 
-- [ ] **P2. Таблиця переходів статусів.**
+- [x] **P2. Таблиця переходів статусів.**
   Складність: S. Модель: **Opus 5.5**.
   Файли: новий `src/services/orders/orderTransitions.ts`, `guardManagerOrderUpdate.ts`,
   `guardPostedOrder.ts`, `postOrderStock.ts`, тести.
