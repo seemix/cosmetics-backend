@@ -153,7 +153,7 @@ export const BulkPricesDialog = ({ onClose }: { onClose: () => void }) => {
             : tc('custom:bulkPrices:changed', { amount: String(items.length) })}
         </span>
         <div className={styles.actions}>
-          <Button buttonStyle="secondary" disabled={saving} margin={false} onClick={onClose} size="medium">
+          <Button buttonStyle="secondary" disabled={saving} margin={false} onClick={onClose} size="small">
             {t('general:cancel')}
           </Button>
           <Button
@@ -161,7 +161,7 @@ export const BulkPricesDialog = ({ onClose }: { onClose: () => void }) => {
             disabled={saving || invalid || items.length === 0}
             margin={false}
             onClick={() => void save()}
-            size="medium"
+            size="small"
           >
             {t('general:save')}
           </Button>

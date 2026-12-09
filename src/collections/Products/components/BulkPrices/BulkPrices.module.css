@@ -36,10 +36,12 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--base) * 0.75);
-  width: min(900px, 100%);
+  gap: calc(var(--base) * 0.5);
+  width: min(820px, 100%);
   height: 85vh;
-  padding: calc(var(--base) * 1.25);
+  padding: calc(var(--base) * 0.75);
+  font-size: 12px;
+  line-height: 1.4;
   background: var(--theme-bg);
   border: 1px solid var(--theme-elevation-150);
   border-radius: var(--style-radius-m);
@@ -48,15 +50,15 @@
 
 .title {
   margin: 0;
-  font-size: calc(var(--base) * 0.9);
+  font-size: 15px;
   font-weight: 600;
 }
 
 .filter {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--base) * 0.25);
-  max-width: 320px;
+  gap: calc(var(--base) * 0.15);
+  max-width: 280px;
 }
 
 .filter > span {
@@ -65,8 +67,8 @@
 
 .filter select,
 .table input {
-  height: calc(var(--base) * 1.75);
-  padding: 0 calc(var(--base) * 0.5);
+  height: calc(var(--base) * 1.35);
+  padding: 0 calc(var(--base) * 0.35);
   border: 1px solid var(--theme-elevation-150);
   border-radius: var(--style-radius-s);
   background: var(--theme-input-bg);
@@ -97,12 +99,12 @@
 
 .table th,
 .table td {
-  padding: calc(var(--base) * 0.25) calc(var(--base) * 0.4);
+  padding: calc(var(--base) * 0.15) calc(var(--base) * 0.3);
   border-bottom: 1px solid var(--theme-elevation-100);
 }
 
 .table input {
-  width: 110px;
+  width: 90px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
