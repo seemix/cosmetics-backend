@@ -8,6 +8,7 @@ import { getCustomerAdvanceBani } from '@/services/finance/customerBalance.servi
 import { getOrderRevenueBani } from '@/services/finance/orderPayments.service'
 import { flushAfterCommit, openAfterCommitQueue } from '@/services/notifications/afterCommit'
 import { isOrderAwaitingPosting, relationID } from '@/services/orders/orderState'
+import { errorResponse } from '@/utilities/errorResponse'
 import { formatMDL } from '@/utilities/money'
 
 /** Вибір у вікні «Зберегти і провести» (В24): оплата в касу й/або кредит на залишок. */
@@ -39,22 +40,6 @@ const parseShip = (req: PayloadRequest, value: unknown): ShipOptions => {
   if (invalid.length > 0) fail(req, 'custom:error:orderShipInvalid', 400, { fields: invalid.join(', ') })
 
   return { payment: parsed, credit: credit === true }
-}
-
-/**
- * Помилка у вигляді відповіді REST Payload: помилки полів (`ValidationError`) як `errors`, щоб форма
- * підсвітила поля, решта як `message` для toast.
- */
-const errorResponse = (req: PayloadRequest, error: unknown, name: string): Response => {
-  if (error instanceof APIError) {
-    const data = error.data as { errors?: unknown } | undefined
-    const body = Array.isArray(data?.errors)
-      ? { errors: [{ message: error.message, data: error.data }] }
-      : { message: error.message }
-    return Response.json(body, { status: error.status })
-  }
-  req.payload.logger.error({ err: error, msg: `${name} failed` })
-  return Response.json({ message: 'Internal error' }, { status: 500 })
 }
 
 /**
