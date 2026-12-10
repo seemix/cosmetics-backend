@@ -4,12 +4,16 @@ import { describe, expect, it } from 'vitest'
 import {
   activeDatePreset,
   activeStatus,
+  activeType,
+  activeWarehouse,
   datePresetRanges,
   dateConditions,
   hasFieldConditions,
   replaceFieldConditions,
   shiftDay,
   statusConditions,
+  typeConditions,
+  warehouseConditions,
 } from '@/collections/Orders/components/list/quickFilterWhere'
 import { startOfDay } from '@/utilities/period'
 
@@ -60,6 +64,28 @@ describe('швидкі фільтри списку замовлень', () => {
 
     expect(activeDatePreset(where, ranges)).toBeNull()
     expect(hasFieldConditions(where, 'createdAt')).toBe(true)
+  })
+
+  it('тип і склад поєднуються з іншими фільтрами й знімаються окремо', () => {
+    let where = replaceFieldConditions(undefined, 'quickSale', typeConditions('regular'))
+    where = replaceFieldConditions(where, 'warehouse', warehouseConditions('w1'))
+
+    expect(where).toEqual({ or: [{ and: [{ quickSale: { not_equals: true } }, { warehouse: { equals: 'w1' } }] }] })
+    expect(activeType(where)).toBe('regular')
+    expect(activeWarehouse(where)).toBe('w1')
+
+    where = replaceFieldConditions(where, 'quickSale', typeConditions('quick'))
+    expect(activeType(where)).toBe('quick')
+    expect(activeWarehouse(where)).toBe('w1')
+
+    where = replaceFieldConditions(where, 'quickSale', [])
+    expect(activeType(where)).toBeNull()
+    expect(activeWarehouse(where)).toBe('w1')
+  })
+
+  it('тип розпізнається й зі значення-рядка з адреси сторінки', () => {
+    expect(activeType({ or: [{ and: [{ quickSale: { equals: 'true' } }] }] })).toBe('quick')
+    expect(activeType({ or: [{ and: [{ quickSale: { not_equals: 'true' } }] }] })).toBe('regular')
   })
 
   it('кожна група «АБО» отримує умову', () => {

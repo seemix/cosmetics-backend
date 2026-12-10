@@ -690,6 +690,12 @@ export const ru: CustomTranslationsObject = {
       pickOrder: 'Собрать заказ',
       pickOrderTitle: 'Сборка заказа {{number}}',
       pickOrderEmpty: 'В заказе нет товаров',
+      quickType: 'Тип',
+      type: {
+        all: 'Все заказы',
+        quick: 'Быстрая продажа',
+        regular: 'Обычные заказы',
+      },
       quickStatus: 'Статус',
       quickDate: 'Дата',
       quickAll: 'Все',

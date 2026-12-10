@@ -3,12 +3,17 @@ import type { Where } from 'payload'
 /** Поля, якими керують кнопки швидких фільтрів; решту умов фільтра списку не чіпаємо. */
 export const STATUS_FIELD = 'status'
 export const DATE_FIELD = 'createdAt'
+export const TYPE_FIELD = 'quickSale'
+export const WAREHOUSE_FIELD = 'warehouse'
 
 export const ORDER_STATUSES = ['pending', 'backorder', 'shipped', 'cancelled'] as const
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
 
 export const DATE_PRESETS = ['today', 'yesterday', 'last7', 'last30', 'thisMonth'] as const
 export type DatePreset = (typeof DATE_PRESETS)[number]
+
+export const ORDER_TYPES = ['quick', 'regular'] as const
+export type OrderType = (typeof ORDER_TYPES)[number]
 
 /** Межі періоду як ISO-моменти: `from` включно, `to` (якщо є) не включно. */
 export type DateRange = { from: string; to?: string }
@@ -38,6 +43,13 @@ export const replaceFieldConditions = (where: Where | undefined, field: string, 
 export const statusConditions = (status: OrderStatus | null): Where[] =>
   status ? [{ [STATUS_FIELD]: { equals: status } }] : []
 
+/** «Звичайні» — усе, крім швидких продаж, зокрема старі замовлення без позначки. */
+export const typeConditions = (type: OrderType | null): Where[] =>
+  type ? [{ [TYPE_FIELD]: type === 'quick' ? { equals: true } : { not_equals: true } }] : []
+
+export const warehouseConditions = (id: string | null): Where[] =>
+  id ? [{ [WAREHOUSE_FIELD]: { equals: id } }] : []
+
 export const dateConditions = (range: DateRange | null): Where[] =>
   range
     ? [
@@ -62,6 +74,23 @@ export const activeStatus = (where: Where | undefined): OrderStatus | null => {
   const value = conditions[0].equals
 
   return ORDER_STATUSES.includes(value as OrderStatus) ? (value as OrderStatus) : null
+}
+
+export const activeType = (where: Where | undefined): OrderType | null => {
+  const conditions = conditionsOf(where, TYPE_FIELD)
+  if (conditions.length !== 1) return null
+  // З адреси сторінки значення приходить рядком.
+  if (String(conditions[0].equals) === 'true') return 'quick'
+
+  return String(conditions[0].not_equals) === 'true' ? 'regular' : null
+}
+
+export const activeWarehouse = (where: Where | undefined): string | null => {
+  const conditions = conditionsOf(where, WAREHOUSE_FIELD)
+  if (conditions.length !== 1) return null
+  const value = conditions[0].equals
+
+  return typeof value === 'string' ? value : null
 }
 
 export const activeDatePreset = (where: Where | undefined, ranges: Record<DatePreset, DateRange>): DatePreset | null => {

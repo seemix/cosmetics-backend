@@ -690,6 +690,12 @@ export const ro: CustomTranslationsObject = {
       pickOrder: 'Pregătește comanda',
       pickOrderTitle: 'Pregătirea comenzii {{number}}',
       pickOrderEmpty: 'Comanda nu are produse',
+      quickType: 'Tip',
+      type: {
+        all: 'Toate comenzile',
+        quick: 'Vânzare rapidă',
+        regular: 'Comenzi obișnuite',
+      },
       quickStatus: 'Status',
       quickDate: 'Data',
       quickAll: 'Toate',

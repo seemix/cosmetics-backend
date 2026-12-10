@@ -692,6 +692,12 @@ export const en = {
       pickOrder: 'Assemble order',
       pickOrderTitle: 'Assembling order {{number}}',
       pickOrderEmpty: 'This order has no items',
+      quickType: 'Type',
+      type: {
+        all: 'All orders',
+        quick: 'Quick sale',
+        regular: 'Regular orders',
+      },
       quickStatus: 'Status',
       quickDate: 'Date',
       quickAll: 'All',
