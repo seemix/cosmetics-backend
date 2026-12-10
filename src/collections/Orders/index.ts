@@ -224,6 +224,14 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
                 sortOptions: 'title',
                 allowCreate: false,
                 width: '70%',
+                components: {
+                  afterInput: [
+                    {
+                      path: '@/components/StockAvailability#StockAvailability',
+                      clientProps: { warehousePath: 'warehouse', reservedPath: 'accounting.reservedItems' },
+                    },
+                  ],
+                },
               },
             },
             {

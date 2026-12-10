@@ -4,6 +4,7 @@ import { StatusPostedMark as StatusPostedMark_b80b0f31568198486950b9f094f20a3b }
 import { OrderTotalCell as OrderTotalCell_7177017e5facd2bd3c19a739aa5ba688 } from '@/collections/Orders/components/list/TotalCell'
 import { OrderManager as OrderManager_335956527a86746b9253d4f624bab000 } from '@/collections/Orders/components/OrderManager'
 import { ReservationBanner as ReservationBanner_7e8e17a89fcc34c14c196518c4db9cca } from '@/collections/Orders/components/ReservationBanner'
+import { StockAvailability as StockAvailability_6d2cd66aeeb684895bfa9e67e95007ae } from '@/components/StockAvailability'
 import { PriceField as PriceField_26d3ff61e3685d035d1966db2d7f432e } from '@/collections/Orders/components/PriceField'
 import { OrderItemsCell as OrderItemsCell_107ecc37a0464fe9c17dfd05b4aa13eb } from '@/collections/Orders/components/list/ItemsCell'
 import { OrderItemRowLabel as OrderItemRowLabel_7b764f5b00163fd15564193297d5bc95 } from '@/collections/Orders/components/ItemsRowLabel'
@@ -17,6 +18,7 @@ import { OrdersQuickFilters as OrdersQuickFilters_830ac3873652e4ec0297e740c6e1d4
 import { PrintInvoiceButton as PrintInvoiceButton_267586e3b8b56b485d65073bd16d7158 } from '@/collections/Orders/components/PrintInvoiceButton'
 import { AcceptPaymentButton as AcceptPaymentButton_5d3e082bcdb974da74b1d8d5dddba180 } from '@/collections/Orders/components/AcceptPaymentButton'
 import { ShipOrderButton as ShipOrderButton_cdf630a3411c2f8075a6dae2834117e1 } from '@/collections/Orders/components/ShipOrderButton'
+import { QuickSalePage as QuickSalePage_b86c3052e9144b5582122e060931d70a } from '@/components/QuickSale'
 import { FieldHintDescription as FieldHintDescription_27b539a0ca19b7bbc35948cf796a5b63 } from '@/components/FieldHint/Description'
 import { PostCashOperationButton as PostCashOperationButton_09c6f61693d7355c7f32b24679ea1d96 } from '@/collections/Finance/components/PostCashOperationButton'
 import { StatementDownload as StatementDownload_6f6dfcdfcaac8972a8622c3ee4ed2a7a } from '@/collections/Finance/components/StatementDownload'
@@ -53,7 +55,6 @@ import { StockPanel as StockPanel_996bde851071df39cfc22ae448b046ee } from '@/com
 import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { TableFeatureClient as TableFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BulkPrices as BulkPrices_e6af4e062f3ceecae9d4d8a7944e1bff } from '@/collections/Products/components/BulkPrices'
-import { QuickSalePage as QuickSalePage_b86c3052e9144b5582122e060931d70a } from '@/components/QuickSale'
 import { CustomNav as CustomNav_7a25bf58b9bf0789c79437d44273b9e5 } from 'payload-sidebar-plugin/rsc'
 import { default as default_d1bedd1c8ef921b4392dcdd8e2c30daf } from '@/assets/CustomLogo.tsx'
 import { ReportsNavLink as ReportsNavLink_1dadd44ed884203072469c985f618525 } from '@/components/ReportsView/ReportsNavLink'
@@ -70,6 +71,7 @@ export const importMap = {
   "@/collections/Orders/components/list/TotalCell#OrderTotalCell": OrderTotalCell_7177017e5facd2bd3c19a739aa5ba688,
   "@/collections/Orders/components/OrderManager#OrderManager": OrderManager_335956527a86746b9253d4f624bab000,
   "@/collections/Orders/components/ReservationBanner#ReservationBanner": ReservationBanner_7e8e17a89fcc34c14c196518c4db9cca,
+  "@/components/StockAvailability#StockAvailability": StockAvailability_6d2cd66aeeb684895bfa9e67e95007ae,
   "@/collections/Orders/components/PriceField#PriceField": PriceField_26d3ff61e3685d035d1966db2d7f432e,
   "@/collections/Orders/components/list/ItemsCell#OrderItemsCell": OrderItemsCell_107ecc37a0464fe9c17dfd05b4aa13eb,
   "@/collections/Orders/components/ItemsRowLabel#OrderItemRowLabel": OrderItemRowLabel_7b764f5b00163fd15564193297d5bc95,
@@ -83,6 +85,7 @@ export const importMap = {
   "@/collections/Orders/components/PrintInvoiceButton#PrintInvoiceButton": PrintInvoiceButton_267586e3b8b56b485d65073bd16d7158,
   "@/collections/Orders/components/AcceptPaymentButton#AcceptPaymentButton": AcceptPaymentButton_5d3e082bcdb974da74b1d8d5dddba180,
   "@/collections/Orders/components/ShipOrderButton#ShipOrderButton": ShipOrderButton_cdf630a3411c2f8075a6dae2834117e1,
+  "@/components/QuickSale#QuickSalePage": QuickSalePage_b86c3052e9144b5582122e060931d70a,
   "@/components/FieldHint/Description#FieldHintDescription": FieldHintDescription_27b539a0ca19b7bbc35948cf796a5b63,
   "@/collections/Finance/components/PostCashOperationButton#PostCashOperationButton": PostCashOperationButton_09c6f61693d7355c7f32b24679ea1d96,
   "@/collections/Finance/components/StatementDownload#StatementDownload": StatementDownload_6f6dfcdfcaac8972a8622c3ee4ed2a7a,
@@ -119,7 +122,6 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#FixedToolbarFeatureClient": FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#TableFeatureClient": TableFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@/collections/Products/components/BulkPrices#BulkPrices": BulkPrices_e6af4e062f3ceecae9d4d8a7944e1bff,
-  "@/components/QuickSale#QuickSalePage": QuickSalePage_b86c3052e9144b5582122e060931d70a,
   "payload-sidebar-plugin/rsc#CustomNav": CustomNav_7a25bf58b9bf0789c79437d44273b9e5,
   "@/assets/CustomLogo.tsx#default": default_d1bedd1c8ef921b4392dcdd8e2c30daf,
   "@/components/ReportsView/ReportsNavLink#ReportsNavLink": ReportsNavLink_1dadd44ed884203072469c985f618525,

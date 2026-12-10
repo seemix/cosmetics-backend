@@ -149,7 +149,23 @@ export const StockTransfers: CollectionConfig = {
         {
           type: 'row',
           fields: [
-            { name: 'product', label: label('custom:term:product'), type: 'relationship', relationTo: 'products', required: true },
+            {
+              name: 'product',
+              label: label('custom:term:product'),
+              type: 'relationship',
+              relationTo: 'products',
+              required: true,
+              admin: {
+                components: {
+                  afterInput: [
+                    {
+                      path: '@/components/StockAvailability#StockAvailability',
+                      clientProps: { warehousePath: 'fromWarehouse' },
+                    },
+                  ],
+                },
+              },
+            },
             { name: 'quantity', label: label('custom:term:quantity'), type: 'number', required: true, min: 1, validate: validateInteger },
           ],
         },
