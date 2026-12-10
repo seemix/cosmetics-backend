@@ -461,17 +461,18 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
             </div>
           )}
         </div>
-        <div className="quick-sale__actions">
-          {lines.length > 0 && (
-            <Button buttonStyle="primary" size="medium" onClick={clear} disabled={selling}>
-              {tc('custom:quickSale:clear')}
-            </Button>
-          )}
-          <Button buttonStyle="primary" size="medium" onClick={() => void sell()} disabled={!canSell}>
-            {selling ? tc('custom:quickSale:selling') : tc('custom:quickSale:sell')}
-          </Button>
-        </div>
       </footer>
+
+      <div className="quick-sale__actions">
+        {lines.length > 0 && (
+          <Button buttonStyle="primary" size="medium" onClick={clear} disabled={selling}>
+            {tc('custom:quickSale:clear')}
+          </Button>
+        )}
+        <Button buttonStyle="primary" size="medium" onClick={() => void sell()} disabled={!canSell}>
+          {selling ? tc('custom:quickSale:selling') : tc('custom:quickSale:sell')}
+        </Button>
+      </div>
 
       {lastSale && (
         <p className="quick-sale__muted">
