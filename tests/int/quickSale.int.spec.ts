@@ -25,6 +25,7 @@ let previousSettings: Record<string, unknown>
 const tag = `QSALE-${Date.now()}`
 const products: string[] = []
 const accounts: string[] = []
+let notQuick: string
 
 const idOf = (value: unknown) => String(typeof value === 'object' && value ? (value as { id: unknown }).id : value)
 
@@ -66,10 +67,17 @@ describe('Швидка продажа', () => {
     otherWarehouse = String((await payload.create({ collection: 'warehouses', data: { name: `${tag}-o`, code: `${tag}-o` } })).id)
 
     for (const kind of ['cash', 'bank'] as const) {
-      const doc = await payload.create({ collection: 'cash-accounts', data: { name: `${tag}-${kind}`, code: `${tag}-${kind}`, kind, isActive: true } })
+      const doc = await payload.create({
+        collection: 'cash-accounts',
+        data: { name: `${tag}-${kind}`, code: `${tag}-${kind}`, kind, isActive: true, availableForQuickSale: true },
+      })
       accounts.push(String(doc.id))
     }
     ;[cash, bank] = accounts
+    // Активна, але без прапорця швидких продаж.
+    const plain = await payload.create({ collection: 'cash-accounts', data: { name: `${tag}-plain`, code: `${tag}-plain`, kind: 'cash', isActive: true } })
+    notQuick = String(plain.id)
+    accounts.push(notQuick)
 
     const before = await payload.findGlobal({ slug: 'accounting-settings', depth: 0 })
     previousSettings = {
@@ -101,7 +109,7 @@ describe('Швидка продажа', () => {
     await data.cleanup()
   })
 
-  it('конфіг: склад і тип цін з налаштувань, активні каси; manager теж', async () => {
+  it('конфіг: склад і тип цін з налаштувань, активні каси для швидких продаж; manager теж', async () => {
     await settings({ warehouse, priceType: 'wholesale' })
     const { status, body } = await call<QuickSaleConfig>(quickSaleConfig, manager)
 
@@ -110,6 +118,7 @@ describe('Швидка продажа', () => {
     expect(body.warehouses).toEqual(expect.arrayContaining([{ id: warehouse, name: tag }, { id: otherWarehouse, name: `${tag}-o` }]))
     expect(body.priceType).toBe('wholesale')
     expect(body.accounts).toEqual(expect.arrayContaining([{ id: cash, name: `${tag}-cash`, kind: 'cash' }]))
+    expect(body.accounts.map((account) => account.id)).not.toContain(notQuick)
     await settings({ warehouse, priceType: 'retail' })
   })
 
@@ -137,6 +146,15 @@ describe('Швидка продажа', () => {
     expect(idOf(body.doc?.warehouse)).toBe(otherWarehouse)
     expect(await qtyAt(payload, product, otherWarehouse)).toBe(3)
     expect(await qtyAt(payload, product, warehouse)).toBe(10)
+  })
+
+  it('каса без прапорця швидких продаж: 400, нічого не зберігається', async () => {
+    const product = await newProduct()
+    const { status, body } = await sell(admin, { items: [{ product, quantity: 1 }], account: notQuick })
+
+    expect(status).toBe(400)
+    expect(body.message).toContain('account')
+    expect((await payload.count({ collection: 'orders', where: { 'items.product': { equals: product } } })).totalDocs).toBe(0)
   })
 
   it('неактивний обраний склад: 400', async () => {

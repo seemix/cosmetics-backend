@@ -88,7 +88,7 @@ export const quickSaleConfig: Endpoint = {
       })
       const accounts = await req.payload.find({
         collection: 'cash-accounts',
-        where: { isActive: { equals: true } },
+        where: { and: [{ isActive: { equals: true } }, { availableForQuickSale: { equals: true } }] },
         sort: 'name',
         pagination: false,
         depth: 0,
@@ -255,7 +255,7 @@ export const quickSale: Endpoint = {
       const warehouse = await requireWarehouse(req, body.warehouse, settings.warehouse)
 
       // Каса від імені користувача: неактивну чи невидиму відхилить і сама касова операція,
-      // а тип каси потрібен для способу оплати замовлення.
+      // а тип каси потрібен для способу оплати замовлення. Каса без `availableForQuickSale` не підходить.
       const account = await req.payload.findByID({
         collection: 'cash-accounts',
         id: body.account,
@@ -265,7 +265,7 @@ export const quickSale: Endpoint = {
         overrideAccess: false,
         req,
       })
-      if (!account || account.isActive === false) invalid(req, ['account'])
+      if (!account || account.isActive === false || account.availableForQuickSale !== true) invalid(req, ['account'])
 
       const priceType = body.priceType ?? settings.priceType
       const discountBani = body.discount ? toBani(body.discount) : 0

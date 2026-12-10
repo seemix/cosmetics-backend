@@ -73,5 +73,12 @@ export const CashAccounts: CollectionConfig = {
       defaultValue: true,
       admin: { description: description('custom:desc:inactiveCashAccount') },
     },
+    {
+      name: 'availableForQuickSale',
+      label: label('custom:field:availableForQuickSale'),
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { description: description('custom:desc:quickSaleCashAccount') },
+    },
   ],
 }

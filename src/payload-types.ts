@@ -737,6 +737,7 @@ export interface CashAccount {
   balanceBani?: number | null;
   allowNegative?: boolean | null;
   isActive?: boolean | null;
+  availableForQuickSale?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1865,6 +1866,7 @@ export interface CashAccountsSelect<T extends boolean = true> {
   balanceBani?: T;
   allowNegative?: T;
   isActive?: T;
+  availableForQuickSale?: T;
   updatedAt?: T;
   createdAt?: T;
 }
