@@ -6,6 +6,7 @@ import { createOrder } from '@/collections/Orders/endpoints/createOrder'
 import { acceptPayment, acceptPaymentState } from '@/collections/Orders/endpoints/acceptPayment'
 import { getOrderPayments } from '@/collections/Orders/endpoints/getOrderPayments'
 import { getOrderInvoice } from '@/collections/Orders/endpoints/getOrderInvoice'
+import { quickSale, quickSaleConfig, quickSaleProducts } from '@/collections/Orders/endpoints/quickSale'
 import { shipExistingOrder, shipNewOrder, shipPreview } from '@/collections/Orders/endpoints/shipOrder'
 import { setOrderNumber } from '@/collections/Orders/hooks/setOrderNumber'
 import { getMyOrders } from '@/collections/Orders/endpoints/getMyOrders'
@@ -436,7 +437,7 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
     },
   ],
   indexes: [{ fields: ['manager', 'createdAt'] }],
-  endpoints: [createOrder, getMyOrders, acceptPayment, acceptPaymentState, getOrderPayments, getOrderInvoice, reservationSummary, shipPreview, shipNewOrder, shipExistingOrder],
+  endpoints: [createOrder, getMyOrders, acceptPayment, acceptPaymentState, getOrderPayments, getOrderInvoice, reservationSummary, shipPreview, shipNewOrder, shipExistingOrder, quickSaleConfig, quickSaleProducts, quickSale],
   hooks: {
     beforeOperation: [guardSortFields],
     // Додаємо хук перед збереженням замовлення.

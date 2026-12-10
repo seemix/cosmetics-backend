@@ -95,6 +95,39 @@ export const AccountingSettings: GlobalConfig = {
       defaultValue: false,
     },
     {
+      // «Швидка продажа»: склад списання й тип цін, який сторінка пропонує першим.
+      name: 'quickSale',
+      label: label('custom:field:quickSale'),
+      type: 'group',
+      admin: { description: description('custom:desc:quickSale') },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'warehouse',
+              label: label('custom:field:quickSaleWarehouse'),
+              type: 'relationship',
+              relationTo: 'warehouses',
+              filterOptions: activeWarehouse,
+              admin: { width: '50%' },
+            },
+            {
+              name: 'priceType',
+              label: label('custom:field:priceType'),
+              type: 'select',
+              defaultValue: 'retail',
+              options: [
+                { label: label('custom:option:priceRetail'), value: 'retail' },
+                { label: label('custom:option:priceWholesale'), value: 'wholesale' },
+              ],
+              admin: { width: '50%' },
+            },
+          ],
+        },
+      ],
+    },
+    {
       // Шапка накладної замовлення; порожні поля в ній не виводяться.
       name: 'seller',
       label: label('custom:field:seller'),

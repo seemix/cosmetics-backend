@@ -43,6 +43,7 @@ import { StockTransfers } from './collections/StockTransfers'
 import { StockAdjustments } from './collections/StockAdjustments'
 import { OpeningBalances } from './collections/OpeningBalances'
 import { AccountingSettings } from './globals/AccountingSettings'
+import { QuickSale } from './globals/QuickSale'
 import { plugins } from './plugins'
 import { getMenu } from '@/endpoints/getMenu'
 import { cashCacheCheck, cashCacheRebuild } from '@/endpoints/cashCacheCheck'
@@ -188,7 +189,7 @@ export default buildConfig({
     : undefined,
   endpoints: [getMenu, stockCacheCheck, stockCacheRebuild, cashCacheCheck, cashCacheRebuild, getProductStock, ...reportEndpoints, ...reportActionEndpoints],
   //globals: [Header, Footer],
-  globals: [AccountingSettings],
+  globals: [QuickSale, AccountingSettings],
   plugins: [
     ...plugins,
     payloadSidebar({

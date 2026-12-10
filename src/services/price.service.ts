@@ -48,3 +48,18 @@ export function calculateProductPrice({ product, user }: CalculatePriceParams): 
     isWholesale: true,
   }
 }
+
+/** Тип цін продажу без клієнта: роздрібні (`retailPrice`) чи оптові (`wholesalePrice`). */
+export const PRICE_TYPES = ['retail', 'wholesale'] as const
+export type PriceType = (typeof PRICE_TYPES)[number]
+
+export const isPriceType = (value: unknown): value is PriceType => PRICE_TYPES.includes(value as PriceType)
+
+/**
+ * Ціна товару за типом цін, без брендових знижок клієнта. Оптової ціни немає — роздрібна,
+ * як і в `populatePricesAndTotal`.
+ */
+export const productPriceByType = (product: { retailPrice?: number | null; wholesalePrice?: number | null }, type: PriceType): number => {
+  const retail = product.retailPrice || 0
+  return type === 'wholesale' ? (product.wholesalePrice ?? retail) : retail
+}

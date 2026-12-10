@@ -160,9 +160,11 @@ export interface Config {
   };
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('ru' | 'ro') | ('ru' | 'ro')[];
   globals: {
+    'quick-sale': QuickSale;
     'accounting-settings': AccountingSetting;
   };
   globalsSelect: {
+    'quick-sale': QuickSaleSelect<false> | QuickSaleSelect<true>;
     'accounting-settings': AccountingSettingsSelect<false> | AccountingSettingsSelect<true>;
   };
   locale: 'ru' | 'ro';
@@ -2146,6 +2148,15 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quick-sale".
+ */
+export interface QuickSale {
+  id: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "accounting-settings".
  */
 export interface AccountingSetting {
@@ -2157,6 +2168,10 @@ export interface AccountingSetting {
   lockedUntil?: string | null;
   reservationDays?: number | null;
   assignOrderToCreatorIfNoManager?: boolean | null;
+  quickSale?: {
+    warehouse?: (string | null) | Warehouse;
+    priceType?: ('retail' | 'wholesale') | null;
+  };
   seller?: {
     name?: string | null;
     idno?: string | null;
@@ -2165,6 +2180,15 @@ export interface AccountingSetting {
   };
   updatedAt?: string | null;
   createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quick-sale_select".
+ */
+export interface QuickSaleSelect<T extends boolean = true> {
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2178,6 +2202,12 @@ export interface AccountingSettingsSelect<T extends boolean = true> {
   lockedUntil?: T;
   reservationDays?: T;
   assignOrderToCreatorIfNoManager?: T;
+  quickSale?:
+    | T
+    | {
+        warehouse?: T;
+        priceType?: T;
+      };
   seller?:
     | T
     | {

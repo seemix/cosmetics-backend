@@ -1,7 +1,13 @@
 import type { CollectionBeforeChangeHook } from 'payload'
 
-import { calculateProductPrice } from '@/services/price.service'
+import { calculateProductPrice, isPriceType, productPriceByType } from '@/services/price.service'
 import { cents, isOrderEditable, relationID, sameItems } from '@/services/orders/orderState'
+
+/**
+ * Ключ `req.context`: тип цін (`PriceType`), який задає «Швидка продажа». З ним ціна береться за типом,
+ * а не за клієнтом. Ставить лише серверний код, з тіла запиту його не передати.
+ */
+export const ORDER_PRICE_TYPE_CONTEXT_KEY = 'orderPriceType'
 
 export const populatePricesAndTotal: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
   // Ціни й сума ставляться при створенні й перераховуються, лише коли в непроведеному
@@ -31,13 +37,16 @@ export const populatePricesAndTotal: CollectionBeforeChangeHook = async ({ data,
     return data
   }
 
+  const priceType = req.context?.[ORDER_PRICE_TYPE_CONTEXT_KEY]
+  const forcedPriceType = isPriceType(priceType) ? priceType : null
+
   let isWholesale = false
   let userDoc: any = null
 
   // Якщо customer вказаний як ID або як об'єкт
   const customerId = typeof data.customer === 'object' ? data.customer?.id : data.customer
 
-  if (customerId) {
+  if (customerId && !forcedPriceType) {
     try {
       userDoc = await req.payload.findByID({
         collection: 'users',
@@ -75,7 +84,9 @@ export const populatePricesAndTotal: CollectionBeforeChangeHook = async ({ data,
           // що в кошику й createOrder.
           const { discountPrice } = calculateProductPrice({ product: productDoc, user: userDoc })
 
-          item.price = discountPrice ?? (isWholesale ? wholesalePrice : regularPrice)
+          item.price = forcedPriceType
+            ? productPriceByType(productDoc, forcedPriceType)
+            : (discountPrice ?? (isWholesale ? wholesalePrice : regularPrice))
         }
       } catch (error) {
         req.payload.logger.error(`Could not fetch product ${productId} for pricing: ${error}`)

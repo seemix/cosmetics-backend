@@ -134,6 +134,7 @@ export const RESOURCES: Record<string, ResourceRule> = {
 
 export const GLOBALS: Record<string, { read: Policy; update: Policy; why: string }> = {
   'accounting-settings': { read: 'A', update: 'A', why: 'M1: налаштування обліку лише admin' },
+  'quick-sale': { read: 'AM', update: '', why: 'В27: пункт меню «Швидка продажа» без полів; продаж іде через /api/orders/quick-sale' },
 }
 
 /**
@@ -335,6 +336,31 @@ export const ENDPOINTS: EndpointCase[] = [
     request: () => ({ method: 'GET', path: '/orders/ship-preview' }),
     expect: { guest: 403, customer: 403, manager: 200, admin: 200 },
     garbage: { method: 'GET', path: '/orders/ship-preview?customer[$ne]=1' },
+  },
+  {
+    key: 'GET /orders/quick-sale',
+    access: 'staff',
+    why: '«Швидка продажа»: склад і тип цін з налаштувань (їх читає лише admin) та активні каси, admin і manager; роль перевіряється першою',
+    request: () => ({ method: 'GET', path: '/orders/quick-sale' }),
+    expect: { guest: 403, customer: 403, manager: 200, admin: 200 },
+    garbage: { method: 'GET', path: '/orders/quick-sale?x[$ne]=1' },
+  },
+  {
+    key: 'GET /orders/quick-sale/products',
+    access: 'staff',
+    why: '«Швидка продажа»: пошук товарів з ціною за типом цін (і оптовою для manager) та залишком на складі продажу, admin і manager; роль перевіряється першою',
+    request: () => ({ method: 'GET', path: '/orders/quick-sale/products?q=audit' }),
+    expect: { guest: 403, customer: 403, manager: 200, admin: 200 },
+    garbage: { method: 'GET', path: '/orders/quick-sale/products?ids[$ne]=1&priceType=x' },
+  },
+  {
+    key: 'POST /orders/quick-sale',
+    access: 'staff',
+    why: '«Швидка продажа»: продаж без клієнта з повною оплатою, admin і manager; замовлення й оплата йдуть Local API від імені користувача; роль перевіряється першою',
+    // Порожнє тіло: 400 до транзакції, нічого не створюється; успішний шлях покрито в quickSale.int.spec.ts.
+    request: () => ({ method: 'POST', path: '/orders/quick-sale', body: {} }),
+    expect: { guest: 403, customer: 403, manager: 400, admin: 400 },
+    garbage: { method: 'POST', path: '/orders/quick-sale', body: { items: 'x', account: { $ne: 1 }, garbage: true } },
   },
   {
     key: 'GET /stock/product/:id',
@@ -661,6 +687,13 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Orders/endpoints/shipOrder.ts:update:orders#2': 'staff',
   'collections/Orders/endpoints/shipOrder.ts:findByID:orders#2': 'staff',
   'collections/Orders/endpoints/shipOrder.ts:find:customer-balances#1': 'staff',
+  // «Швидка продажа»: налаштування, склад, ціни й залишки читаються після перевірки ролі;
+  // каси читаються, а замовлення й оплата пишуться від імені користувача (`saveAndShipOrder`).
+  'collections/Orders/endpoints/quickSale.ts:findGlobal:accounting-settings#1': 'staff',
+  'collections/Orders/endpoints/quickSale.ts:findByID:warehouses#1': 'staff',
+  'collections/Orders/endpoints/quickSale.ts:findByID:warehouses#2': 'staff',
+  'collections/Orders/endpoints/quickSale.ts:find:products#1': 'staff',
+  'collections/Orders/endpoints/quickSale.ts:find:stock-balances#1': 'staff',
   'collections/Orders/services/getNormalizedOrders.ts:findByID:products#1': 'own',
   'collections/Pages/endpoints/getPageBySlug.ts:find:pages#1': 'public',
   'collections/Posts/endpoints/getPosts.ts:find:posts#1': 'public',
