@@ -24,9 +24,11 @@ type ButtonState = { available: true } | { available: false; message: string }
  * її у вікні поверх замовлення. Після проведення вікно закривається, замовлення перечитується
  * (оплата, стан оплати, таблиця рухів). Коли платити нічого (скасоване, сплачене, залишок покриває
  * аванс клієнта), кнопка неактивна, а причину показує підказка.
+ * Швидкої продажі (позначка `quickSale` або збережене замовлення без клієнта) кнопка не має: оплата
+ * там повна одразу, кредиту немає.
  */
 export const AcceptPaymentButton = () => {
-  const { id, lastUpdateTime, setLastUpdateTime, updateSavedDocumentData } = useDocumentInfo()
+  const { id, lastUpdateTime, savedDocumentData, setLastUpdateTime, updateSavedDocumentData } = useDocumentInfo()
   const { reset } = useForm()
   const { user } = useAuth()
   const { config } = useConfig()
@@ -44,7 +46,8 @@ export const AcceptPaymentButton = () => {
   })
 
   const roles = (user as { roles?: string[] } | null)?.roles
-  const visible = Boolean(id) && Boolean(roles?.includes('admin') || roles?.includes('manager'))
+  const isQuickSale = savedDocumentData?.quickSale === true || !savedDocumentData?.customer
+  const visible = Boolean(id) && !isQuickSale && Boolean(roles?.includes('admin') || roles?.includes('manager'))
   const apiRoute = config.routes.api
   const tc = customT(t)
 
