@@ -384,6 +384,7 @@ export const ENDPOINTS: EndpointCase[] = [
   report('profit'),
   report('debts'),
   report('salary'),
+  report('cash'),
   {
     ...report('sales'),
     // Без складу admin отримує 400 (warehouse required); успішний шлях покрито в reports.sales.int.spec.ts.
@@ -694,6 +695,13 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Orders/endpoints/quickSale.ts:find:products#1': 'staff',
   'collections/Orders/endpoints/quickSale.ts:find:products#2': 'staff',
   'collections/Orders/endpoints/quickSale.ts:find:stock-balances#1': 'staff',
+  // Хуки замовлення (у замиканні через «Швидку продажу»): налаштування з коду; творець із збереженого документа;
+  // клієнт і товари із замовлення, що зберігається, читаються лише для ціни й знімка менеджера, у відповідь не йдуть.
+  'collections/Orders/hooks/assignAccountingFields.ts:findGlobal:accounting-settings#1': 'service',
+  'collections/Orders/hooks/assignAccountingFields.ts:findByID:users#1': 'service',
+  'collections/Orders/hooks/assignAccountingFields.ts:findGlobal:accounting-settings#2': 'service',
+  'collections/Orders/hooks/populatePricesAndTotal.ts:findByID:users#1': 'service',
+  'collections/Orders/hooks/populatePricesAndTotal.ts:findByID:products#1': 'service',
   'collections/Orders/services/getNormalizedOrders.ts:findByID:products#1': 'own',
   'collections/Pages/endpoints/getPageBySlug.ts:find:pages#1': 'public',
   'collections/Posts/endpoints/getPosts.ts:find:posts#1': 'public',
@@ -735,4 +743,8 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'services/reports/common.ts:findGlobal:accounting-settings#1': 'admin',
   'services/finance/customerBalance.service.ts:findByID:users#1': 'service',
   'services/finance/customerBalance.service.ts:create:customer-moves#1': 'service',
+  // Журнал кас: рухи пише й шукає лише проведення/сторно документа, рядки з самого документа.
+  'services/finance/cashLedger.service.ts:create:cash-moves#1': 'service',
+  'services/finance/cashLedger.service.ts:find:cash-moves#1': 'service',
+  'services/orders/resolveOrderManager.ts:findByID:users#1': 'service',
 }
