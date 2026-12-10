@@ -60,8 +60,8 @@ export const ReservationWidget = async ({ req }: WidgetServerProps) => {
         {tiles.map(({ key, label, count, href }) => {
           const content = (
             <>
-              <span style={{ fontSize: 28, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{count}</span>
-              <span>{label}</span>
+              <span style={{ fontSize: 20, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{count}</span>
+              <span style={{ fontSize: 13 }}>{label}</span>
             </>
           )
 
