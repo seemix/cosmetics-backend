@@ -162,8 +162,7 @@
 }
 
 .quick-sale__total {
-  display: flex;
-  flex-direction: column;
+  position: relative;
   font-size: 1.4em;
 }
 
@@ -233,6 +232,9 @@
 }
 
 .quick-sale__subtotal {
+  position: absolute;
+  top: 100%;
+  left: 0;
   font-size: 0.6em;
   white-space: nowrap;
 }

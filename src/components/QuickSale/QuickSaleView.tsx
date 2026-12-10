@@ -427,12 +427,12 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
               <span>{tc('custom:quickSale:total')}</span>
               <strong className="quick-sale__num">{formatMDL(totalBani)}</strong>
             </div>
-            {/* Рядок зарезервований завжди, щоб поява суми без знижки не зсувала розмітку. */}
-            <span className="quick-sale__muted quick-sale__subtotal">
-              {!discountInvalid && discountBani > 0
-                ? tc('custom:quickSale:withoutDiscount', { amount: formatMDL(subtotalBani) })
-                : ' '}
-            </span>
+            {/* Під підсумком поверх розмітки, щоб поява суми без знижки нічого не зсувала. */}
+            {!discountInvalid && discountBani > 0 && (
+              <span className="quick-sale__muted quick-sale__subtotal">
+                {tc('custom:quickSale:withoutDiscount', { amount: formatMDL(subtotalBani) })}
+              </span>
+            )}
           </div>
           <label className="quick-sale__field quick-sale__received">
             <span>{tc('custom:quickSale:received')}</span>
