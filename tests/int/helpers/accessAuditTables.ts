@@ -378,6 +378,25 @@ export const ENDPOINTS: EndpointCase[] = [
     expect: { guest: 401, customer: 403, manager: 200, admin: 200 },
     garbage: { method: 'GET', path: '/orders/reservation-summary?x[]=1&limit=-1' },
   },
+  {
+    key: 'GET /nav/pinned',
+    access: 'staff',
+    why: 'закріплені пункти бічного меню, лише свої; admin і manager',
+    request: () => ({ method: 'GET', path: '/nav/pinned' }),
+    expect: { guest: 401, customer: 403, manager: 200, admin: 200 },
+    garbage: { method: 'GET', path: '/nav/pinned?user=%00' },
+  },
+  ...['pin', 'unpin', 'reorder'].map(
+    (action): EndpointCase => ({
+      key: `POST /nav/${action}`,
+      access: 'staff',
+      why: 'зміна своїх закріплених пунктів меню, admin і manager; роль перевіряється першою',
+      // Порожнє тіло: 400, нічого не записується; успішний шлях покрито в navPinned.int.spec.ts.
+      request: () => ({ method: 'POST', path: `/nav/${action}`, body: {} }),
+      expect: { guest: 401, customer: 403, manager: 400, admin: 400 },
+      garbage: { method: 'POST', path: `/nav/${action}`, body: { items: 'x', slug: { $ne: 1 } } },
+    }),
+  ),
   report('stock'),
   report('purchases'),
   report('expenses'),
@@ -726,6 +745,7 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'endpoints/getProductStock.ts:findByID:products#1': 'staff',
   'endpoints/getProductStock.ts:find:stock-balances#1': 'staff',
   'endpoints/getProductStock.ts:find:product-costs#1': 'staff',
+  'endpoints/navPinned.ts:find:payload-preferences#1': 'own',
   'endpoints/reservationSummary.ts:findGlobal:accounting-settings#1': 'staff',
   'endpoints/reservationSummary.ts:find:orders#1': 'staff',
   'endpoints/reservationSummary.ts:count:orders#1': 'staff',

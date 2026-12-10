@@ -49,6 +49,7 @@ import { getMenu } from '@/endpoints/getMenu'
 import { cashCacheCheck, cashCacheRebuild } from '@/endpoints/cashCacheCheck'
 import { stockCacheCheck, stockCacheRebuild } from '@/endpoints/stockCacheCheck'
 import { getProductStock } from '@/endpoints/getProductStock'
+import { navPinnedEndpoints } from '@/endpoints/navPinned'
 import { reportActionEndpoints, reportEndpoints } from '@/endpoints/reports'
 import sharp from 'sharp'
 import payloadSidebar from 'payload-sidebar-plugin'
@@ -190,7 +191,7 @@ export default buildConfig({
         apiKey: process.env.RESEND_API_KEY,
       })
     : undefined,
-  endpoints: [getMenu, stockCacheCheck, stockCacheRebuild, cashCacheCheck, cashCacheRebuild, getProductStock, ...reportEndpoints, ...reportActionEndpoints],
+  endpoints: [getMenu, stockCacheCheck, stockCacheRebuild, cashCacheCheck, cashCacheRebuild, getProductStock, ...reportEndpoints, ...reportActionEndpoints, ...navPinnedEndpoints],
   //globals: [Header, Footer],
   globals: [AccountingSettings],
   plugins: [
