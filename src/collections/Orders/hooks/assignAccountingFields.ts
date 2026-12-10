@@ -6,6 +6,9 @@ import { resolveOrderManager } from '@/services/orders/resolveOrderManager'
 /** Ключ `req.context`, яким публічний `createOrder` позначає замовлення сайту. */
 export const ORDER_SOURCE_CONTEXT_KEY = 'orderSource'
 
+/** Ключ `req.context`, яким ендпоінт швидкої продажі позначає своє замовлення (поле `quickSale`). */
+export const ORDER_QUICK_SALE_CONTEXT_KEY = 'orderQuickSale'
+
 const relationID = (value: unknown): string | number | undefined => {
   if (value === null || value === undefined || value === '') return undefined
   if (typeof value === 'object') return relationID((value as { id?: unknown }).id)
@@ -29,8 +32,8 @@ const withReservationFrom = (
 
 /**
  * Облікові поля замовлення (дизайн, розд. 2.5, 4.3).
- * Create: `source` за контекстом, склад (для сайту завжди з налаштувань, значення з тіла ігнорується),
- * автор, знімок `manager` і `accounting.revenueBani`. Update: `source`, `createdBy` не змінюються;
+ * Create: `source` і `quickSale` за контекстом, склад (для сайту завжди з налаштувань, значення з тіла ігнорується),
+ * автор, знімок `manager` і `accounting.revenueBani`. Update: `source`, `quickSale`, `createdBy` не змінюються;
  * `warehouse`, `manager` і `revenueBani` змінюються лише в замовленні, що чекає проведення й не оплачене (В20, В22).
  * Має йти після `populatePricesAndTotal`, бо виручка береться з готового `total`.
  */
@@ -49,6 +52,7 @@ export const assignAccountingFields: CollectionBeforeChangeHook = async ({
     }
     if (originalDoc) {
       data.source = originalDoc.source
+      data.quickSale = originalDoc.quickSale ?? false
       // Склад змінюється лише до відвантаження й оплати (В22); порожнє значення його не стирає.
       const warehouse = relationID(data.warehouse)
       data.warehouse = isOrderEditable(originalDoc) && warehouse !== undefined ? warehouse : relationID(originalDoc.warehouse)
@@ -79,6 +83,7 @@ export const assignAccountingFields: CollectionBeforeChangeHook = async ({
 
   const isWeb = req.context?.[ORDER_SOURCE_CONTEXT_KEY] === 'web'
   data.source = isWeb ? 'web' : 'admin'
+  data.quickSale = !isWeb && req.context?.[ORDER_QUICK_SALE_CONTEXT_KEY] === true
 
   const settings = await req.payload.findGlobal({ slug: 'accounting-settings', depth: 0, req })
   data.warehouse = isWeb

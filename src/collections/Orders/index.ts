@@ -339,6 +339,14 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       admin: { readOnly: true, position: 'sidebar' },
     },
     {
+      // Ставить лише `assignAccountingFields` за контекстом ендпоінта швидкої продажі; мітка в списку замовлень.
+      name: 'quickSale',
+      label: label('custom:field:quickSale'),
+      type: 'checkbox',
+      access: adminCreateOnly,
+      admin: { readOnly: true, position: 'sidebar', condition: (data) => data?.quickSale === true },
+    },
+    {
       name: 'createdBy',
       label: label('custom:field:createdBy'),
       type: 'relationship',

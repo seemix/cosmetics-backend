@@ -156,7 +156,7 @@ describe('Швидка продажа', () => {
     expect(status).toBe(201)
     expect(body.message).toContain(body.doc?.orderNumber)
     const order = await payload.findByID({ collection: 'orders', id: String(body.doc?.id), depth: 0 })
-    expect(order).toMatchObject({ status: 'shipped', total: 240, paidBani: 24000, paymentState: 'paid', paymentType: 'transfer', source: 'admin' })
+    expect(order).toMatchObject({ status: 'shipped', total: 240, paidBani: 24000, paymentState: 'paid', paymentType: 'transfer', source: 'admin', quickSale: true })
     expect(order.customer ?? null).toBeNull()
     expect(idOf(order.warehouse)).toBe(warehouse)
     expect(idOf(order.createdBy)).toBe(String(manager.id))

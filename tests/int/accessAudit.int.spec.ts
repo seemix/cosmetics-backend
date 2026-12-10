@@ -398,7 +398,7 @@ describe('B2. власні й чужі документи (реальні зап
 
 const CUSTOMER_FORBIDDEN = [
   'accounting', 'cogsBani', 'revenueBani', 'stockPostedAt', 'cancelledAt',
-  'manager', 'createdBy', 'source', 'warehouse', 'roles', 'hash', 'salt',
+  'manager', 'createdBy', 'source', 'quickSale', 'warehouse', 'roles', 'hash', 'salt',
 ]
 // Група accounting видима для manager лише з полями резерву (В23); собівартість, виручка й проведення закриті.
 const MANAGER_FORBIDDEN = ['cogsBani', 'revenueBani', 'stockPostedAt', 'cancelledAt', 'roles', 'hash', 'salt']
@@ -516,16 +516,17 @@ describe('C. поля: запис', () => {
     expect(saved.total).toBe(200)
   })
 
-  it('manager не підробляє знімок менеджера, автора й джерело замовлення', async () => {
+  it('manager не підробляє знімок менеджера, автора, джерело й позначку швидкої продажі', async () => {
     const response = await ctx.http('POST', '/orders', 'manager', {
       items: [{ product: f.pub, quantity: 1 }], warehouse: f.warehouse,
-      manager: String(ctx.actors.manager2.id), createdBy: String(ctx.actors.admin.id), source: 'web',
+      manager: String(ctx.actors.manager2.id), createdBy: String(ctx.actors.admin.id), source: 'web', quickSale: true,
     })
     expect(response.status).toBe(201)
     orderIds.push(String(response.body.doc.id))
     const saved = await ctx.payload.findByID({ collection: 'orders', id: response.body.doc.id, depth: 0 })
     expect(String(saved.createdBy)).toBe(String(ctx.actors.manager.id))
     expect(saved.source).toBe('admin')
+    expect(saved.quickSale).toBe(false)
     expect(saved.manager ? String(saved.manager) : null).not.toBe(String(ctx.actors.manager2.id))
   })
 

@@ -2,8 +2,8 @@ import { addDataAndFileToRequest, APIError, type Endpoint, type PayloadRequest, 
 
 import { checkRole } from '@/access/utilities'
 import { saveAndShipOrder } from '@/collections/Orders/endpoints/shipOrder'
+import { ORDER_QUICK_SALE_CONTEXT_KEY } from '@/collections/Orders/hooks/assignAccountingFields'
 import { ORDER_PRICE_TYPE_CONTEXT_KEY } from '@/collections/Orders/hooks/populatePricesAndTotal'
-import { SKIP_ORDER_NOTIFICATION_CONTEXT_KEY } from '@/collections/Orders/hooks/sendNewOrderNotification'
 import { customT, type CustomTranslationsKeys } from '@/i18n'
 import { isPriceType, productPriceByType, type PriceType } from '@/services/price.service'
 import { relationID } from '@/services/orders/orderState'
@@ -241,8 +241,8 @@ export const quickSale: Endpoint = {
       if (!account || account.isActive === false) invalid(req, ['account'])
 
       req.context[ORDER_PRICE_TYPE_CONTEXT_KEY] = body.priceType ?? settings.priceType
-      // Продаж у магазині: без листа й повідомлення в Telegram.
-      req.context[SKIP_ORDER_NOTIFICATION_CONTEXT_KEY] = true
+      // Позначка `quickSale`: мітка в списку замовлень і без сповіщень (лист, Telegram).
+      req.context[ORDER_QUICK_SALE_CONTEXT_KEY] = true
       try {
         const doc = await saveAndShipOrder(req, {
           mode: 'create',
@@ -260,7 +260,7 @@ export const quickSale: Endpoint = {
         )
       } finally {
         delete req.context[ORDER_PRICE_TYPE_CONTEXT_KEY]
-        delete req.context[SKIP_ORDER_NOTIFICATION_CONTEXT_KEY]
+        delete req.context[ORDER_QUICK_SALE_CONTEXT_KEY]
       }
     } catch (error) {
       return errorResponse(req, error, 'quickSale')

@@ -159,3 +159,17 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+/* Мітка швидкої продажі в колонці «Клієнт». */
+.orders-list__quick-sale {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.orders-list__quick-sale svg {
+  flex-shrink: 0;
+  color: var(--theme-warning-500);
+}
