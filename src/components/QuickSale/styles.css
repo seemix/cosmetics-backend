@@ -163,9 +163,14 @@
 
 .quick-sale__total {
   display: flex;
+  flex-direction: column;
+  font-size: 1.4em;
+}
+
+.quick-sale__total-main {
+  display: flex;
   align-items: center;
   gap: calc(var(--base) / 2);
-  font-size: 1.4em;
 }
 
 .quick-sale__sums {
@@ -229,4 +234,5 @@
 
 .quick-sale__subtotal {
   font-size: 0.6em;
+  white-space: nowrap;
 }
