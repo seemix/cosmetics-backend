@@ -59,6 +59,7 @@ import { BulkPrices as BulkPrices_e6af4e062f3ceecae9d4d8a7944e1bff } from '@/col
 import { CustomNav as CustomNav_7a25bf58b9bf0789c79437d44273b9e5 } from 'payload-sidebar-plugin/rsc'
 import { default as default_d1bedd1c8ef921b4392dcdd8e2c30daf } from '@/assets/CustomLogo.tsx'
 import { ReportsNavLink as ReportsNavLink_1dadd44ed884203072469c985f618525 } from '@/components/ReportsView/ReportsNavLink'
+import { NavDraftCounts as NavDraftCounts_8fa896ef76506754f2cbc4a6feaf09a5 } from '@/components/NavDraftCounts'
 import { BeforeLogin as BeforeLogin_8a7ab0eb7ab5c511aba12e68480bfe5e } from '@/components/BeforeLogin'
 import { ReportsPage as ReportsPage_aa003d33c6e06d4dbc3638f4ed98639f } from '@/components/ReportsView'
 import { ReservationWidget as ReservationWidget_cb45535bb182148f674f8ef190d3ca5e } from '@/components/ReservationWidget'
@@ -127,6 +128,7 @@ export const importMap = {
   "payload-sidebar-plugin/rsc#CustomNav": CustomNav_7a25bf58b9bf0789c79437d44273b9e5,
   "@/assets/CustomLogo.tsx#default": default_d1bedd1c8ef921b4392dcdd8e2c30daf,
   "@/components/ReportsView/ReportsNavLink#ReportsNavLink": ReportsNavLink_1dadd44ed884203072469c985f618525,
+  "@/components/NavDraftCounts#NavDraftCounts": NavDraftCounts_8fa896ef76506754f2cbc4a6feaf09a5,
   "@/components/BeforeLogin#BeforeLogin": BeforeLogin_8a7ab0eb7ab5c511aba12e68480bfe5e,
   "@/components/ReportsView#ReportsPage": ReportsPage_aa003d33c6e06d4dbc3638f4ed98639f,
   "@/components/ReservationWidget#ReservationWidget": ReservationWidget_cb45535bb182148f674f8ef190d3ca5e,

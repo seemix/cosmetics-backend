@@ -113,8 +113,11 @@ export default buildConfig({
         Icon: '@/assets/CustomLogo.tsx',
       },
       beforeLogin: ['@/components/BeforeLogin#BeforeLogin'],
-      // Посилання «Звіти» (лише admin) і сама сторінка `/admin/reports`.
-      afterNavLinks: ['@/components/ReportsView/ReportsNavLink#ReportsNavLink'],
+      // Посилання «Звіти» (лише admin) і сама сторінка `/admin/reports`; лічильники непроведених документів.
+      afterNavLinks: [
+        '@/components/ReportsView/ReportsNavLink#ReportsNavLink',
+        '@/components/NavDraftCounts#NavDraftCounts',
+      ],
       views: {
         reports: {
           Component: '@/components/ReportsView#ReportsPage',
