@@ -15,6 +15,8 @@ type Line = QuickSaleProduct & { quantity: number }
 
 type Props = { adminRoute: string; apiRoute: string }
 
+type DiscountUnit = 'mdl' | 'percent'
+
 const SEARCH_DELAY_MS = 250
 
 const lineBani = (line: Pick<Line, 'price' | 'quantity'>) => toBani(line.price) * line.quantity
@@ -28,6 +30,17 @@ const toBaniOrNull = (value: string): number | null => {
 }
 
 /** Текст помилки з відповіді Payload: `message` або перша з `errors`. */
+/** Знижка в банях за введеним значенням і одиницею; `null` — неправильне значення (порожнє — нуль). */
+const discountToBani = (value: string, unit: DiscountUnit, subtotalBani: number): number | null => {
+  if (!value.trim()) return 0
+  const amount = toBaniOrNull(value)
+  if (amount === null || amount < 0) return null
+  if (unit === 'mdl') return amount
+  // `amount` — відсотки × 100: 12.5 % → 1250.
+  if (amount > 100 * 100) return null
+  return Math.round((subtotalBani * amount) / (100 * 100))
+}
+
 const errorMessage = (body: unknown): string | undefined => {
   const { message, errors } = (body ?? {}) as { message?: unknown; errors?: Array<{ message?: unknown }> }
   if (typeof message === 'string' && message) return message
@@ -39,6 +52,7 @@ const errorMessage = (body: unknown): string | undefined => {
  * Сторінка «Швидка продажа»: пошук товару за назвою чи артикулом (Enter додає підсвічений, сканер
  * штрихкоду з Enter теж підходить), кількість, тип цін і каса. «Продати» проводить замовлення без
  * клієнта на склад з налаштувань з повною оплатою в обрану касу (`POST /api/orders/quick-sale`).
+ * Знижка на весь продаж у MDL або відсотках (сервер отримує суму); має бути меншою за суму продажу.
  * «Отримано» лише для розрахунку решти: в касу проводиться сума продажу.
  * Суми тут лише попередні: ціни й залишки остаточно перевіряє сервер.
  */
@@ -59,6 +73,8 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
   const [highlight, setHighlight] = useState(0)
   const [selling, setSelling] = useState(false)
   const [received, setReceived] = useState('')
+  const [discount, setDiscount] = useState('')
+  const [discountUnit, setDiscountUnit] = useState<DiscountUnit>('mdl')
   const [lastSale, setLastSale] = useState<{ id: string; number: string } | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const { setStepNav } = useStepNav()
@@ -181,7 +197,11 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
     }
   }
 
-  const totalBani = lines.reduce((sum, line) => sum + lineBani(line), 0)
+  const subtotalBani = lines.reduce((sum, line) => sum + lineBani(line), 0)
+  const discountBani = discountToBani(discount, discountUnit, subtotalBani)
+  const discountTooBig = discountBani !== null && discountBani > 0 && discountBani >= subtotalBani
+  const discountInvalid = discountBani === null || discountTooBig
+  const totalBani = discountInvalid ? subtotalBani : subtotalBani - discountBani
   // Порожнє «Отримано» не заважає продажу; введене має бути числом не менше за суму.
   const receivedBani = received.trim() ? toBaniOrNull(received) : null
   const receivedInvalid = received.trim() !== '' && (receivedBani === null || receivedBani < 0)
@@ -192,11 +212,13 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
     lines.length > 0 &&
     !selling &&
     !receivedInvalid &&
+    !discountInvalid &&
     (changeBani === null || changeBani >= 0)
 
   const clear = () => {
     setLines([])
     setReceived('')
+    setDiscount('')
   }
 
   const sell = async () => {
@@ -208,6 +230,7 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
         account,
         priceType,
         warehouse,
+        ...(discountBani ? { discount: discountBani / 100 } : {}),
       }
       const response = await fetch(api, {
         method: 'POST',
@@ -373,9 +396,40 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
 
       <footer className="quick-sale__footer">
         <div className="quick-sale__sums">
+          <div className="quick-sale__discount">
+            <label className="quick-sale__field quick-sale__received">
+              <span>{tc('custom:quickSale:discount')}</span>
+              <input
+                inputMode="decimal"
+                type="text"
+                autoComplete="off"
+                value={discount}
+                aria-invalid={discountInvalid}
+                onChange={(event) => setDiscount(event.target.value)}
+              />
+            </label>
+            <select
+              value={discountUnit}
+              aria-label={tc('custom:quickSale:discountUnit')}
+              onChange={(event) => setDiscountUnit(event.target.value as DiscountUnit)}
+            >
+              <option value="mdl">MDL</option>
+              <option value="percent">%</option>
+            </select>
+            {discountTooBig && (
+              <span role="alert" className="quick-sale__error">
+                {tc('custom:quickSale:discountTooBig')}
+              </span>
+            )}
+          </div>
           <div className="quick-sale__total">
             <span>{tc('custom:quickSale:total')}</span>
             <strong className="quick-sale__num">{formatMDL(totalBani)}</strong>
+            {!discountInvalid && discountBani > 0 && (
+              <span className="quick-sale__muted quick-sale__subtotal">
+                {tc('custom:quickSale:withoutDiscount', { amount: formatMDL(subtotalBani) })}
+              </span>
+            )}
           </div>
           <label className="quick-sale__field quick-sale__received">
             <span>{tc('custom:quickSale:received')}</span>

@@ -8,6 +8,7 @@ import { customT, type CustomTranslationsKeys } from '@/i18n'
 import { isPriceType, productPriceByType, type PriceType } from '@/services/price.service'
 import { relationID } from '@/services/orders/orderState'
 import { errorResponse } from '@/utilities/errorResponse'
+import { toBani } from '@/utilities/money'
 
 /** Налаштування сторінки «Швидка продажа»: `warehouse` — склад за замовчуванням з налаштувань, якщо він активний. */
 export type QuickSaleConfig = {
@@ -27,6 +28,8 @@ export type QuickSaleBody = {
   priceType?: PriceType
   /** Склад списання; без нього — склад з налаштувань. */
   warehouse?: string
+  /** Знижка на весь продаж, MDL (до бана); менша за суму продажу. */
+  discount?: number
 }
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i
@@ -185,7 +188,7 @@ export const quickSaleProducts: Endpoint = {
 
 /** Тіло запиту; неправильні значення дають 400 з переліком полів. */
 const parseBody = (req: PayloadRequest, value: unknown): QuickSaleBody => {
-  const { items, account, priceType, warehouse } = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
+  const { items, account, priceType, warehouse, discount } = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
   const errors: string[] = []
 
   if (!Array.isArray(items) || items.length === 0 || items.length > MAX_IDS) errors.push('items')
@@ -198,6 +201,11 @@ const parseBody = (req: PayloadRequest, value: unknown): QuickSaleBody => {
   if (typeof account !== 'string' || !OBJECT_ID.test(account)) errors.push('account')
   if (priceType !== undefined && !isPriceType(priceType)) errors.push('priceType')
   if (warehouse !== undefined && (typeof warehouse !== 'string' || !OBJECT_ID.test(warehouse))) errors.push('warehouse')
+  if (
+    discount !== undefined &&
+    (typeof discount !== 'number' || !Number.isFinite(discount) || discount < 0 || toBani(discount) / 100 !== discount)
+  )
+    errors.push('discount')
   if (errors.length > 0) invalid(req, errors)
 
   return {
@@ -205,13 +213,32 @@ const parseBody = (req: PayloadRequest, value: unknown): QuickSaleBody => {
     account: account as string,
     priceType: priceType as PriceType | undefined,
     warehouse: warehouse as string | undefined,
+    discount: discount as number | undefined,
   }
+}
+
+/**
+ * Знижка має бути меншою за суму продажу за цінами, які поставить замовлення (`populatePricesAndTotal`):
+ * інакше сума замовлення обнулилася б. Невідомі товари тут не рахуються, їх відхилить збереження замовлення.
+ */
+const assertDiscountBelowSubtotal = async (req: PayloadRequest, body: QuickSaleBody, priceType: PriceType, discountBani: number) => {
+  const products = await req.payload.find({
+    collection: 'products',
+    where: { id: { in: body.items.map((item) => item.product) } },
+    pagination: false,
+    depth: 0,
+    select: { retailPrice: true, wholesalePrice: true },
+    req,
+  })
+  const prices = new Map(products.docs.map((product) => [String(product.id), toBani(productPriceByType(product, priceType))]))
+  const subtotalBani = body.items.reduce((sum, item) => sum + (prices.get(item.product) ?? 0) * item.quantity, 0)
+  if (discountBani >= subtotalBani) fail(req, 'custom:quickSale:discountTooBig', 400)
 }
 
 /**
  * `POST /api/orders/quick-sale` (`QuickSaleBody`): продаж без клієнта за один запит. Замовлення
  * з адмінки на обраний склад (за замовчуванням з налаштувань), ціни за обраним типом (за замовчуванням з налаштувань),
- * повна оплата в обрану касу й відвантаження: той самий шлях, що «Зберегти і провести»
+ * знижка на весь продаж (менша за суму), повна оплата в обрану касу й відвантаження: той самий шлях, що «Зберегти і провести»
  * (`saveAndShipOrder`, від імені користувача, в одній транзакції), без сповіщень (лист, Telegram).
  * Відповідь `{ doc, message }`.
  */
@@ -240,7 +267,11 @@ export const quickSale: Endpoint = {
       })
       if (!account || account.isActive === false) invalid(req, ['account'])
 
-      req.context[ORDER_PRICE_TYPE_CONTEXT_KEY] = body.priceType ?? settings.priceType
+      const priceType = body.priceType ?? settings.priceType
+      const discountBani = body.discount ? toBani(body.discount) : 0
+      if (discountBani > 0) await assertDiscountBelowSubtotal(req, body, priceType, discountBani)
+
+      req.context[ORDER_PRICE_TYPE_CONTEXT_KEY] = priceType
       // Позначка `quickSale`: мітка в списку замовлень і без сповіщень (лист, Telegram).
       req.context[ORDER_QUICK_SALE_CONTEXT_KEY] = true
       try {
@@ -250,6 +281,7 @@ export const quickSale: Endpoint = {
             items: body.items,
             warehouse: String(warehouse.id),
             paymentType: account!.kind === 'bank' ? 'transfer' : 'cash',
+            ...(discountBani > 0 ? { discount: discountBani / 100 } : {}),
           },
           ship: { payment: { account: String(account!.id) } },
         })

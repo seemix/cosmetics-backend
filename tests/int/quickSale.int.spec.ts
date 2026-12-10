@@ -197,6 +197,28 @@ describe('Швидка продажа', () => {
     expect(body.doc).toMatchObject({ total: 80, paymentType: 'cash' })
   })
 
+  it('знижка manager: сума й оплата в касу менші на знижку', async () => {
+    const product = await newProduct()
+    const { status, body } = await sell(manager, { items: [{ product, quantity: 2 }], account: cash, discount: 15.5 })
+
+    expect(status).toBe(201)
+    const order = await payload.findByID({ collection: 'orders', id: String(body.doc?.id), depth: 0 })
+    expect(order).toMatchObject({ discount: 15.5, total: 184.5, paidBani: 18450, paymentState: 'paid', status: 'shipped' })
+    const receipts = await payload.find({ collection: 'cash-operations', where: { order: { equals: order.id } }, depth: 0 })
+    expect(receipts.docs).toEqual([expect.objectContaining({ status: 'posted', amountBani: 18450 })])
+  })
+
+  it('знижка не менша за суму продажу: 400, нічого не зберігається', async () => {
+    const product = await newProduct()
+    for (const discount of [100, 150]) {
+      const { status, body } = await sell(admin, { items: [{ product, quantity: 1 }], account: cash, discount })
+      expect(status, String(discount)).toBe(400)
+      expect(body.message).toBeTruthy()
+    }
+    expect((await payload.count({ collection: 'orders', where: { 'items.product': { equals: product } } })).totalDocs).toBe(0)
+    expect(await qtyAt(payload, product, warehouse)).toBe(10)
+  })
+
   it('нестача товару: нічого не зберігається', async () => {
     const product = await newProduct()
     const { status } = await sell(admin, { items: [{ product, quantity: 11 }], account: cash })
@@ -217,13 +239,21 @@ describe('Швидка продажа', () => {
   })
 
   it('неправильне тіло: 400 з переліком полів', async () => {
-    const { status, body } = await sell(admin, { items: [{ product: 'x', quantity: 0 }], account: '', priceType: 'vip' })
+    const { status, body } = await sell(admin, { items: [{ product: 'x', quantity: 0 }], account: '', priceType: 'vip', discount: -1 })
 
     expect(status).toBe(400)
     expect(body.message).toContain('items.0.product')
     expect(body.message).toContain('items.0.quantity')
     expect(body.message).toContain('account')
     expect(body.message).toContain('priceType')
+    expect(body.message).toContain('discount')
+
+    const product = await newProduct()
+    for (const discount of [0.001, '10']) {
+      const bad = await sell(admin, { items: [{ product, quantity: 1 }], account: cash, discount })
+      expect(bad.status, String(discount)).toBe(400)
+      expect(bad.body.message).toContain('discount')
+    }
   })
 
   it('customer і гість: 403', async () => {

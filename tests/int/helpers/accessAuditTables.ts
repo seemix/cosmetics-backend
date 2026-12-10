@@ -692,6 +692,7 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Orders/endpoints/quickSale.ts:findGlobal:accounting-settings#1': 'staff',
   'collections/Orders/endpoints/quickSale.ts:findByID:warehouses#1': 'staff',
   'collections/Orders/endpoints/quickSale.ts:find:products#1': 'staff',
+  'collections/Orders/endpoints/quickSale.ts:find:products#2': 'staff',
   'collections/Orders/endpoints/quickSale.ts:find:stock-balances#1': 'staff',
   'collections/Orders/services/getNormalizedOrders.ts:findByID:products#1': 'own',
   'collections/Pages/endpoints/getPageBySlug.ts:find:pages#1': 'public',
