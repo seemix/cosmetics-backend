@@ -978,6 +978,7 @@ export interface StockTransfer {
     quantity: number;
     id?: string | null;
   }[];
+  createdBy?: (string | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -1737,6 +1738,7 @@ export interface StockTransfersSelect<T extends boolean = true> {
         quantity?: T;
         id?: T;
       };
+  createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }

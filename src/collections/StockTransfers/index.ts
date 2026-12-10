@@ -1,7 +1,7 @@
-import { APIError, type CollectionBeforeChangeHook, type CollectionConfig } from 'payload'
+import { type Access, APIError, type CollectionBeforeChangeHook, type CollectionConfig } from 'payload'
 
-import { adminOnly } from '@/access/adminOnly'
-import { hiddenUnlessAdmin } from '@/access/isAdmin'
+import { adminOrManager } from '@/access/adminOrManager'
+import { hiddenUnlessAdminOrManager, isAdmin, isManager } from '@/access/isAdmin'
 import { validateInteger } from '@/collections/Stock/shared'
 import { collectionLabels, customT, label, localized } from '@/i18n'
 import { documentLifecycle, type DocumentTransitionArgs } from '@/services/documents/documentLifecycle'
@@ -11,6 +11,20 @@ type Relation = string | { id: string }
 type LineData = { product: Relation; quantity: number }
 
 const idOf = (value: Relation) => (typeof value === 'object' ? value.id : value)
+
+/** В26: manager бачить лише створені ним переміщення. */
+const readTransfers: Access = ({ req: { user } }) => {
+  if (isAdmin(user)) return true
+  if (isManager(user)) return { createdBy: { equals: user?.id } }
+  return false
+}
+
+/** В26: manager змінює й видаляє лише свої чернетки; проводить і сторнує admin. */
+const changeTransfers: Access = ({ req: { user } }) => {
+  if (isAdmin(user)) return true
+  if (isManager(user)) return { createdBy: { equals: user?.id }, status: { equals: 'draft' } }
+  return false
+}
 
 const docRef = ({ id, data, originalDoc }: DocumentTransitionArgs) => ({
   collection: 'stock-transfers',
@@ -58,8 +72,14 @@ const lifecycle = documentLifecycle({
   onReverse: reverseTransfer,
 })
 
-/** Склади різні, рядки непорожні: перевіряється у чернетці й ще раз при проведенні. */
-const validateTransfer: CollectionBeforeChangeHook = ({ data, originalDoc, req }) => {
+/**
+ * Склади різні, рядки непорожні: перевіряється у чернетці й ще раз при проведенні.
+ * Автор (`createdBy`) ставиться на create і далі не змінюється (В26).
+ */
+const validateTransfer: CollectionBeforeChangeHook = ({ data, originalDoc, operation, req }) => {
+  data.createdBy =
+    operation === 'create' ? (req.user?.id ?? null) : originalDoc?.createdBy ? idOf(originalDoc.createdBy) : null
+
   if ((originalDoc?.status ?? 'draft') !== 'draft') return data
 
   const from = data.fromWarehouse ?? originalDoc?.fromWarehouse
@@ -77,20 +97,20 @@ export const StockTransfers: CollectionConfig = {
   slug: 'stock-transfers',
   labels: collectionLabels('custom:collection:stockTransfers:singular', 'custom:collection:stockTransfers:plural'),
   access: {
-    read: adminOnly,
-    create: adminOnly,
-    update: adminOnly,
-    delete: adminOnly,
+    read: readTransfers,
+    create: adminOrManager,
+    update: changeTransfers,
+    delete: changeTransfers,
   },
   admin: {
-    hidden: hiddenUnlessAdmin,
+    hidden: hiddenUnlessAdminOrManager,
     useAsTitle: 'number',
     defaultColumns: ['number', 'status', 'fromWarehouse', 'toWarehouse', 'postedAt'],
     listSearchableFields: ['number'],
     group: localized('custom:group:stock'),
   },
   defaultSort: '-createdAt',
-  indexes: [{ fields: ['status', 'postedAt'] }],
+  indexes: [{ fields: ['status', 'postedAt'] }, { fields: ['createdBy', 'createdAt'] }],
   hooks: {
     beforeValidate: lifecycle.hooks.beforeValidate,
     beforeChange: [validateTransfer, ...lifecycle.hooks.beforeChange],
@@ -134,6 +154,14 @@ export const StockTransfers: CollectionConfig = {
           ],
         },
       ],
+    },
+    {
+      name: 'createdBy',
+      label: label('custom:field:createdBy'),
+      type: 'relationship',
+      relationTo: 'users',
+      // Ставить `validateTransfer`; за ним manager бачить свої переміщення (В26).
+      admin: { readOnly: true, position: 'sidebar' },
     },
   ],
 }

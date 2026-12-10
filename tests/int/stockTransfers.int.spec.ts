@@ -234,4 +234,110 @@ describe('A10: переміщення між складами', () => {
       payload.find({ collection: 'stock-transfers', user: customer, overrideAccess: false }),
     ).rejects.toThrow()
   })
+
+  describe('manager (В26)', () => {
+    let manager: AuthUser
+    let other: AuthUser
+
+    const newManager = async () =>
+      ({
+        ...(await payload.update({ collection: 'users', id: (await data.user()).id, data: { roles: ['manager'] } })),
+        collection: 'users',
+      }) as AuthUser
+
+    const as = (user: AuthUser) => ({ user, overrideAccess: false }) as const
+
+    const managerDraft = async (product: string, user: AuthUser) => {
+      const doc = await payload.create({
+        collection: 'stock-transfers',
+        data: {
+          status: 'draft',
+          documentDate: '2026-10-20T00:00:00.000Z',
+          fromWarehouse: mainId,
+          toWarehouse: shopId,
+          lines: [{ product, quantity: 1 }],
+        },
+        ...as(user),
+      })
+      transfers.push(doc.id)
+      return doc
+    }
+
+    beforeAll(async () => {
+      manager = await newManager()
+      other = await newManager()
+    })
+
+    it('створює чернетку, автор = manager; провести не може, admin проводить', async () => {
+      const product = await newProduct()
+      await stockUp(payload, product, mainId, 2, 200)
+
+      const draft = await managerDraft(product, manager)
+      expect(draft.status).toBe('draft')
+      expect(draft.createdBy).toEqual(expect.objectContaining({ id: manager.id }))
+
+      // Не можна створити одразу проведеним.
+      await expect(
+        payload.create({
+          collection: 'stock-transfers',
+          data: {
+            status: 'posted',
+            documentDate: '2026-10-20T00:00:00.000Z',
+            fromWarehouse: mainId,
+            toWarehouse: shopId,
+            lines: [{ product, quantity: 1 }],
+          },
+          ...as(manager),
+        }),
+      ).rejects.toThrow()
+
+      await expect(
+        payload.update({ collection: 'stock-transfers', id: draft.id, data: { status: 'posted' }, ...as(manager) }),
+      ).rejects.toThrow()
+      expect(await qtyAt(payload, product, mainId)).toBe(2)
+
+      // Автора не змінити; admin проводить, після цього manager документ не змінює.
+      await payload.update({ collection: 'stock-transfers', id: draft.id, data: { createdBy: other.id }, ...as(manager) })
+      const posted = await post(draft.id)
+      expect(posted.status).toBe('posted')
+      expect(posted.createdBy).toEqual(expect.objectContaining({ id: manager.id }))
+      await expect(
+        payload.update({
+          collection: 'stock-transfers',
+          id: draft.id,
+          data: { status: 'reversed', reversalReason: 'mistake' },
+          ...as(manager),
+        }),
+      ).rejects.toThrow()
+    })
+
+    it('бачить і змінює лише свої чернетки; admin бачить усі', async () => {
+      const product = await newProduct()
+      const own = await managerDraft(product, manager)
+      const foreign = await managerDraft(product, other)
+      const byAdmin = await createDraft([{ product, quantity: 1 }])
+
+      const visible = async (user: AuthUser) =>
+        (
+          await payload.find({
+            collection: 'stock-transfers',
+            where: { 'lines.product': { equals: product } },
+            depth: 0,
+            ...as(user),
+          })
+        ).docs.map((doc) => doc.id)
+
+      expect(await visible(manager)).toEqual([own.id])
+      expect((await visible(admin)).sort()).toEqual([own.id, foreign.id, byAdmin.id].sort())
+
+      await expect(
+        payload.update({ collection: 'stock-transfers', id: foreign.id, data: { comment: 'x' }, ...as(manager) }),
+      ).rejects.toThrow()
+      await expect(payload.delete({ collection: 'stock-transfers', id: foreign.id, ...as(manager) })).rejects.toThrow()
+
+      await payload.update({ collection: 'stock-transfers', id: own.id, data: { comment: 'x' }, ...as(manager) })
+      await payload.delete({ collection: 'stock-transfers', id: own.id, ...as(manager) })
+      await expect(payload.findByID({ collection: 'stock-transfers', id: own.id })).rejects.toThrow()
+    })
+  })
 })

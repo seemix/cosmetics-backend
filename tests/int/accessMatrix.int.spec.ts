@@ -284,7 +284,6 @@ describe('M1: матриця прав (розд. 11)', () => {
       'product-costs',
       'stock-moves',
       'purchases',
-      'stock-transfers',
       'stock-adjustments',
       'opening-balances',
       'suppliers',
@@ -299,6 +298,13 @@ describe('M1: матриця прав (розд. 11)', () => {
 
     it.each(['cash-accounts', 'expense-categories', 'cash-operations'] as CollectionSlug[])(
       '%s: read admin і manager (В19, вміст звужує access)',
+      async (collection) => {
+        await expectMatrix((role) => payload.find({ collection, limit: 1, user: userOf(role), overrideAccess: false }), ADMIN_MANAGER)
+      },
+    )
+
+    it.each(['stock-transfers'] as CollectionSlug[])(
+      '%s: read admin і manager (В26, manager лише свої)',
       async (collection) => {
         await expectMatrix((role) => payload.find({ collection, limit: 1, user: userOf(role), overrideAccess: false }), ADMIN_MANAGER)
       },
