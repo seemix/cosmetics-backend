@@ -3,6 +3,7 @@ import { addDataAndFileToRequest, APIError, type Endpoint, type PayloadRequest, 
 import { checkRole } from '@/access/utilities'
 import { saveAndShipOrder } from '@/collections/Orders/endpoints/shipOrder'
 import { ORDER_PRICE_TYPE_CONTEXT_KEY } from '@/collections/Orders/hooks/populatePricesAndTotal'
+import { SKIP_ORDER_NOTIFICATION_CONTEXT_KEY } from '@/collections/Orders/hooks/sendNewOrderNotification'
 import { customT, type CustomTranslationsKeys } from '@/i18n'
 import { isPriceType, productPriceByType, type PriceType } from '@/services/price.service'
 import { relationID } from '@/services/orders/orderState'
@@ -211,7 +212,8 @@ const parseBody = (req: PayloadRequest, value: unknown): QuickSaleBody => {
  * `POST /api/orders/quick-sale` (`QuickSaleBody`): продаж без клієнта за один запит. Замовлення
  * з адмінки на обраний склад (за замовчуванням з налаштувань), ціни за обраним типом (за замовчуванням з налаштувань),
  * повна оплата в обрану касу й відвантаження: той самий шлях, що «Зберегти і провести»
- * (`saveAndShipOrder`, від імені користувача, в одній транзакції). Відповідь `{ doc, message }`.
+ * (`saveAndShipOrder`, від імені користувача, в одній транзакції), без сповіщень (лист, Telegram).
+ * Відповідь `{ doc, message }`.
  */
 export const quickSale: Endpoint = {
   path: '/quick-sale',
@@ -239,6 +241,8 @@ export const quickSale: Endpoint = {
       if (!account || account.isActive === false) invalid(req, ['account'])
 
       req.context[ORDER_PRICE_TYPE_CONTEXT_KEY] = body.priceType ?? settings.priceType
+      // Продаж у магазині: без листа й повідомлення в Telegram.
+      req.context[SKIP_ORDER_NOTIFICATION_CONTEXT_KEY] = true
       try {
         const doc = await saveAndShipOrder(req, {
           mode: 'create',
@@ -256,6 +260,7 @@ export const quickSale: Endpoint = {
         )
       } finally {
         delete req.context[ORDER_PRICE_TYPE_CONTEXT_KEY]
+        delete req.context[SKIP_ORDER_NOTIFICATION_CONTEXT_KEY]
       }
     } catch (error) {
       return errorResponse(req, error, 'quickSale')

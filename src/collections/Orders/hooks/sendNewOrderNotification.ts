@@ -11,7 +11,12 @@ import { callTelegram } from '@/services/notifications/telegram'
 
 type HookArgs = Parameters<CollectionAfterChangeHook>[0]
 
+/** Ключ `req.context`: збереження замовлення без сповіщень (швидка продажа в магазині). */
+export const SKIP_ORDER_NOTIFICATION_CONTEXT_KEY = 'skipOrderNotification'
+
 export const sendNewOrderNotification: CollectionAfterChangeHook = async (args) => {
+  if (args.req.context?.[SKIP_ORDER_NOTIFICATION_CONTEXT_KEY] === true) return
+
   // Хук виконується до коміту транзакції. Якщо транзакцію відкрив ендпоінт (createOrder, shipOrder),
   // сповіщення підуть лише після коміту, тож для відкоченого замовлення їх не буде.
   // Кілька збережень одного замовлення в такій транзакції дають одне сповіщення з останнім станом;

@@ -1,5 +1,6 @@
+import axios from 'axios'
 import { createLocalReq, getPayload, type Endpoint, type Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { quickSale, quickSaleConfig, quickSaleProducts, type QuickSaleConfig, type QuickSaleProduct } from '@/collections/Orders/endpoints/quickSale'
 import config from '@/payload.config'
@@ -164,6 +165,26 @@ describe('Швидка продажа', () => {
 
     const receipts = await payload.find({ collection: 'cash-operations', where: { order: { equals: order.id } }, depth: 0 })
     expect(receipts.docs).toEqual([expect.objectContaining({ status: 'posted', account: bank, amountBani: 24000 })])
+  })
+
+  it('продаж без сповіщень: ні листа, ні повідомлення в Telegram', async () => {
+    vi.stubEnv('TELEGRAM_BOT_TOKEN', 'test-token')
+    vi.stubEnv('TELEGRAM_CHAT_ID', 'test-chat')
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: { result: { message_id: 42 } } })
+    vi.mocked(payload.sendEmail).mockClear()
+    try {
+      const product = await newProduct()
+      const { status, body } = await sell(admin, { items: [{ product, quantity: 1 }], account: cash })
+
+      expect(status).toBe(201)
+      expect(post).not.toHaveBeenCalled()
+      expect(payload.sendEmail).not.toHaveBeenCalled()
+      const order = await payload.findByID({ collection: 'orders', id: String(body.doc?.id), depth: 0 })
+      expect(order.telegramMessageId ?? null).toBeNull()
+    } finally {
+      post.mockRestore()
+      vi.unstubAllEnvs()
+    }
   })
 
   it('без типу цін у запиті береться тип з налаштувань', async () => {
