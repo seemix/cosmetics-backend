@@ -95,7 +95,7 @@ export const AccountingSettings: GlobalConfig = {
       defaultValue: false,
     },
     {
-      // «Швидка продажа»: склад списання й тип цін, який сторінка пропонує першим.
+      // «Швидка продажа»: склад і тип цін, які сторінка пропонує першими (їх можна змінити для продажу).
       name: 'quickSale',
       label: label('custom:field:quickSale'),
       type: 'group',

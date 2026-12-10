@@ -163,7 +163,7 @@
 
 .quick-sale__total {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: calc(var(--base) / 2);
   font-size: 1.4em;
 }
@@ -171,17 +171,22 @@
 .quick-sale__sums {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: calc(var(--base) * 1.5);
 }
 
 .quick-sale__received {
+  flex-direction: row;
+  align-items: center;
+  gap: calc(var(--base) / 2);
   min-width: 0;
+  font-size: 1.4em;
 }
 
 .quick-sale__received input {
-  width: 140px;
-  font-size: 1.2em;
+  width: 160px;
+  font-size: inherit;
+  line-height: 1.2;
   text-align: right;
 }
 
@@ -191,7 +196,7 @@
 
 .quick-sale__change {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: calc(var(--base) / 2);
   font-size: 1.4em;
 }

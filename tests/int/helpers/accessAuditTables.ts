@@ -340,7 +340,7 @@ export const ENDPOINTS: EndpointCase[] = [
   {
     key: 'GET /orders/quick-sale',
     access: 'staff',
-    why: '«Швидка продажа»: склад і тип цін з налаштувань (їх читає лише admin) та активні каси, admin і manager; роль перевіряється першою',
+    why: '«Швидка продажа»: склад і тип цін з налаштувань (їх читає лише admin), активні склади й каси, admin і manager; роль перевіряється першою',
     request: () => ({ method: 'GET', path: '/orders/quick-sale' }),
     expect: { guest: 403, customer: 403, manager: 200, admin: 200 },
     garbage: { method: 'GET', path: '/orders/quick-sale?x[$ne]=1' },
@@ -351,7 +351,7 @@ export const ENDPOINTS: EndpointCase[] = [
     why: '«Швидка продажа»: пошук товарів з ціною за типом цін (і оптовою для manager) та залишком на складі продажу, admin і manager; роль перевіряється першою',
     request: () => ({ method: 'GET', path: '/orders/quick-sale/products?q=audit' }),
     expect: { guest: 403, customer: 403, manager: 200, admin: 200 },
-    garbage: { method: 'GET', path: '/orders/quick-sale/products?ids[$ne]=1&priceType=x' },
+    garbage: { method: 'GET', path: '/orders/quick-sale/products?ids[$ne]=1&priceType=x&warehouse[$ne]=1' },
   },
   {
     key: 'POST /orders/quick-sale',
@@ -691,7 +691,6 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   // каси читаються, а замовлення й оплата пишуться від імені користувача (`saveAndShipOrder`).
   'collections/Orders/endpoints/quickSale.ts:findGlobal:accounting-settings#1': 'staff',
   'collections/Orders/endpoints/quickSale.ts:findByID:warehouses#1': 'staff',
-  'collections/Orders/endpoints/quickSale.ts:findByID:warehouses#2': 'staff',
   'collections/Orders/endpoints/quickSale.ts:find:products#1': 'staff',
   'collections/Orders/endpoints/quickSale.ts:find:stock-balances#1': 'staff',
   'collections/Orders/services/getNormalizedOrders.ts:findByID:products#1': 'own',

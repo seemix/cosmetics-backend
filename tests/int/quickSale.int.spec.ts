@@ -105,7 +105,8 @@ describe('Швидка продажа', () => {
     const { status, body } = await call<QuickSaleConfig>(quickSaleConfig, manager)
 
     expect(status).toBe(200)
-    expect(body.warehouse).toEqual({ id: warehouse, name: tag })
+    expect(body.warehouse).toBe(warehouse)
+    expect(body.warehouses).toEqual(expect.arrayContaining([{ id: warehouse, name: tag }, { id: otherWarehouse, name: `${tag}-o` }]))
     expect(body.priceType).toBe('wholesale')
     expect(body.accounts).toEqual(expect.arrayContaining([{ id: cash, name: `${tag}-cash`, kind: 'cash' }]))
     await settings({ warehouse, priceType: 'retail' })
@@ -121,6 +122,30 @@ describe('Швидка продажа', () => {
 
     const wholesale = await call<{ docs: QuickSaleProduct[] }>(quickSaleProducts, manager, { query: { ids: product, priceType: 'wholesale' } })
     expect(wholesale.body.docs[0]).toMatchObject({ id: product, price: 80 })
+
+    const other = await call<{ docs: QuickSaleProduct[] }>(quickSaleProducts, manager, { query: { ids: product, warehouse: otherWarehouse } })
+    expect(other.body.docs[0]).toMatchObject({ id: product, available: 0 })
+  })
+
+  it('обраний склад замість складу з налаштувань', async () => {
+    const product = await newProduct()
+    await stockUp(payload, product, otherWarehouse, 5, 5 * 5000)
+    const { status, body } = await sell(manager, { items: [{ product, quantity: 2 }], account: cash, warehouse: otherWarehouse })
+
+    expect(status).toBe(201)
+    expect(idOf(body.doc?.warehouse)).toBe(otherWarehouse)
+    expect(await qtyAt(payload, product, otherWarehouse)).toBe(3)
+    expect(await qtyAt(payload, product, warehouse)).toBe(10)
+  })
+
+  it('неактивний обраний склад: 400', async () => {
+    const product = await newProduct()
+    const inactive = String((await payload.create({ collection: 'warehouses', data: { name: `${tag}-x`, code: `${tag}-x`, isActive: false } })).id)
+    const { status, body } = await sell(admin, { items: [{ product, quantity: 1 }], account: cash, warehouse: inactive })
+    await deleteDocumentsDirectly(payload, 'warehouses', [inactive])
+
+    expect(status).toBe(400)
+    expect(body.message).toContain('warehouse')
   })
 
   it('продаж за оптовими цінами: проведене оплачене замовлення без клієнта зі складу швидкої продажі', async () => {
@@ -160,7 +185,7 @@ describe('Швидка продажа', () => {
     expect(await qtyAt(payload, product, warehouse)).toBe(10)
   })
 
-  it('склад не задано в налаштуваннях: 409', async () => {
+  it('склад не обрано й не задано в налаштуваннях: 409', async () => {
     const product = await newProduct()
     await settings({ warehouse: null })
     const { status, body } = await sell(admin, { items: [{ product, quantity: 1 }], account: cash })

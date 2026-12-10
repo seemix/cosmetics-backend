@@ -51,6 +51,7 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
   const [loadFailed, setLoadFailed] = useState(false)
   const [priceType, setPriceType] = useState<PriceType>('retail')
   const [account, setAccount] = useState('')
+  const [warehouse, setWarehouse] = useState('')
   const [lines, setLines] = useState<Line[]>([])
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<QuickSaleProduct[] | null>(null)
@@ -68,6 +69,7 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
         const body = (await response.json()) as QuickSaleConfig
         setConfig(body)
         setPriceType(body.priceType)
+        setWarehouse(body.warehouse ?? '')
         setAccount((body.accounts.find((item) => item.kind === 'cash') ?? body.accounts[0])?.id ?? '')
       })
       .catch(() => setLoadFailed(true))
@@ -85,7 +87,7 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
     const controller = new AbortController()
     setSearching(true)
     const timer = setTimeout(() => {
-      const params = new URLSearchParams({ q: text, priceType })
+      const params = new URLSearchParams({ q: text, priceType, ...(warehouse ? { warehouse } : {}) })
       fetch(`${api}/products?${params.toString()}`, { credentials: 'include', cache: 'no-store', signal: controller.signal })
         .then(async (response) => {
           if (!response.ok) throw new Error(String(response.status))
@@ -104,7 +106,7 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [api, query, priceType])
+  }, [api, query, priceType, warehouse])
 
   const add = useCallback((product: QuickSaleProduct) => {
     setLines((current) => {
@@ -124,12 +126,15 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
 
   const remove = (id: string) => setLines((current) => current.filter((line) => line.id !== id))
 
-  /** Зміна типу цін: ціни рядків кошика перечитуються з сервера. */
-  const changePriceType = async (next: PriceType) => {
-    setPriceType(next)
+  /** Зміна типу цін чи складу: ціни й залишки рядків кошика перечитуються з сервера. */
+  const refreshLines = async (next: { priceType: PriceType; warehouse: string }) => {
     if (lines.length === 0) return
     try {
-      const params = new URLSearchParams({ ids: lines.map((line) => line.id).join(','), priceType: next })
+      const params = new URLSearchParams({
+        ids: lines.map((line) => line.id).join(','),
+        priceType: next.priceType,
+        ...(next.warehouse ? { warehouse: next.warehouse } : {}),
+      })
       const response = await fetch(`${api}/products?${params.toString()}`, { credentials: 'include', cache: 'no-store' })
       if (!response.ok) throw new Error(String(response.status))
       const { docs } = (await response.json()) as { docs: QuickSaleProduct[] }
@@ -138,6 +143,16 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
     } catch {
       toast.error(tc('custom:quickSale:loadFailed'))
     }
+  }
+
+  const changePriceType = (next: PriceType) => {
+    setPriceType(next)
+    void refreshLines({ priceType: next, warehouse })
+  }
+
+  const changeWarehouse = (next: string) => {
+    setWarehouse(next)
+    void refreshLines({ priceType, warehouse: next })
   }
 
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -165,7 +180,7 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
   const receivedInvalid = received.trim() !== '' && (receivedBani === null || receivedBani < 0)
   const changeBani = receivedBani !== null && !receivedInvalid ? receivedBani - totalBani : null
   const canSell =
-    Boolean(config?.warehouse) &&
+    Boolean(warehouse) &&
     Boolean(account) &&
     lines.length > 0 &&
     !selling &&
@@ -185,6 +200,7 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
         items: lines.map((line) => ({ product: line.id, quantity: line.quantity })),
         account,
         priceType,
+        warehouse,
       }
       const response = await fetch(api, {
         method: 'POST',
@@ -224,20 +240,23 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
     <div className="quick-sale">
       <header className="quick-sale__header">
         <h1 className="quick-sale__title">{tc('custom:quickSale:title')}</h1>
-        {config &&
-          (config.warehouse ? (
-            <span className="quick-sale__muted">{tc('custom:quickSale:warehouse', { name: config.warehouse.name })}</span>
-          ) : (
-            <span role="alert" className="quick-sale__error">
-              {tc('custom:quickSale:noWarehouse')}
-            </span>
-          ))}
       </header>
 
       <div className="quick-sale__controls">
         <label className="quick-sale__field">
+          <span>{tc('custom:quickSale:warehouse')}</span>
+          <select value={warehouse} onChange={(event) => changeWarehouse(event.target.value)} disabled={!config}>
+            {!warehouse && <option value="">{tc('custom:quickSale:noWarehouse')}</option>}
+            {config?.warehouses.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="quick-sale__field">
           <span>{tc('custom:quickSale:priceType')}</span>
-          <select value={priceType} onChange={(event) => void changePriceType(event.target.value as PriceType)} disabled={!config}>
+          <select value={priceType} onChange={(event) => changePriceType(event.target.value as PriceType)} disabled={!config}>
             <option value="retail">{tc('custom:option:priceRetail')}</option>
             <option value="wholesale">{tc('custom:option:priceWholesale')}</option>
           </select>

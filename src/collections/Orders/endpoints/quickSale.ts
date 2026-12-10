@@ -8,9 +8,10 @@ import { isPriceType, productPriceByType, type PriceType } from '@/services/pric
 import { relationID } from '@/services/orders/orderState'
 import { errorResponse } from '@/utilities/errorResponse'
 
-/** Налаштування сторінки «Швидка продажа». */
+/** Налаштування сторінки «Швидка продажа»: `warehouse` — склад за замовчуванням з налаштувань, якщо він активний. */
 export type QuickSaleConfig = {
-  warehouse: { id: string; name: string } | null
+  warehouse: string | null
+  warehouses: Array<{ id: string; name: string }>
   priceType: PriceType
   accounts: Array<{ id: string; name: string; kind: 'cash' | 'bank' }>
 }
@@ -23,6 +24,8 @@ export type QuickSaleBody = {
   items: Array<{ product: string; quantity: number }>
   account: string
   priceType?: PriceType
+  /** Склад списання; без нього — склад з налаштувань. */
+  warehouse?: string
 }
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i
@@ -44,18 +47,22 @@ const quickSaleSettings = async (req: PayloadRequest) => {
   return { warehouse: relationID(settings.quickSale?.warehouse), priceType }
 }
 
-/** Склад продажу або 409, якщо його не задано чи він неактивний. */
-const requireWarehouse = async (req: PayloadRequest, warehouse: string | null) => {
-  const doc = warehouse
-    ? await req.payload.findByID({ collection: 'warehouses', id: warehouse, depth: 0, disableErrors: true, req })
-    : null
-  if (!doc || doc.isActive === false) fail(req, 'custom:error:quickSaleNoWarehouse', 409)
+/**
+ * Склад продажу: обраний (неіснуючий чи неактивний — 400) або з налаштувань (не задано чи неактивний — 409).
+ */
+const requireWarehouse = async (req: PayloadRequest, chosen: string | undefined, fallback: string | null) => {
+  const id = chosen ?? fallback
+  const doc = id ? await req.payload.findByID({ collection: 'warehouses', id, depth: 0, disableErrors: true, req }) : null
+  if (!doc || doc.isActive === false) {
+    if (chosen) invalid(req, ['warehouse'])
+    fail(req, 'custom:error:quickSaleNoWarehouse', 409)
+  }
   return doc!
 }
 
 /**
- * `GET /api/orders/quick-sale`: склад і тип цін з налаштувань та активні каси для сторінки
- * «Швидка продажа». Admin і manager; каси читаються від імені користувача (manager бачить їх без залишку, В19).
+ * `GET /api/orders/quick-sale`: склад і тип цін з налаштувань, активні склади й каси для сторінки
+ * «Швидка продажа». Admin і manager; склади й каси читаються від імені користувача (manager бачить каси без залишку, В19).
  */
 export const quickSaleConfig: Endpoint = {
   path: '/quick-sale',
@@ -65,9 +72,16 @@ export const quickSaleConfig: Endpoint = {
       if (!checkRole(['admin', 'manager'], req.user)) return forbidden()
 
       const settings = await quickSaleSettings(req)
-      const warehouse = settings.warehouse
-        ? await req.payload.findByID({ collection: 'warehouses', id: settings.warehouse, depth: 0, disableErrors: true, req })
-        : null
+      const warehouses = await req.payload.find({
+        collection: 'warehouses',
+        where: { isActive: { equals: true } },
+        sort: ['sortOrder', 'name'],
+        pagination: false,
+        depth: 0,
+        user: req.user,
+        overrideAccess: false,
+        req,
+      })
       const accounts = await req.payload.find({
         collection: 'cash-accounts',
         where: { isActive: { equals: true } },
@@ -80,7 +94,8 @@ export const quickSaleConfig: Endpoint = {
       })
 
       const body: QuickSaleConfig = {
-        warehouse: warehouse && warehouse.isActive !== false ? { id: String(warehouse.id), name: warehouse.name } : null,
+        warehouse: warehouses.docs.some((doc) => String(doc.id) === settings.warehouse) ? settings.warehouse : null,
+        warehouses: warehouses.docs.map((doc) => ({ id: String(doc.id), name: doc.name })),
         priceType: settings.priceType,
         accounts: accounts.docs.map((account) => ({ id: String(account.id), name: account.name, kind: account.kind })),
       }
@@ -92,9 +107,10 @@ export const quickSaleConfig: Endpoint = {
 }
 
 /**
- * `GET /api/orders/quick-sale/products?q=<текст>&priceType=<retail|wholesale>` або `?ids=<id,id>`:
+ * `GET /api/orders/quick-sale/products?q=<текст>&priceType=<retail|wholesale>&warehouse=<id>` або `?ids=<id,id>`:
  * товари за назвою чи артикулом (до 20) або за id (щоб перерахувати кошик при зміні типу цін).
- * Ціна за типом цін, як її поставить замовлення, і доступний залишок (qty − резерв) на складі продажу.
+ * Ціна за типом цін, як її поставить замовлення, і доступний залишок (qty − резерв) на обраному складі
+ * (без нього — на складі з налаштувань).
  * Ціни читаються повз field access: manager бачить ціну, за якою сам продає.
  */
 export const quickSaleProducts: Endpoint = {
@@ -113,10 +129,12 @@ export const quickSaleProducts: Endpoint = {
       if (query.ids !== undefined && typeof query.ids !== 'string') errors.push('ids')
       if (ids.length > MAX_IDS || ids.some((id) => !OBJECT_ID.test(id))) errors.push('ids')
       if (rawPriceType !== undefined && !isPriceType(rawPriceType)) errors.push('priceType')
+      if (query.warehouse !== undefined && (typeof query.warehouse !== 'string' || !OBJECT_ID.test(query.warehouse))) errors.push('warehouse')
       if (errors.length > 0) invalid(req, errors)
 
       const settings = await quickSaleSettings(req)
       const priceType = isPriceType(rawPriceType) ? rawPriceType : settings.priceType
+      const warehouse = typeof query.warehouse === 'string' ? query.warehouse : settings.warehouse
       if (!q && ids.length === 0) return Response.json({ docs: [] })
 
       const where: Where = ids.length
@@ -134,10 +152,10 @@ export const quickSaleProducts: Endpoint = {
 
       const productIds = products.docs.map((product) => String(product.id))
       const balances =
-        settings.warehouse && productIds.length
+        warehouse && productIds.length
           ? await req.payload.find({
               collection: 'stock-balances',
-              where: { and: [{ warehouse: { equals: settings.warehouse } }, { product: { in: productIds } }] },
+              where: { and: [{ warehouse: { equals: warehouse } }, { product: { in: productIds } }] },
               pagination: false,
               depth: 0,
               select: { product: true, qty: true, reserved: true },
@@ -166,7 +184,7 @@ export const quickSaleProducts: Endpoint = {
 
 /** Тіло запиту; неправильні значення дають 400 з переліком полів. */
 const parseBody = (req: PayloadRequest, value: unknown): QuickSaleBody => {
-  const { items, account, priceType } = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
+  const { items, account, priceType, warehouse } = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
   const errors: string[] = []
 
   if (!Array.isArray(items) || items.length === 0 || items.length > MAX_IDS) errors.push('items')
@@ -178,18 +196,20 @@ const parseBody = (req: PayloadRequest, value: unknown): QuickSaleBody => {
     })
   if (typeof account !== 'string' || !OBJECT_ID.test(account)) errors.push('account')
   if (priceType !== undefined && !isPriceType(priceType)) errors.push('priceType')
+  if (warehouse !== undefined && (typeof warehouse !== 'string' || !OBJECT_ID.test(warehouse))) errors.push('warehouse')
   if (errors.length > 0) invalid(req, errors)
 
   return {
     items: (items as QuickSaleBody['items']).map(({ product, quantity }) => ({ product, quantity })),
     account: account as string,
     priceType: priceType as PriceType | undefined,
+    warehouse: warehouse as string | undefined,
   }
 }
 
 /**
  * `POST /api/orders/quick-sale` (`QuickSaleBody`): продаж без клієнта за один запит. Замовлення
- * з адмінки на склад з налаштувань, ціни за обраним типом (за замовчуванням з налаштувань),
+ * з адмінки на обраний склад (за замовчуванням з налаштувань), ціни за обраним типом (за замовчуванням з налаштувань),
  * повна оплата в обрану касу й відвантаження: той самий шлях, що «Зберегти і провести»
  * (`saveAndShipOrder`, від імені користувача, в одній транзакції). Відповідь `{ doc, message }`.
  */
@@ -203,7 +223,7 @@ export const quickSale: Endpoint = {
       await addDataAndFileToRequest(req)
       const body = parseBody(req, req.data)
       const settings = await quickSaleSettings(req)
-      const warehouse = await requireWarehouse(req, settings.warehouse)
+      const warehouse = await requireWarehouse(req, body.warehouse, settings.warehouse)
 
       // Каса від імені користувача: неактивну чи невидиму відхилить і сама касова операція,
       // а тип каси потрібен для способу оплати замовлення.
