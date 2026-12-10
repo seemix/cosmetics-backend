@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     orders: Order;
+    'quick-sale': QuickSale;
     purchases: Purchase;
     'cash-operations': CashOperation;
     'customer-balances': CustomerBalance;
@@ -119,6 +120,7 @@ export interface Config {
   };
   collectionsSelect: {
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    'quick-sale': QuickSaleSelect<false> | QuickSaleSelect<true>;
     purchases: PurchasesSelect<false> | PurchasesSelect<true>;
     'cash-operations': CashOperationsSelect<false> | CashOperationsSelect<true>;
     'customer-balances': CustomerBalancesSelect<false> | CustomerBalancesSelect<true>;
@@ -160,11 +162,9 @@ export interface Config {
   };
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('ru' | 'ro') | ('ru' | 'ro')[];
   globals: {
-    'quick-sale': QuickSale;
     'accounting-settings': AccountingSetting;
   };
   globalsSelect: {
-    'quick-sale': QuickSaleSelect<false> | QuickSaleSelect<true>;
     'accounting-settings': AccountingSettingsSelect<false> | AccountingSettingsSelect<true>;
   };
   locale: 'ru' | 'ro';
@@ -621,6 +621,15 @@ export interface Warehouse {
   code: string;
   isActive?: boolean | null;
   sortOrder?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quick-sale".
+ */
+export interface QuickSale {
+  id: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -1171,6 +1180,10 @@ export interface PayloadLockedDocument {
         value: string | Order;
       } | null)
     | ({
+        relationTo: 'quick-sale';
+        value: string | QuickSale;
+      } | null)
+    | ({
         relationTo: 'purchases';
         value: string | Purchase;
       } | null)
@@ -1404,6 +1417,14 @@ export interface OrdersSelect<T extends boolean = true> {
         creditApprovedBy?: T;
         creditApprovedAt?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quick-sale_select".
+ */
+export interface QuickSaleSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2148,15 +2169,6 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "quick-sale".
- */
-export interface QuickSale {
-  id: string;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "accounting-settings".
  */
 export interface AccountingSetting {
@@ -2180,15 +2192,6 @@ export interface AccountingSetting {
   };
   updatedAt?: string | null;
   createdAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "quick-sale_select".
- */
-export interface QuickSaleSelect<T extends boolean = true> {
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -113,6 +113,7 @@ export const RESOURCES: Record<string, ResourceRule> = {
     delete: 'A',
     why: 'розд. 11: клієнт створює лише через /api/orders/create; читає свої (B2); update manager обмежує guardManagerOrderUpdate',
   },
+  'quick-sale': CODE_ONLY('AM', 'В27: пункт меню «Швидка продажа», колекція без полів і документів; продаж іде через /api/orders/quick-sale'),
   transactions: ONLY_ADMIN('плагін ecommerce: онлайн-платежів немає (D1)'),
   'payload-kv': CODE_ONLY('', 'системна: сховище ключ-значення Payload, доступ нікому'),
   'payload-locked-documents': {
@@ -134,7 +135,6 @@ export const RESOURCES: Record<string, ResourceRule> = {
 
 export const GLOBALS: Record<string, { read: Policy; update: Policy; why: string }> = {
   'accounting-settings': { read: 'A', update: 'A', why: 'M1: налаштування обліку лише admin' },
-  'quick-sale': { read: 'AM', update: '', why: 'В27: пункт меню «Швидка продажа» без полів; продаж іде через /api/orders/quick-sale' },
 }
 
 /**

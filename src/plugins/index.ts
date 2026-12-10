@@ -66,7 +66,7 @@ const disableGraphQL: Plugin = (config) => ({
  * конфігу, а колекції `plugin-ecommerce` додаються в кінець, тож виносимо потрібні на початок списку.
  * Плагін має стояти після `ecommercePlugin`.
  */
-const SIDEBAR_FIRST = ['orders', 'purchases', 'cash-operations', 'customer-balances', 'stock-balances']
+const SIDEBAR_FIRST = ['orders', 'quick-sale', 'purchases', 'cash-operations', 'customer-balances', 'stock-balances']
 
 const sidebarFirst: Plugin = (config) => {
   const collections = config.collections ?? []

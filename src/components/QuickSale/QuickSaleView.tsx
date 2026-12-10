@@ -1,6 +1,6 @@
 'use client'
 
-import { Button, toast, useTranslation } from '@payloadcms/ui'
+import { Button, toast, useStepNav, useTranslation } from '@payloadcms/ui'
 import { formatAdminURL } from 'payload/shared'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
@@ -61,6 +61,13 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
   const [received, setReceived] = useState('')
   const [lastSale, setLastSale] = useState<{ id: string; number: string } | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const { setStepNav } = useStepNav()
+
+  // Список колекції замінено власною сторінкою, тож крихти не задає ніхто й у них лишається попередня
+  // сторінка (наприклад, «Не знайдено»).
+  useEffect(() => {
+    setStepNav([{ label: customT(t)('custom:quickSale:title') }])
+  }, [setStepNav, t])
 
   useEffect(() => {
     fetch(api, { credentials: 'include', cache: 'no-store' })
@@ -402,7 +409,7 @@ export const QuickSaleView = ({ adminRoute, apiRoute }: Props) => {
         </div>
         <div className="quick-sale__actions">
           {lines.length > 0 && (
-            <Button buttonStyle="secondary" size="medium" onClick={clear} disabled={selling}>
+            <Button buttonStyle="primary" size="medium" onClick={clear} disabled={selling}>
               {tc('custom:quickSale:clear')}
             </Button>
           )}

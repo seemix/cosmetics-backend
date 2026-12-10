@@ -1,18 +1,18 @@
 import { Gutter } from '@payloadcms/ui'
 import { notFound } from 'next/navigation'
-import type { DocumentViewServerProps } from 'payload'
+import type { ListViewServerProps } from 'payload'
 
 import { checkRole } from '@/access/utilities'
 
 import { QuickSaleView } from './QuickSaleView'
 
 /**
- * Сторінка «Швидка продажа» (`/admin/globals/quick-sale`, замінює вигляд глобала `quick-sale`).
+ * Сторінка «Швидка продажа» (`/admin/collections/quick-sale`, замінює список колекції `quick-sale`).
  * Admin і manager; інші ролі отримують 404. Клієнту передаються лише маршрути, дані він бере
  * з `/api/orders/quick-sale*`.
  */
-export const QuickSalePage = ({ initPageResult, payload }: DocumentViewServerProps) => {
-  if (!checkRole(['admin', 'manager'], initPageResult.req.user)) notFound()
+export const QuickSalePage = ({ payload, user }: ListViewServerProps) => {
+  if (!checkRole(['admin', 'manager'], user)) notFound()
 
   return (
     <Gutter>

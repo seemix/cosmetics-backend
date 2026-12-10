@@ -43,7 +43,7 @@ import { StockTransfers } from './collections/StockTransfers'
 import { StockAdjustments } from './collections/StockAdjustments'
 import { OpeningBalances } from './collections/OpeningBalances'
 import { AccountingSettings } from './globals/AccountingSettings'
-import { QuickSale } from './globals/QuickSale'
+import { QuickSale } from './collections/QuickSale'
 import { plugins } from './plugins'
 import { getMenu } from '@/endpoints/getMenu'
 import { cashCacheCheck, cashCacheRebuild } from '@/endpoints/cashCacheCheck'
@@ -139,7 +139,7 @@ export default buildConfig({
     },
     user: Users.slug,
   },
-  collections: [Users, Pages, Posts, Categories, Brands, Media, PromoCodes, Warehouses, Suppliers, StockMoves, StockBalances, ProductCosts, Purchases, StockTransfers, StockAdjustments, OpeningBalances, CashAccounts, ExpenseCategories, CashMoves, CashOperations, CustomerBalances, CustomerMoves, SalarySchemes, Payrolls],
+  collections: [Users, Pages, Posts, Categories, Brands, Media, PromoCodes, Warehouses, Suppliers, StockMoves, StockBalances, ProductCosts, Purchases, StockTransfers, StockAdjustments, OpeningBalances, CashAccounts, ExpenseCategories, CashMoves, CashOperations, CustomerBalances, CustomerMoves, SalarySchemes, Payrolls, QuickSale],
   db: mongooseAdapter({
     url: process.env.DATABASE_URI || '',
   }),
@@ -189,7 +189,7 @@ export default buildConfig({
     : undefined,
   endpoints: [getMenu, stockCacheCheck, stockCacheRebuild, cashCacheCheck, cashCacheRebuild, getProductStock, ...reportEndpoints, ...reportActionEndpoints],
   //globals: [Header, Footer],
-  globals: [QuickSale, AccountingSettings],
+  globals: [AccountingSettings],
   plugins: [
     ...plugins,
     payloadSidebar({
