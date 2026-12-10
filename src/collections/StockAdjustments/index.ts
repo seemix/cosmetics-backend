@@ -1,4 +1,4 @@
-import { APIError, type CollectionBeforeChangeHook, type CollectionConfig, type PayloadRequest } from 'payload'
+import { APIError, type CollectionBeforeChangeHook, type CollectionConfig, type Field, type PayloadRequest } from 'payload'
 
 import { adminOnly } from '@/access/adminOnly'
 import { hiddenUnlessAdmin } from '@/access/isAdmin'
@@ -168,6 +168,9 @@ const reverseAdjustment = async (args: DocumentTransitionArgs) => {
   await revert(req, { doc: docRef(args), date, moves })
 }
 
+/** Коментар із шапки документа показується внизу форми, після рядків. */
+const isComment = (field: Field) => 'name' in field && field.name === 'comment'
+
 const lifecycle = documentLifecycle({
   prefix: 'ADJ',
   counterKey: 'adjustmentNumber',
@@ -233,7 +236,7 @@ export const StockAdjustments: CollectionConfig = {
     beforeDelete: lifecycle.hooks.beforeDelete,
   },
   fields: [
-    ...lifecycle.fields,
+    ...lifecycle.fields.filter((field) => !isComment(field)),
     {
       name: 'kind',
       label: label('custom:term:kind'),
@@ -324,5 +327,6 @@ export const StockAdjustments: CollectionConfig = {
         },
       ],
     },
+    ...lifecycle.fields.filter(isComment),
   ],
 }

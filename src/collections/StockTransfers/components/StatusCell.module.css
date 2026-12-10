@@ -1,0 +1,33 @@
+/* Статус ліворуч, кнопка збірки — по правому краю клітинки (як у списку замовлень). */
+.statusCell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  min-width: 140px;
+  white-space: nowrap;
+}
+
+.pickButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 32px;
+  min-height: 32px;
+  --btn-icon-size: calc(var(--base) * 1.05);
+}
+
+/* На мобільних пристроях кнопка має мати зручну для дотику площу. */
+@media (max-width: 768px) {
+  .pickButton {
+    min-width: 44px;
+    min-height: 44px;
+    --btn-icon-size: calc(var(--base) * 1.4);
+    --btn-padding-block-start: calc(var(--base) * 0.35);
+    --btn-padding-block-end: calc(var(--base) * 0.35);
+    --btn-padding-inline-start: calc(var(--base) * 0.35);
+    --btn-padding-inline-end: calc(var(--base) * 0.35);
+  }
+}

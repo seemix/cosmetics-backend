@@ -1,4 +1,4 @@
-import { type Access, APIError, type CollectionBeforeChangeHook, type CollectionConfig } from 'payload'
+import { type Access, APIError, type CollectionBeforeChangeHook, type CollectionConfig, type Field } from 'payload'
 
 import { adminOrManager } from '@/access/adminOrManager'
 import { hiddenUnlessAdminOrManager, isAdmin, isManager } from '@/access/isAdmin'
@@ -65,6 +65,21 @@ const reverseTransfer = async (args: DocumentTransitionArgs) => {
   await revert(req, { doc: docRef(args), date, moves })
 }
 
+/** Коментар із шапки документа показується внизу форми, після рядків. */
+const isComment = (field: Field) => 'name' in field && field.name === 'comment'
+
+/** У списку статус показується з кнопкою збірки переміщення. */
+const withStatusCell = (field: Field): Field =>
+  'name' in field && field.name === 'status' && field.type === 'select'
+    ? {
+        ...field,
+        admin: {
+          ...field.admin,
+          components: { ...field.admin?.components, Cell: '@/collections/StockTransfers/components/StatusCell#TransferStatusCell' },
+        },
+      }
+    : field
+
 const lifecycle = documentLifecycle({
   prefix: 'TRF',
   counterKey: 'transferNumber',
@@ -117,7 +132,7 @@ export const StockTransfers: CollectionConfig = {
     beforeDelete: lifecycle.hooks.beforeDelete,
   },
   fields: [
-    ...lifecycle.fields,
+    ...lifecycle.fields.filter((field) => !isComment(field)).map(withStatusCell),
     {
       type: 'row',
       fields: [
@@ -171,6 +186,7 @@ export const StockTransfers: CollectionConfig = {
         },
       ],
     },
+    ...lifecycle.fields.filter(isComment),
     {
       name: 'createdBy',
       label: label('custom:field:createdBy'),

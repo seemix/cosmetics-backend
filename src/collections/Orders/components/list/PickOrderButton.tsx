@@ -6,11 +6,21 @@ import { Box } from 'lucide-react'
 import { Button, CheckboxInput, Modal, useConfig, useModal, useTranslation } from '@payloadcms/ui'
 
 import { customT } from '@/i18n/labels'
+import type { CustomTranslationsKeys } from '@/i18n/types'
 import styles from './PickOrderButton.module.css'
 
 export type PickItem = { product: string | null; quantity: number | null }
 
 type ProductInfo = { title: string; article: string }
+
+/** Ключі текстів кнопки й вікна збірки; `title` отримує `{{number}}`. */
+export type PickTexts = { label: CustomTranslationsKeys; title: CustomTranslationsKeys; empty: CustomTranslationsKeys }
+
+const ORDER_TEXTS: PickTexts = {
+  label: 'custom:ordersList:pickOrder',
+  title: 'custom:ordersList:pickOrderTitle',
+  empty: 'custom:ordersList:pickOrderEmpty',
+}
 
 /**
  * Таблиця збірки замовлення: чекбокс на позицію, відмічена — курсив, світліша, закреслена.
@@ -19,10 +29,12 @@ type ProductInfo = { title: string; article: string }
 const PickingContent = ({
   items,
   orderNumber,
+  texts,
   onClose,
 }: {
   items: PickItem[]
   orderNumber: string
+  texts: PickTexts
   onClose: () => void
 }) => {
   const { config } = useConfig()
@@ -91,7 +103,7 @@ const PickingContent = ({
   return (
     <div className={styles.card}>
       <div className={styles.header}>
-        <h2 className={styles.title}>{tc('custom:ordersList:pickOrderTitle', { number: orderNumber })}</h2>
+        <h2 className={styles.title}>{tc(texts.title, { number: orderNumber })}</h2>
         <Button
           buttonStyle="subtle"
           size="small"
@@ -102,7 +114,7 @@ const PickingContent = ({
         />
       </div>
       {items.length === 0 ? (
-        <p className={styles.empty}>{tc('custom:ordersList:pickOrderEmpty')}</p>
+        <p className={styles.empty}>{tc(texts.empty)}</p>
       ) : (
         <table className={styles.table}>
           <thead>
@@ -146,8 +158,8 @@ const PickingContent = ({
 }
 
 /**
- * Кнопка «Зібрати замовлення» біля статусу в списку замовлень.
- * Активна, поки статус не «відправлено»; відкриває модальне вікно збірки.
+ * Кнопка «Зібрати замовлення» біля статусу в списку замовлень; з власними `texts` — і в списку переміщень.
+ * Активна, поки статус не «відправлено» (або за `disabled`); відкриває модальне вікно збірки.
  */
 export const PickOrderButton = ({
   id,
@@ -155,17 +167,24 @@ export const PickOrderButton = ({
   status,
   items,
   className,
+  disabled,
+  texts = ORDER_TEXTS,
+  slugPrefix = 'order-picking',
 }: {
   id: string
   orderNumber: string | null
   status: string
   items: PickItem[]
   className?: string
+  /** Замінює правило замовлення `status === 'shipped'`. */
+  disabled?: boolean
+  texts?: PickTexts
+  slugPrefix?: string
 }) => {
   const { t } = useTranslation()
   const { openModal, closeModal } = useModal()
-  const label = customT(t)('custom:ordersList:pickOrder')
-  const slug = `order-picking-${id}`
+  const label = customT(t)(texts.label)
+  const slug = `${slugPrefix}-${id}`
 
   return (
     <>
@@ -175,7 +194,7 @@ export const PickOrderButton = ({
         className={className}
         icon={<Box aria-hidden="true" strokeWidth={1.25} className={styles.boxIcon} />}
         margin={false}
-        disabled={status === 'shipped'}
+        disabled={disabled ?? status === 'shipped'}
         aria-label={label}
         tooltip={label}
         onClick={(event: MouseEvent) => {
@@ -190,6 +209,7 @@ export const PickOrderButton = ({
             <PickingContent
               items={items}
               orderNumber={orderNumber ?? id}
+              texts={texts}
               onClose={() => closeModal(slug)}
             />
           ) : null

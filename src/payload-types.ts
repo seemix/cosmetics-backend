@@ -982,7 +982,6 @@ export interface StockTransfer {
   reversedAt?: string | null;
   reversedBy?: (string | null) | User;
   reversalReason?: string | null;
-  comment?: string | null;
   fromWarehouse: string | Warehouse;
   toWarehouse: string | Warehouse;
   lines: {
@@ -990,6 +989,7 @@ export interface StockTransfer {
     quantity: number;
     id?: string | null;
   }[];
+  comment?: string | null;
   createdBy?: (string | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -1008,7 +1008,6 @@ export interface StockAdjustment {
   reversedAt?: string | null;
   reversedBy?: (string | null) | User;
   reversalReason?: string | null;
-  comment?: string | null;
   kind: 'writeoff' | 'inventory';
   warehouse: string | Warehouse;
   reason?: ('damage' | 'expired' | 'tester' | 'internal' | 'other') | null;
@@ -1022,6 +1021,7 @@ export interface StockAdjustment {
     valueBani?: number | null;
     id?: string | null;
   }[];
+  comment?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1753,7 +1753,6 @@ export interface StockTransfersSelect<T extends boolean = true> {
   reversedAt?: T;
   reversedBy?: T;
   reversalReason?: T;
-  comment?: T;
   fromWarehouse?: T;
   toWarehouse?: T;
   lines?:
@@ -1763,6 +1762,7 @@ export interface StockTransfersSelect<T extends boolean = true> {
         quantity?: T;
         id?: T;
       };
+  comment?: T;
   createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1780,7 +1780,6 @@ export interface StockAdjustmentsSelect<T extends boolean = true> {
   reversedAt?: T;
   reversedBy?: T;
   reversalReason?: T;
-  comment?: T;
   kind?: T;
   warehouse?: T;
   reason?: T;
@@ -1796,6 +1795,7 @@ export interface StockAdjustmentsSelect<T extends boolean = true> {
         valueBani?: T;
         id?: T;
       };
+  comment?: T;
   updatedAt?: T;
   createdAt?: T;
 }

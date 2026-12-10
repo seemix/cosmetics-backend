@@ -46,6 +46,7 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { TransferStatusCell as TransferStatusCell_e32c602262534053f1aa0bb62b82ef8b } from '@/collections/StockTransfers/components/StatusCell'
 import { PercentBpCell as PercentBpCell_94908884919ce6a4af4c5a0f11f37e5d } from '@/components/PercentBpField/Cell'
 import { PercentBpField as PercentBpField_9ad825a4df64f536b9e61e8f62e7f58e } from '@/components/PercentBpField/Field'
 import { VariantOptionsSelector as VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
@@ -113,6 +114,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "@/collections/StockTransfers/components/StatusCell#TransferStatusCell": TransferStatusCell_e32c602262534053f1aa0bb62b82ef8b,
   "@/components/PercentBpField/Cell#PercentBpCell": PercentBpCell_94908884919ce6a4af4c5a0f11f37e5d,
   "@/components/PercentBpField/Field#PercentBpField": PercentBpField_9ad825a4df64f536b9e61e8f62e7f58e,
   "@payloadcms/plugin-ecommerce/rsc#VariantOptionsSelector": VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb,

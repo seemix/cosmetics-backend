@@ -5,6 +5,7 @@ import { checkRole } from '@/access/utilities'
 import { getReservationSummary } from '@/endpoints/reservationSummary'
 import { customT } from '@/i18n/labels'
 import { expiredBefore } from '@/services/orders/reservationExpiry'
+import { getTransferRequests } from '@/services/stock/transferRequests'
 
 const tile: React.CSSProperties = {
   display: 'flex',
@@ -20,7 +21,8 @@ const tile: React.CSSProperties = {
 
 /**
  * Віджет дашборда «Резерви» (В23) для admin і manager: прострочені резерви, замовлення «Під замовлення»
- * і позиції з перепродажем. Лічильники рахуються на льоту, посилання ведуть у відфільтрований список.
+ * і позиції з перепродажем. Admin бачить ще заявки на переміщення від manager (В26).
+ * Лічильники рахуються на льоту, посилання ведуть у відфільтрований список.
  */
 export const ReservationWidget = async ({ req }: WidgetServerProps) => {
   if (!checkRole(['admin', 'manager'], req.user)) return null
@@ -30,6 +32,7 @@ export const ReservationWidget = async ({ req }: WidgetServerProps) => {
   const adminRoute = req.payload.config.routes.admin
   const before = expiredBefore(summary.reservationDays)
   const isAdmin = checkRole(['admin'], req.user)
+  const transferRequests = isAdmin ? await getTransferRequests(req) : null
 
   const listURL = (query: Record<string, string>) =>
     `${formatAdminURL({ adminRoute, path: '/collections/orders' })}?${new URLSearchParams(query).toString()}`
@@ -47,10 +50,21 @@ export const ReservationWidget = async ({ req }: WidgetServerProps) => {
     ? `${adminRoute === '/' ? '' : adminRoute}/reports?tab=stock`
     : formatAdminURL({ adminRoute, path: '/collections/stock-balances' })
 
+  // Без жодного manager відбирати нема кого: плитка без посилання.
+  const transfersHref = transferRequests?.managerIds.length
+    ? `${formatAdminURL({ adminRoute, path: '/collections/stock-transfers' })}?${new URLSearchParams({
+        'where[and][0][status][in]': 'draft',
+        'where[and][1][createdBy][in]': transferRequests.managerIds.join(','),
+      }).toString()}`
+    : null
+
   const tiles: Array<{ key: string; label: string; count: number; href: string | null }> = [
     { key: 'expired', label: t('custom:reservation:widgetExpired'), count: summary.expiredCount, href: expiredHref },
     { key: 'backorder', label: t('custom:reservation:widgetBackorder'), count: summary.backorderCount, href: backorderHref },
     { key: 'oversold', label: t('custom:reservation:widgetOversold'), count: summary.oversoldCount, href: oversoldHref },
+    ...(transferRequests
+      ? [{ key: 'transfers', label: t('custom:reservation:widgetTransferRequests'), count: transferRequests.count, href: transfersHref }]
+      : []),
   ]
 
   return (
