@@ -303,6 +303,15 @@ export const ENDPOINTS: EndpointCase[] = [
     garbage: { method: 'GET', path: '/orders/x/invoice?x=%00' },
   },
   {
+    key: 'POST /orders/:id/read',
+    access: 'staff',
+    why: 'відкриття замовлення знімає позначку «непрочитане», admin і manager; роль перевіряється першою',
+    request: () => ({ method: 'POST', path: '/orders/000000000000000000000000/read', body: {} }),
+    // Неіснуюче замовлення: 404 після перевірки ролі; успішний шлях покрито в orderUnread.int.spec.ts.
+    expect: { guest: 403, customer: 403, manager: 404, admin: 404 },
+    garbage: { method: 'POST', path: '/orders/x/read', body: { garbage: true } },
+  },
+  {
     key: 'POST /orders/ship',
     access: 'staff',
     why: 'В24: «Зберегти і провести» нове замовлення, admin і manager; дані замовлення йдуть Local API від імені користувача; роль перевіряється першою',

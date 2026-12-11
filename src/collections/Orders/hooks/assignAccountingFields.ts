@@ -53,6 +53,7 @@ export const assignAccountingFields: CollectionBeforeChangeHook = async ({
     if (originalDoc) {
       data.source = originalDoc.source
       data.quickSale = originalDoc.quickSale ?? false
+      data.unread = originalDoc.unread ?? false
       // Склад змінюється лише до відвантаження й оплати (В22); порожнє значення його не стирає.
       const warehouse = relationID(data.warehouse)
       data.warehouse = isOrderEditable(originalDoc) && warehouse !== undefined ? warehouse : relationID(originalDoc.warehouse)
@@ -84,6 +85,8 @@ export const assignAccountingFields: CollectionBeforeChangeHook = async ({
   const isWeb = req.context?.[ORDER_SOURCE_CONTEXT_KEY] === 'web'
   data.source = isWeb ? 'web' : 'admin'
   data.quickSale = !isWeb && req.context?.[ORDER_QUICK_SALE_CONTEXT_KEY] === true
+  // Замовлення з адмінки створює сам персонал, тож непрочитаними бувають лише замовлення сайту.
+  data.unread = isWeb
 
   const settings = await req.payload.findGlobal({ slug: 'accounting-settings', depth: 0, req })
   data.warehouse = isWeb

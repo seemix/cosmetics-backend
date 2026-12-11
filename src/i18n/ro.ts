@@ -287,6 +287,7 @@ export const ro: CustomTranslationsObject = {
       defaultWebWarehouse: 'Depozit pentru comenzile de pe site',
       defaultAdminWarehouse: 'Depozit implicit în panoul de administrare',
       quickSale: 'Vânzare rapidă',
+      unread: 'Necitită',
       quickSaleWarehouse: 'Depozit implicit',
       priceType: 'Tip de prețuri',
       lockedUntil: 'Perioada închisă până la',
@@ -684,6 +685,7 @@ export const ro: CustomTranslationsObject = {
     },
     ordersList: {
       postedOn: 'Operată {{date}}',
+      newOrder: 'Comandă nouă {{number}}',
       itemsSummary: 'Produse: {{count}}, {{units}} buc.',
       unknownProduct: 'Produs șters',
       editOrder: 'Editează comanda',

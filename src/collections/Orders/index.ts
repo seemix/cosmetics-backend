@@ -6,6 +6,7 @@ import { createOrder } from '@/collections/Orders/endpoints/createOrder'
 import { acceptPayment, acceptPaymentState } from '@/collections/Orders/endpoints/acceptPayment'
 import { getOrderPayments } from '@/collections/Orders/endpoints/getOrderPayments'
 import { getOrderInvoice } from '@/collections/Orders/endpoints/getOrderInvoice'
+import { markOrderRead } from '@/collections/Orders/endpoints/markOrderRead'
 import { quickSale, quickSaleConfig, quickSaleProducts } from '@/collections/Orders/endpoints/quickSale'
 import { shipExistingOrder, shipNewOrder, shipPreview } from '@/collections/Orders/endpoints/shipOrder'
 import { setOrderNumber } from '@/collections/Orders/hooks/setOrderNumber'
@@ -97,6 +98,7 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       // Прийом оплати й «Зберегти і провести» (В24) — у панелі керування документом, безпосередньо перед «Зберегти».
       edit: {
         beforeDocumentControls: [
+          '@/collections/Orders/components/MarkOrderRead#MarkOrderRead',
           '@/collections/Orders/components/PrintInvoiceButton#PrintInvoiceButton',
           '@/collections/Orders/components/AcceptPaymentButton#AcceptPaymentButton',
           '@/collections/Orders/components/ShipOrderButton#ShipOrderButton',
@@ -355,6 +357,15 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       admin: { readOnly: true, position: 'sidebar', condition: (data) => data?.quickSale === true },
     },
     {
+      // Нове замовлення сайту, яке ще ніхто з персоналу не відкрив. Ставить `assignAccountingFields`, знімає `markOrderRead`.
+      name: 'unread',
+      label: label('custom:field:unread'),
+      type: 'checkbox',
+      index: true,
+      access: reservationFieldAccess,
+      admin: { hidden: true, disableListColumn: true, disableListFilter: true },
+    },
+    {
       name: 'createdBy',
       label: label('custom:field:createdBy'),
       type: 'relationship',
@@ -453,7 +464,7 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
     },
   ],
   indexes: [{ fields: ['manager', 'createdAt'] }],
-  endpoints: [createOrder, getMyOrders, acceptPayment, acceptPaymentState, getOrderPayments, getOrderInvoice, reservationSummary, shipPreview, shipNewOrder, shipExistingOrder, quickSaleConfig, quickSaleProducts, quickSale],
+  endpoints: [createOrder, getMyOrders, acceptPayment, acceptPaymentState, getOrderPayments, getOrderInvoice, reservationSummary, shipPreview, shipNewOrder, shipExistingOrder, quickSaleConfig, quickSaleProducts, quickSale, markOrderRead],
   hooks: {
     beforeOperation: [guardSortFields],
     // Додаємо хук перед збереженням замовлення.

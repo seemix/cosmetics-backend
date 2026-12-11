@@ -242,6 +242,7 @@ export interface Order {
   promoCodeApplied?: string | null;
   source?: ('web' | 'admin') | null;
   quickSale?: boolean | null;
+  unread?: boolean | null;
   createdBy?: (string | null) | User;
   manager?: (string | null) | User;
   paidBani?: number | null;
@@ -1386,6 +1387,7 @@ export interface OrdersSelect<T extends boolean = true> {
   promoCodeApplied?: T;
   source?: T;
   quickSale?: T;
+  unread?: T;
   createdBy?: T;
   manager?: T;
   paidBani?: T;

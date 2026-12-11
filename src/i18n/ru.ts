@@ -287,6 +287,7 @@ export const ru: CustomTranslationsObject = {
       defaultWebWarehouse: 'Склад для заказов с сайта',
       defaultAdminWarehouse: 'Склад по умолчанию в админке',
       quickSale: 'Быстрая продажа',
+      unread: 'Не прочитан',
       quickSaleWarehouse: 'Склад по умолчанию',
       priceType: 'Тип цен',
       lockedUntil: 'Период закрыт до',
@@ -684,6 +685,7 @@ export const ru: CustomTranslationsObject = {
     },
     ordersList: {
       postedOn: 'Проведён {{date}}',
+      newOrder: 'Новый заказ {{number}}',
       itemsSummary: 'Товаров: {{count}}, {{units}} шт.',
       unknownProduct: 'Удалённый товар',
       editOrder: 'Редактировать заказ',

@@ -289,6 +289,7 @@ export const en = {
       defaultWebWarehouse: 'Warehouse for web orders',
       defaultAdminWarehouse: 'Default warehouse in the admin panel',
       quickSale: 'Quick sale',
+      unread: 'Unread',
       quickSaleWarehouse: 'Default warehouse',
       priceType: 'Price type',
       lockedUntil: 'Period locked until',
@@ -686,6 +687,7 @@ export const en = {
     },
     ordersList: {
       postedOn: 'Posted {{date}}',
+      newOrder: 'New order {{number}}',
       itemsSummary: '{{count}} items, {{units}} pcs',
       unknownProduct: 'Deleted product',
       editOrder: 'Edit order',

@@ -15,6 +15,7 @@ import { PaymentStateField as PaymentStateField_94eb398b48c8ae80a02cfe842e2901b7
 import { MoneyCell as MoneyCell_2a1fbccdf68fd9be845df4de166fa2b2 } from '@/components/MoneyField/Cell'
 import { MoneyField as MoneyField_323e4e658f0a50038070131cb758c455 } from '@/components/MoneyField/Field'
 import { OrdersQuickFilters as OrdersQuickFilters_830ac3873652e4ec0297e740c6e1d471 } from '@/collections/Orders/components/list/QuickFilters'
+import { MarkOrderRead as MarkOrderRead_711ead6ead87b1d02377875386366c09 } from '@/collections/Orders/components/MarkOrderRead'
 import { PrintInvoiceButton as PrintInvoiceButton_267586e3b8b56b485d65073bd16d7158 } from '@/collections/Orders/components/PrintInvoiceButton'
 import { AcceptPaymentButton as AcceptPaymentButton_5d3e082bcdb974da74b1d8d5dddba180 } from '@/collections/Orders/components/AcceptPaymentButton'
 import { ShipOrderButton as ShipOrderButton_cdf630a3411c2f8075a6dae2834117e1 } from '@/collections/Orders/components/ShipOrderButton'
@@ -61,6 +62,7 @@ import { default as default_d1bedd1c8ef921b4392dcdd8e2c30daf } from '@/assets/Cu
 import { ReportsNavLink as ReportsNavLink_1dadd44ed884203072469c985f618525 } from '@/components/ReportsView/ReportsNavLink'
 import { NavDraftCounts as NavDraftCounts_8fa896ef76506754f2cbc4a6feaf09a5 } from '@/components/NavDraftCounts'
 import { BeforeLogin as BeforeLogin_8a7ab0eb7ab5c511aba12e68480bfe5e } from '@/components/BeforeLogin'
+import { NewOrderWatcher as NewOrderWatcher_dcdbcc732146c422385fdb0fbf66e762 } from '@/components/NewOrderWatcher'
 import { ReportsPage as ReportsPage_aa003d33c6e06d4dbc3638f4ed98639f } from '@/components/ReportsView'
 import { ReservationWidget as ReservationWidget_cb45535bb182148f674f8ef190d3ca5e } from '@/components/ReservationWidget'
 import { CollectionIconCards as CollectionIconCards_ac29671d64f2750b056a386aa1536945 } from '@/components/CollectionIconCards'
@@ -84,6 +86,7 @@ export const importMap = {
   "@/components/MoneyField/Cell#MoneyCell": MoneyCell_2a1fbccdf68fd9be845df4de166fa2b2,
   "@/components/MoneyField/Field#MoneyField": MoneyField_323e4e658f0a50038070131cb758c455,
   "@/collections/Orders/components/list/QuickFilters#OrdersQuickFilters": OrdersQuickFilters_830ac3873652e4ec0297e740c6e1d471,
+  "@/collections/Orders/components/MarkOrderRead#MarkOrderRead": MarkOrderRead_711ead6ead87b1d02377875386366c09,
   "@/collections/Orders/components/PrintInvoiceButton#PrintInvoiceButton": PrintInvoiceButton_267586e3b8b56b485d65073bd16d7158,
   "@/collections/Orders/components/AcceptPaymentButton#AcceptPaymentButton": AcceptPaymentButton_5d3e082bcdb974da74b1d8d5dddba180,
   "@/collections/Orders/components/ShipOrderButton#ShipOrderButton": ShipOrderButton_cdf630a3411c2f8075a6dae2834117e1,
@@ -130,6 +133,7 @@ export const importMap = {
   "@/components/ReportsView/ReportsNavLink#ReportsNavLink": ReportsNavLink_1dadd44ed884203072469c985f618525,
   "@/components/NavDraftCounts#NavDraftCounts": NavDraftCounts_8fa896ef76506754f2cbc4a6feaf09a5,
   "@/components/BeforeLogin#BeforeLogin": BeforeLogin_8a7ab0eb7ab5c511aba12e68480bfe5e,
+  "@/components/NewOrderWatcher#NewOrderWatcher": NewOrderWatcher_dcdbcc732146c422385fdb0fbf66e762,
   "@/components/ReportsView#ReportsPage": ReportsPage_aa003d33c6e06d4dbc3638f4ed98639f,
   "@/components/ReservationWidget#ReservationWidget": ReservationWidget_cb45535bb182148f674f8ef190d3ca5e,
   "@/components/CollectionIconCards#CollectionIconCards": CollectionIconCards_ac29671d64f2750b056a386aa1536945,
