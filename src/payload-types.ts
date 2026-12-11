@@ -254,6 +254,16 @@ export interface Order {
   };
   sourceAddress?: (string | null) | Address;
   comment?: string | null;
+  shipment?: {
+    ttn?: string | null;
+    carrier?: 'novapost' | null;
+    statusText?: string | null;
+    statusCode?: string | null;
+    statusUpdatedAt?: string | null;
+    ttnRef?: string | null;
+    codAmount?: number | null;
+    createdVia?: ('manual' | 'api') | null;
+  };
   promoCodeApplied?: string | null;
   source?: ('web' | 'admin') | null;
   quickSale?: boolean | null;
@@ -1387,6 +1397,18 @@ export interface OrdersSelect<T extends boolean = true> {
       };
   sourceAddress?: T;
   comment?: T;
+  shipment?:
+    | T
+    | {
+        ttn?: T;
+        carrier?: T;
+        statusText?: T;
+        statusCode?: T;
+        statusUpdatedAt?: T;
+        ttnRef?: T;
+        codAmount?: T;
+        createdVia?: T;
+      };
   promoCodeApplied?: T;
   source?: T;
   quickSale?: T;

@@ -57,6 +57,10 @@ export const getNormalizedOrders = async (ordersDocs: any, req: PayloadRequest) 
         promoCodeApplied: order.promoCodeApplied,
         discount: order.discount,
         items: localizedItems,
+        shipment: {
+          ttn: order.shipment?.ttn ?? null,
+          statusText: order.shipment?.statusText ?? null,
+        },
       }
     }),
   )

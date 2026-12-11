@@ -81,6 +81,7 @@ export const ro: CustomTranslationsObject = {
       divisionRequired: 'Selectați punctul Nova Post',
       divisionCategoryMismatch: 'Tipul punctului nu corespunde metodei de livrare',
       requiredForCourier: 'Obligatoriu pentru livrarea prin curier',
+      ttnFormat: 'Numărul declarației: 4 litere latine și 10 cifre, de ex. SHMD7952188063',
     },
     error: {
       periodLocked: 'Perioada este închisă până la {{date}}',
@@ -371,6 +372,15 @@ export const ro: CustomTranslationsObject = {
       lastUsedAt: 'Ultima utilizare',
       divisionAddress: 'Adresa punctului',
       sourceAddress: 'Adresă salvată',
+      shipment: 'Expediere',
+      ttn: 'Numărul declarației',
+      carrier: 'Transportator',
+      shipmentStatus: 'Starea livrării',
+      shipmentStatusCode: 'Codul stării livrării',
+      shipmentStatusUpdatedAt: 'Stare actualizată',
+      ttnRef: 'ID-ul expedierii în Nova Post',
+      codAmount: 'Suma rambursului',
+      shipmentCreatedVia: 'Declarație creată',
     },
     collection: {
       brands: {
@@ -552,6 +562,7 @@ export const ro: CustomTranslationsObject = {
       payrollAdjustment: 'Primă (plus) sau penalitate (minus); necesită comentariu',
       salaryPayroll: 'Calculul înregistrat al acestui manager; gol pentru un avans fără calcul',
       novaPostId: 'Identificatorul din nomenclatorul Nova Post, se completează la alegerea punctului',
+      ttn: 'Numărul declarației Nova Post. Poate fi introdus și după expedierea comenzii',
     },
     option: {
       localeRu: 'Rusă',
@@ -567,6 +578,9 @@ export const ro: CustomTranslationsObject = {
       divisionPostBranch: 'Oficiu',
       divisionCargoBranch: 'Oficiu de mărfuri',
       divisionPudo: 'Punct de ridicare partener',
+      carrierNovaPost: 'Nova Post',
+      shipmentManual: 'Manual',
+      shipmentApi: 'Prin API',
       paymentCash: 'Numerar',
       paymentTransfer: 'Transfer bancar',
       allocAmount: 'Suma liniei',

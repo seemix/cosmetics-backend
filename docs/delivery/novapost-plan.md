@@ -356,7 +356,12 @@ N5 змінює контракт `POST /orders/create`: старий форма�
   Скасовані замовлення не враховувати. Гість — 401. Тести на кожну гілку.
   ```
 
-- [ ] **N7. Поля відправлення й ТТН у замовленні.**
+- [x] **N7. Поля відправлення й ТТН у замовленні.** Виконано 2026-12-11: поле
+  `src/collections/Orders/fields/shipment.ts`, хук `applyShipment`, константа `TTN_PATTERN` у
+  `src/services/novapost/ttn.ts`, тести `tests/int/orderShipment.int.spec.ts`. `GET /orders/my` віддає
+  `shipment: { ttn, statusText }` (без номера — обидва `null`). Зміна чи стирання номера скидає статус і `ttnRef`.
+  `codAmount` за задачею пише лише система, тож вручну його поки не ввести. Для N8: поля статусу пишуться
+  звичайним `payload.update` (системний виклик), `guardPostedOrder` поле `shipment` не перевіряє.
   Складність: S. Модель: **Sonnet 5.5**. Блокується: N0 (формат ТТН), Q8.
   Файли: `src/collections/Orders/index.ts`, `getMyOrders.ts`, колонка списку, i18n, тести.
 

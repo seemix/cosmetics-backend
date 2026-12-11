@@ -83,6 +83,7 @@ export const en = {
       divisionRequired: 'Select a Nova Post point',
       divisionCategoryMismatch: 'The point type does not match the delivery method',
       requiredForCourier: 'Required for courier delivery',
+      ttnFormat: 'Waybill number: 4 Latin letters and 10 digits, e.g. SHMD7952188063',
     },
     error: {
       periodLocked: 'The period is locked until {{date}}',
@@ -373,6 +374,15 @@ export const en = {
       lastUsedAt: 'Last used',
       divisionAddress: 'Point address',
       sourceAddress: 'Saved address',
+      shipment: 'Shipment',
+      ttn: 'Waybill number',
+      carrier: 'Carrier',
+      shipmentStatus: 'Delivery status',
+      shipmentStatusCode: 'Delivery status code',
+      shipmentStatusUpdatedAt: 'Status updated',
+      ttnRef: 'Shipment ID in Nova Post',
+      codAmount: 'Cash on delivery amount',
+      shipmentCreatedVia: 'Waybill created',
     },
     collection: {
       brands: {
@@ -554,6 +564,7 @@ export const en = {
       payrollAdjustment: 'Bonus (positive) or penalty (negative); requires a comment',
       salaryPayroll: 'Posted payroll of this manager; leave empty for an advance without a payroll',
       novaPostId: 'Identifier in the Nova Post directory, filled in when the point is selected',
+      ttn: 'Nova Post waybill number. Can also be entered after the order is shipped',
     },
     option: {
       localeRu: 'Russian',
@@ -569,6 +580,9 @@ export const en = {
       divisionPostBranch: 'Branch',
       divisionCargoBranch: 'Cargo branch',
       divisionPudo: 'Partner pickup point',
+      carrierNovaPost: 'Nova Post',
+      shipmentManual: 'Manually',
+      shipmentApi: 'Via API',
       paymentCash: 'Cash',
       paymentTransfer: 'Bank transfer',
       allocAmount: 'Line amount',

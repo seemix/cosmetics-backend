@@ -81,6 +81,7 @@ export const ru: CustomTranslationsObject = {
       divisionRequired: 'Выберите пункт Nova Post',
       divisionCategoryMismatch: 'Тип пункта не соответствует способу доставки',
       requiredForCourier: 'Обязательно для доставки курьером',
+      ttnFormat: 'Номер декларации: 4 латинские буквы и 10 цифр, например SHMD7952188063',
     },
     error: {
       periodLocked: 'Период закрыт до {{date}}',
@@ -371,6 +372,15 @@ export const ru: CustomTranslationsObject = {
       lastUsedAt: 'Последнее использование',
       divisionAddress: 'Адрес пункта',
       sourceAddress: 'Сохранённый адрес',
+      shipment: 'Отправление',
+      ttn: 'ТТН',
+      carrier: 'Перевозчик',
+      shipmentStatus: 'Статус доставки',
+      shipmentStatusCode: 'Код статуса доставки',
+      shipmentStatusUpdatedAt: 'Статус обновлён',
+      ttnRef: 'ID отправления в Nova Post',
+      codAmount: 'Сумма наложенного платежа',
+      shipmentCreatedVia: 'Декларация создана',
     },
     collection: {
       brands: {
@@ -552,6 +562,7 @@ export const ru: CustomTranslationsObject = {
       payrollAdjustment: 'Премия (плюс) или штраф (минус); нужен комментарий',
       salaryPayroll: 'Проведённый расчёт этого менеджера; пусто для аванса без расчёта',
       novaPostId: 'Идентификатор в справочнике Nova Post, заполняется при выборе пункта',
+      ttn: 'Номер декларации Nova Post. Можно ввести и после отгрузки заказа',
     },
     option: {
       localeRu: 'Русский',
@@ -567,6 +578,9 @@ export const ru: CustomTranslationsObject = {
       divisionPostBranch: 'Отделение',
       divisionCargoBranch: 'Грузовое отделение',
       divisionPudo: 'Пункт выдачи партнёра',
+      carrierNovaPost: 'Nova Post',
+      shipmentManual: 'Вручную',
+      shipmentApi: 'Через API',
       paymentCash: 'Наличные',
       paymentTransfer: 'Безналичный перевод',
       allocAmount: 'Сумме строки',

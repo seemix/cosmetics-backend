@@ -28,6 +28,8 @@ import { settleCustomerBalance } from '@/collections/Orders/hooks/settleCustomer
 import { guardManagerOrderUpdate } from '@/collections/Orders/hooks/guardManagerOrderUpdate'
 import { guardPostedOrder } from '@/collections/Orders/hooks/guardPostedOrder'
 import { touchSourceAddress } from '@/collections/Orders/hooks/touchSourceAddress'
+import { applyShipment } from '@/collections/Orders/hooks/applyShipment'
+import { shipmentField } from '@/collections/Orders/fields/shipment'
 import { usesDivision } from '@/collections/Addresses/deliveryTypes'
 import { populatePricesAndTotal } from '@/collections/Orders/hooks/populatePricesAndTotal' // Імпортуємо наш новий хук
 import { adminOnly } from '@/access/adminOnly'
@@ -417,6 +419,7 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       admin: { readOnly: true },
     },
     { name: 'comment', label: label('custom:term:comment'), type: 'text' },
+    shipmentField,
     {
       name: 'promoCodeApplied',
       label: label('custom:field:promoCodeApplied'),
@@ -558,6 +561,7 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
     // Важливо: setOrderNumber має виконуватись або до, або після, порядок можна скоригувати за потреби.
     beforeChange: [
       guardManagerOrderUpdate,
+      applyShipment,
       setOrderNumber,
       guardPostedOrder,
       prepareOrderCancel,

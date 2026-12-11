@@ -9,6 +9,12 @@ import { isManagerTransition, MANAGER_TRANSITION_ERROR, MANAGER_TRANSITION_STATU
 const IGNORED_KEYS = new Set(['id', 'createdAt', 'updatedAt'])
 
 /**
+ * Поля, які менеджер змінює в будь-якому замовленні. `shipment`: номер декларації вводиться саме після
+ * відвантаження (В28, N7); з усієї групи field access пропускає від менеджера лише `ttn`.
+ */
+const ALWAYS_EDITABLE_KEYS = new Set(['shipment'])
+
+/**
  * Значення для порівняння: заповнений зв'язок (документ з `createdAt`) стає id, дата стає ISO,
  * `null` і відсутнє значення однакові, порядок ключів не важливий.
  */
@@ -41,8 +47,8 @@ const same = (next: unknown, prev: unknown) => JSON.stringify(normalize(next)) =
  * зокрема в тому самому збереженні, що й правки.
  * Поля він може змінити лише в замовленні, що чекає відвантаження й не оплачене (В21):
  * ціни, суму й виручку тоді перераховують хуки, а поля без права на запис (ціна позиції, склад,
- * облікові) Payload уже прибрав з `data` (field access). В іншому замовленні будь-яка зміна поля
- * відхиляється. Має йти першим у `beforeChange`.
+ * облікові) Payload уже прибрав з `data` (field access). В іншому замовленні будь-яка зміна поля,
+ * крім `ALWAYS_EDITABLE_KEYS`, відхиляється. Має йти першим у `beforeChange`.
  */
 export const guardManagerOrderUpdate: CollectionBeforeChangeHook = ({ data, originalDoc, operation, req }) => {
   if (operation !== 'update' || !data || !originalDoc || !isManager(req.user)) return data
@@ -53,7 +59,7 @@ export const guardManagerOrderUpdate: CollectionBeforeChangeHook = ({ data, orig
 
   if (!isOrderEditable(originalDoc)) {
     for (const key of Object.keys(data)) {
-      if (IGNORED_KEYS.has(key) || key === 'status') continue
+      if (IGNORED_KEYS.has(key) || ALWAYS_EDITABLE_KEYS.has(key) || key === 'status') continue
       if (!same(data[key], originalDoc[key])) reject()
     }
   }

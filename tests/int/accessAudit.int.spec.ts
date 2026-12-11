@@ -1004,7 +1004,7 @@ describe('D. ендпоінти: хто допущений, чому, який �
     it('GET /orders/my: лише нормалізовані поля, без accounting, manager, warehouse, source', async () => {
       const response = await ctx.http('GET', '/orders/my', 'customer')
       expect(response.status).toBe(200)
-      const allowed = ['id', 'createdAt', 'orderNumber', 'total', 'status', 'promoCodeApplied', 'discount', 'items']
+      const allowed = ['id', 'createdAt', 'orderNumber', 'total', 'status', 'promoCodeApplied', 'discount', 'items', 'shipment']
       const itemKeys = ['id', 'title', 'subtitle', 'article', 'slug', 'price', 'quantity', 'thumbnail']
       expect(response.body.docs.length).toBeGreaterThan(0)
       for (const doc of response.body.docs) {

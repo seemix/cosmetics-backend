@@ -1,0 +1,105 @@
+import type { Field, TextFieldSingleValidation } from 'payload'
+
+import { adminOrManagerField } from '@/access/adminOrManagerField'
+import { customT, description, label } from '@/i18n'
+import { normalizeTtn, TTN_PATTERN } from '@/services/novapost/ttn'
+
+/** Пише лише система (Local API без перевірки доступу): значення з тіла запиту ігноруються. */
+const systemOnly = { create: () => false, update: () => false }
+
+/** Службові поля, яких клієнт не бачить. */
+const staffSystemOnly = { ...systemOnly, read: adminOrManagerField }
+
+const filled = (name: string) => (_: unknown, siblingData: Record<string, unknown> | undefined) =>
+  Boolean(siblingData?.[name])
+
+const validateTtn: TextFieldSingleValidation = (value, { req }) =>
+  !value || TTN_PATTERN.test(value) || customT(req.t)('custom:validation:ttnFormat')
+
+/**
+ * Відправлення замовлення (В28, N7). Номер декларації вводять admin і manager (Q8), решту пише система:
+ * `carrier` і `createdVia` ставить `applyShipment`, статус оновлює трекінг (N8).
+ * Клієнт бачить номер і статус своїх замовлень (читання замовлення обмежене власником).
+ */
+export const shipmentField: Field = {
+  name: 'shipment',
+  label: label('custom:field:shipment'),
+  type: 'group',
+  admin: { position: 'sidebar' },
+  fields: [
+    {
+      name: 'ttn',
+      label: label('custom:field:ttn'),
+      type: 'text',
+      index: true,
+      access: { create: adminOrManagerField, update: adminOrManagerField },
+      hooks: {
+        // До валідації: введений з пробілами чи малими літерами номер приймається.
+        beforeValidate: [({ value }) => (value === undefined ? value : normalizeTtn(value))],
+      },
+      validate: validateTtn,
+      admin: { description: description('custom:desc:ttn') },
+    },
+    {
+      name: 'carrier',
+      label: label('custom:field:carrier'),
+      type: 'select',
+      options: [{ label: label('custom:option:carrierNovaPost'), value: 'novapost' }],
+      access: systemOnly,
+      admin: { readOnly: true, disableListColumn: true, condition: filled('carrier') },
+    },
+    {
+      name: 'statusText',
+      label: label('custom:field:shipmentStatus'),
+      type: 'text',
+      access: systemOnly,
+      admin: { readOnly: true, disableListColumn: true, condition: filled('statusText') },
+    },
+    {
+      name: 'statusCode',
+      label: label('custom:field:shipmentStatusCode'),
+      type: 'text',
+      access: systemOnly,
+      admin: { readOnly: true, disableListColumn: true, condition: filled('statusCode') },
+    },
+    {
+      name: 'statusUpdatedAt',
+      label: label('custom:field:shipmentStatusUpdatedAt'),
+      type: 'date',
+      access: systemOnly,
+      admin: {
+        readOnly: true,
+        disableListColumn: true,
+        condition: filled('statusUpdatedAt'),
+        date: { pickerAppearance: 'dayAndTime' },
+      },
+    },
+    {
+      // Ідентифікатор відправлення в API (етап 2, N10).
+      name: 'ttnRef',
+      label: label('custom:field:ttnRef'),
+      type: 'text',
+      access: staffSystemOnly,
+      admin: { readOnly: true, disableListColumn: true, condition: filled('ttnRef') },
+    },
+    {
+      // Сума накладеного платежу, лише для довідки (Q11): оплату вносять касовою операцією.
+      name: 'codAmount',
+      label: label('custom:field:codAmount'),
+      type: 'number',
+      access: staffSystemOnly,
+      admin: { readOnly: true, disableListColumn: true, condition: filled('codAmount') },
+    },
+    {
+      name: 'createdVia',
+      label: label('custom:field:shipmentCreatedVia'),
+      type: 'select',
+      options: [
+        { label: label('custom:option:shipmentManual'), value: 'manual' },
+        { label: label('custom:option:shipmentApi'), value: 'api' },
+      ],
+      access: staffSystemOnly,
+      admin: { readOnly: true, disableListColumn: true, condition: filled('createdVia') },
+    },
+  ],
+}

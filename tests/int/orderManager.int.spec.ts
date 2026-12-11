@@ -143,6 +143,7 @@ describe('M3: знімок менеджера в замовленні (розд.
         'id',
         'items',
         'orderNumber',
+        'shipment',
         'status',
         'total',
       ])
