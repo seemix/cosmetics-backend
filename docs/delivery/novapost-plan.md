@@ -421,7 +421,7 @@ N5 змінює контракт `POST /orders/create`: старий форма�
   (debounce 300 мс), заповнює поля знімка. Тексти через useTranslation. Поведінка збереження не змінюється.
   ```
 
-- [ ] **N12. Нотатки для фронтенду.**
+- [x] **N12. Нотатки для фронтенду.** Виконано 2026-12-11: `docs/delivery/frontend-novapost-notes.md`.
   Складність: XS. Модель: **Haiku 5.5**. Після N4–N7.
   Файли: новий `docs/delivery/frontend-novapost-notes.md`.
 
