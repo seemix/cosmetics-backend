@@ -180,7 +180,9 @@ export const addressFromDoc = (doc: Record<string, unknown>): NovaPostAddress =>
 }
 
 /** Читабельний рядок місця доставки без населеного пункту: пункт Nova Post або вулиця й будинок. */
-const placeLine = (address: NovaPostAddress): string => {
+export const placeLine = (
+  address: Pick<NovaPostAddress, 'deliveryType' | 'division' | 'street' | 'house' | 'apartment'>,
+): string => {
   const division = usesDivision(address.deliveryType) ? address.division : undefined
   if (division) {
     return [division.name, division.number ? `№${division.number}` : '', division.address ?? '']

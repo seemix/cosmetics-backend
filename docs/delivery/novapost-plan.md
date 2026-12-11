@@ -404,7 +404,11 @@ N5 змінює контракт `POST /orders/create`: старий форма�
   status і paymentState після оновлення ті самі.
   ```
 
-- [ ] **N9. Адмінка: адреса клієнта в замовленні.**
+- [x] **N9. Адмінка: адреса клієнта в замовленні.** Виконано 2026-12-11: `GET /addresses/default?customer=<id>`
+  (лише admin і manager, 403 іншим; 404, якщо користувача не видно в `users`), компоненти
+  `ShippingFromCustomer.tsx` (тепер усередині групи `shippingAddress`), `NovaPostSearch.tsx`, заповнення полів —
+  `shippingFill.ts`, тести `tests/int/shippingFill.int.spec.ts` і `defaultAddress.int.spec.ts`. Вибір збереженої
+  адреси ставить `sourceAddress`; пошук міста чи пункту й зміна клієнта його очищають.
   Складність: M. Модель: **Sonnet 5.5**. Блокується: N5, N6.
   Файли: `ShippingFromCustomer.tsx` (або новий компонент поруч), нові компоненти вибору міста й відділення,
   `Orders/index.ts`, i18n.

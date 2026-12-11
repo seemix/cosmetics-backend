@@ -313,15 +313,6 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       admin: { condition: (data) => data?.paymentType === 'transfer' },
     },
     {
-      name: 'shippingFromCustomer',
-      type: 'ui',
-      admin: {
-        components: {
-          Field: '@/collections/Orders/components/ShippingFromCustomer#ShippingFromCustomer',
-        },
-      },
-    },
-    {
       name: 'shippingAddress',
       label: label('custom:field:shippingAddress'),
       type: 'group',
@@ -358,6 +349,17 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
               admin: { width: '50%', condition: (_, siblingData) => showSettlement(siblingData) },
             },
           ],
+        },
+        // Підстановка адреси клієнта, збережені адреси й пошук пункту Nova Post (N9). Даних не зберігає.
+        {
+          name: 'shippingFromCustomer',
+          type: 'ui',
+          admin: {
+            disableListColumn: true,
+            components: {
+              Field: '@/collections/Orders/components/ShippingFromCustomer#ShippingFromCustomer',
+            },
+          },
         },
         {
           type: 'row',

@@ -1,0 +1,71 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) / 2);
+  margin-bottom: var(--base);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--base) / 4);
+}
+
+.chip,
+.result {
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  font: inherit;
+  cursor: pointer;
+  padding: calc(var(--base) / 4) calc(var(--base) / 2);
+}
+
+.chip:hover,
+.result:hover {
+  background: var(--theme-elevation-100);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--theme-elevation-800);
+}
+
+.search {
+  display: flex;
+  flex-direction: column;
+}
+
+.input {
+  width: 100%;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  font: inherit;
+  padding: calc(var(--base) / 2);
+}
+
+/* Довгий список пунктів прокручується, а не розсуває форму. */
+.results {
+  max-height: 240px;
+  overflow-y: auto;
+  margin: calc(var(--base) / 4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result {
+  width: 100%;
+  text-align: left;
+}
+
+.muted {
+  margin: calc(var(--base) / 4) 0 0;
+  color: var(--theme-elevation-500);
+}
+
+.error {
+  margin: calc(var(--base) / 4) 0 0;
+  color: var(--theme-error-500);
+}

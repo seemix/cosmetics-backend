@@ -242,7 +242,7 @@ export const ENDPOINTS: EndpointCase[] = [
   {
     key: 'GET /addresses/default',
     access: 'auth',
-    why: 'N6 (В28): адреса за замовчуванням для checkout, лише власна (customer = req.user.id)',
+    why: 'N6, N9 (В28): адреса за замовчуванням для checkout, власна; чужу через ?customer= отримують лише admin і manager',
     request: () => ({ method: 'GET', path: '/addresses/default' }),
     expect: authed(200),
   },
@@ -707,10 +707,11 @@ const MISSING = 'ffffffffffffffffffffffff'
 export type LocalApiClass = 'own' | 'checked' | 'public' | 'staff' | 'admin' | 'service' | `FINDING-${number}`
 
 export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
-  // N6: усі три вибірки обмежені customer = req.user.id, параметрів запиту ендпоінт не читає.
-  'collections/Addresses/endpoints/getDefaultAddress.ts:find:orders#1': 'own',
-  'collections/Addresses/endpoints/getDefaultAddress.ts:find:addresses#1': 'own',
-  'collections/Addresses/endpoints/getDefaultAddress.ts:find:addresses#2': 'own',
+  // N6, N9: усі три вибірки обмежені клієнтом: це req.user.id або `?customer=`, дозволений лише admin і manager
+  // після читання цього користувача з `overrideAccess: false`.
+  'collections/Addresses/endpoints/getDefaultAddress.ts:find:orders#1': 'checked',
+  'collections/Addresses/endpoints/getDefaultAddress.ts:find:addresses#1': 'checked',
+  'collections/Addresses/endpoints/getDefaultAddress.ts:find:addresses#2': 'checked',
   // N8: пише лише поля статусу замовлення, яке ендпоінт прочитав з `overrideAccess: false` і перевірив власника.
   'services/novapost/tracking.ts:update:orders#1': 'service',
   'collections/Brands/endpoints/getBrandInfo.ts:find:brands#1': 'public',

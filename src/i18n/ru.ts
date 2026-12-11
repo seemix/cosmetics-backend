@@ -775,6 +775,15 @@ export const ru: CustomTranslationsObject = {
       '111': 'Неудачная попытка доставки',
       '113': 'Срок хранения истёк',
     },
+    addressPicker: {
+      saved: 'Сохранённые адреса клиента',
+      settlement: 'Найти населённый пункт в Nova Post',
+      division: 'Найти отделение или почтомат Nova Post',
+      placeholder: 'Начните вводить…',
+      loading: 'Поиск…',
+      empty: 'Ничего не найдено',
+      failed: 'Nova Post не отвечает. Заполните поля вручную или попробуйте позже',
+    },
     shipmentPanel: {
       refresh: 'Обновить статус',
       refreshing: 'Обновление…',

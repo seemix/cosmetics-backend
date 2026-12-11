@@ -778,6 +778,15 @@ export const en = {
       '111': 'Delivery attempt failed',
       '113': 'Storage period expired',
     },
+    addressPicker: {
+      saved: 'Saved customer addresses',
+      settlement: 'Find a settlement in Nova Post',
+      division: 'Find a Nova Post branch or locker',
+      placeholder: 'Start typing…',
+      loading: 'Searching…',
+      empty: 'Nothing found',
+      failed: 'Nova Post is not responding. Fill in the fields manually or try again later',
+    },
     shipmentPanel: {
       refresh: 'Refresh status',
       refreshing: 'Refreshing…',

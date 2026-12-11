@@ -1,5 +1,7 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 
+import { checkRole } from '@/access/utilities'
+
 /** Знімок вважається порожнім, якщо в замовленні не заповнено жодного поля адреси. */
 const hasValues = (snapshot: object | null | undefined): boolean =>
   Object.values(snapshot ?? {}).some(Boolean)
@@ -13,7 +15,9 @@ const respond = (addressId: string | null, address: object | null) =>
  *    й належить клієнту, інакше знімок `shippingAddress` без `addressId`;
  * 2. замовлень (або адреси в останньому) немає — збережена адреса, яку використано чи створено останньою;
  * 3. нічого немає — `{ addressId: null, address: null }`.
- * Умови за `customer` задані явно: admin і manager теж отримують лише свою адресу.
+ * Умови за `customer` задані явно: без параметра admin і manager теж отримують лише свою адресу.
+ * `?customer=<id>` (N9, форма замовлення в адмінці) — той самий розрахунок для вибраного клієнта:
+ * лише admin і manager, і лише для користувача, якого вони бачать у `users`.
  */
 export const getDefaultAddress: Endpoint = {
   method: 'get',
@@ -23,9 +27,29 @@ export const getDefaultAddress: Endpoint = {
     const user = req.user
     if (!user) return Response.json({ message: 'Unauthorized' }, { status: 401 })
 
+    const requested = req.searchParams?.get('customer')
+    let customerId = user.id
+
+    if (requested && requested !== String(user.id)) {
+      if (!checkRole(['admin', 'manager'], user)) return Response.json({ message: 'Forbidden' }, { status: 403 })
+
+      const { docs } = await req.payload.find({
+        collection: 'users',
+        where: { id: { equals: requested } },
+        limit: 1,
+        pagination: false,
+        depth: 0,
+        overrideAccess: false,
+        user,
+        req,
+      })
+      if (!docs[0]) return Response.json({ message: 'Not found' }, { status: 404 })
+      customerId = docs[0].id
+    }
+
     const { docs: orders } = await req.payload.find({
       collection: 'orders',
-      where: { and: [{ customer: { equals: user.id } }, { status: { not_equals: 'cancelled' } }] },
+      where: { and: [{ customer: { equals: customerId } }, { status: { not_equals: 'cancelled' } }] },
       sort: '-createdAt',
       limit: 1,
       pagination: false,
@@ -43,7 +67,7 @@ export const getDefaultAddress: Endpoint = {
         // `find`, а не `findByID`: видалена адреса лишає свій id у замовленні й це не помилка.
         const { docs } = await req.payload.find({
           collection: 'addresses',
-          where: { and: [{ id: { equals: sourceId } }, { customer: { equals: user.id } }] },
+          where: { and: [{ id: { equals: sourceId } }, { customer: { equals: customerId } }] },
           limit: 1,
           pagination: false,
           depth: 0,
@@ -59,7 +83,7 @@ export const getDefaultAddress: Endpoint = {
     // Адрес не більше трьох (N2), тому порівнюються в пам'яті.
     const { docs: saved } = await req.payload.find({
       collection: 'addresses',
-      where: { customer: { equals: user.id } },
+      where: { customer: { equals: customerId } },
       pagination: false,
       depth: 0,
       req,

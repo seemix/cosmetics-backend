@@ -40,8 +40,10 @@ const order = async (user: unknown, body: Record<string, unknown>) => {
   return loadOrder(payload, data, response.body.order.id)
 }
 
-const callDefault = async (user?: unknown) => {
-  const response = (await getDefaultAddress.handler(makeRequest(payload, { user }))) as Response
+const callDefault = async (user?: unknown, customer?: string) => {
+  const req = makeRequest(payload, { user })
+  if (customer) Object.assign(req, { searchParams: new URLSearchParams({ customer }) })
+  const response = (await getDefaultAddress.handler(req)) as Response
   return { status: response.status, body: (await response.json()) as any }
 }
 
@@ -159,6 +161,36 @@ describe('GET /addresses/default (N6)', () => {
     })
 
     expect((await callDefault(user)).body.addressId).toBe(String(used.id))
+  })
+
+  it.each(['admin', 'manager'] as const)('?customer — %s отримує адресу вибраного клієнта (N9)', async (role) => {
+    const customer = await data.user()
+    const address = await savedAddress(customer.id)
+    await order(customer, { addressId: address.id })
+    const staff = { ...(await data.user()), roles: [role] }
+
+    const { status, body } = await callDefault(staff, String(customer.id))
+
+    expect(status).toBe(200)
+    expect(body.addressId).toBe(String(address.id))
+  })
+
+  it('?customer — клієнт не може дізнатися чужу адресу (403), свій id дозволено', async () => {
+    const owner = await data.user()
+    const address = await savedAddress(owner.id)
+    const stranger = await data.user()
+
+    expect((await callDefault(stranger, String(owner.id))).status).toBe(403)
+    expect((await callDefault(owner, String(owner.id))).body.addressId).toBe(String(address.id))
+  })
+
+  it('?customer — manager не бачить адрес адміністратора (404)', async () => {
+    const admin = await data.user()
+    await payload.update({ collection: 'users', id: admin.id, data: { roles: ['admin'] } })
+    await savedAddress(admin.id)
+    const manager = { ...(await data.user()), roles: ['manager'] }
+
+    expect((await callDefault(manager, String(admin.id))).status).toBe(404)
   })
 
   it('чужі замовлення й адреси не потрапляють у відповідь', async () => {

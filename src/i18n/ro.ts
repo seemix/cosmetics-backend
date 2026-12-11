@@ -775,6 +775,15 @@ export const ro: CustomTranslationsObject = {
       '111': 'Încercare de livrare eșuată',
       '113': 'Termenul de păstrare a expirat',
     },
+    addressPicker: {
+      saved: 'Adresele salvate ale clientului',
+      settlement: 'Caută localitatea în Nova Post',
+      division: 'Caută oficiul sau poștomatul Nova Post',
+      placeholder: 'Începeți să scrieți…',
+      loading: 'Se caută…',
+      empty: 'Nu s-a găsit nimic',
+      failed: 'Nova Post nu răspunde. Completați câmpurile manual sau încercați mai târziu',
+    },
     shipmentPanel: {
       refresh: 'Actualizează statutul',
       refreshing: 'Se actualizează…',
