@@ -369,6 +369,8 @@ export const ro: CustomTranslationsObject = {
       apartment: 'Apartament',
       postalCode: 'Cod poștal',
       lastUsedAt: 'Ultima utilizare',
+      divisionAddress: 'Adresa punctului',
+      sourceAddress: 'Adresă salvată',
     },
     collection: {
       brands: {
@@ -561,6 +563,7 @@ export const ro: CustomTranslationsObject = {
       deliveryWarehouse: 'Oficiu',
       deliveryPostomat: 'Poștomat',
       deliveryCourier: 'Curier la adresă',
+      deliveryPickup: 'Ridicare din magazin',
       divisionPostBranch: 'Oficiu',
       divisionCargoBranch: 'Oficiu de mărfuri',
       divisionPudo: 'Punct de ridicare partener',

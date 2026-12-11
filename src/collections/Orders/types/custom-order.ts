@@ -12,8 +12,13 @@ export type ShippingAddress = {
   surname: string
   phone: string
   email: string
+  /** Читабельний текст: у новому форматі його складає `buildShippingSnapshot` зі знімка Nova Post. */
   city: string
   address: string
+  deliveryType?: 'warehouse' | 'postomat' | 'courier' | 'pickup' | null
+  settlementName?: string | null
+  divisionName?: string | null
+  divisionNumber?: string | null
 }
 
 export type CustomOrder = {

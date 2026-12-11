@@ -310,7 +310,18 @@ N5 змінює контракт `POST /orders/create`: старий форма�
   Тести: валідація параметрів, кеш (другий запит без виклику fetch), 502.
   ```
 
-- [ ] **N5. Замовлення: знімок адреси Nova Post у `createOrder`.**
+- [x] **N5. Замовлення: знімок адреси Nova Post у `createOrder`.** Виконано 2026-12-11: сервіс
+  `src/services/addresses/shippingSnapshot.ts`, хук `touchSourceAddress` (lastUsedAt — для будь-якого замовлення
+  з `sourceAddress`, і з адмінки), тести `tests/int/createOrderAddress.int.spec.ts`. Новий формат `shippingAddress` —
+  форма документа `addresses` (`firstName`, `lastName`, `phone`, `deliveryType`, `settlement{}`, `division{}` або
+  `street`/`house`…) плюс `email` (авторизованому — з акаунта); ознака нового формату — наявність `deliveryType`.
+  Сайт приймає `warehouse`/`postomat`/`courier`; `pickup` є лише в замовленні (адмінка). Помилки: 400
+  `INVALID_SHIPPING_ADDRESS` з `fields` (шляхи полів), 404 `ADDRESS_NOT_FOUND`. Знімок, крім полів розд. 3.2, має
+  `settlementRegion`, `divisionCategory`, `divisionAddress`, `postalCode` (щоб N6 міг повернути повну адресу).
+  `saveAddress`: адреса створюється першою в транзакції; помилка створення (ліміт) відкочує транзакцію Payload,
+  тож замовлення створюється повторною спробою без адреси — `addressSaved: false`. Поле `addressSaved` є у
+  відповіді, лише якщо передано `saveAddress: true`. Після видалення адреси `sourceAddress` у замовленні лишається
+  з id видаленої адреси (не `null`): N6 має перевіряти, що адреса існує.
   Складність: L. Модель: **Opus 5.5**. Блокується: N1, N2, Q6, Q7.
   Файли: `src/collections/Orders/index.ts`, `createOrder.ts`, `custom-order.ts`, сервіс знімка адреси
   в `src/services/addresses`, `buildTelegramMessage.ts`, `email-templates/new-order.ts`,

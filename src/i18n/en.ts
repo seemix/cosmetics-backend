@@ -371,6 +371,8 @@ export const en = {
       apartment: 'Apartment',
       postalCode: 'Postal code',
       lastUsedAt: 'Last used',
+      divisionAddress: 'Point address',
+      sourceAddress: 'Saved address',
     },
     collection: {
       brands: {
@@ -563,6 +565,7 @@ export const en = {
       deliveryWarehouse: 'Branch',
       deliveryPostomat: 'Parcel locker',
       deliveryCourier: 'Courier to the address',
+      deliveryPickup: 'Pickup from the store',
       divisionPostBranch: 'Branch',
       divisionCargoBranch: 'Cargo branch',
       divisionPudo: 'Partner pickup point',

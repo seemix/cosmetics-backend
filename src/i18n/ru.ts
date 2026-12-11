@@ -369,6 +369,8 @@ export const ru: CustomTranslationsObject = {
       apartment: 'Квартира',
       postalCode: 'Почтовый индекс',
       lastUsedAt: 'Последнее использование',
+      divisionAddress: 'Адрес пункта',
+      sourceAddress: 'Сохранённый адрес',
     },
     collection: {
       brands: {
@@ -561,6 +563,7 @@ export const ru: CustomTranslationsObject = {
       deliveryWarehouse: 'Отделение',
       deliveryPostomat: 'Почтомат',
       deliveryCourier: 'Курьер на адрес',
+      deliveryPickup: 'Самовывоз из магазина',
       divisionPostBranch: 'Отделение',
       divisionCargoBranch: 'Грузовое отделение',
       divisionPudo: 'Пункт выдачи партнёра',

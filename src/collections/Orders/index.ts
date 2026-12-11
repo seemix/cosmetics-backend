@@ -27,6 +27,8 @@ import { releaseOrderReservation } from '@/collections/Orders/hooks/releaseOrder
 import { settleCustomerBalance } from '@/collections/Orders/hooks/settleCustomerBalance'
 import { guardManagerOrderUpdate } from '@/collections/Orders/hooks/guardManagerOrderUpdate'
 import { guardPostedOrder } from '@/collections/Orders/hooks/guardPostedOrder'
+import { touchSourceAddress } from '@/collections/Orders/hooks/touchSourceAddress'
+import { usesDivision } from '@/collections/Addresses/deliveryTypes'
 import { populatePricesAndTotal } from '@/collections/Orders/hooks/populatePricesAndTotal' // Імпортуємо наш новий хук
 import { adminOnly } from '@/access/adminOnly'
 import { guardSortFields } from '@/hooks/guardSortFields'
@@ -72,7 +74,11 @@ const isWebOrder = (options: { data?: unknown; req?: { context?: Record<string, 
 const addressText: TextFieldValidation = (value, options) =>
   text(value, { ...options, required: isWebOrder(options) })
 
-const addressEmail = (value: string | null | undefined, options: Parameters<typeof email>[1]) =>
+/** Населений пункт Nova Post є в знімку для будь-якого способу доставки, крім самовивозу. */
+const showSettlement = (siblingData: { deliveryType?: string } | undefined) =>
+  Boolean(siblingData?.deliveryType) && siblingData?.deliveryType !== 'pickup'
+
+const addressEmail =(value: string | null | undefined, options: Parameters<typeof email>[1]) =>
   email(value, { ...options, required: isWebOrder(options) })
 
 export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => ({
@@ -325,9 +331,90 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
             { name: 'email', label: label('custom:field:email'), type: 'email', validate: addressEmail, admin: { width: '50%' } },
           ],
         },
+        // Знімок адреси Nova Post (В28, N5). У старих замовленнях і в старому форматі запиту поля порожні.
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'deliveryType',
+              label: label('custom:field:deliveryType'),
+              type: 'select',
+              options: [
+                { label: label('custom:option:deliveryWarehouse'), value: 'warehouse' },
+                { label: label('custom:option:deliveryPostomat'), value: 'postomat' },
+                { label: label('custom:option:deliveryCourier'), value: 'courier' },
+                { label: label('custom:option:deliveryPickup'), value: 'pickup' },
+              ],
+              admin: { width: '50%' },
+            },
+            {
+              name: 'country',
+              label: label('custom:field:country'),
+              type: 'select',
+              options: [{ label: label('custom:option:countryMoldova'), value: 'MD' }],
+              admin: { width: '50%', condition: (_, siblingData) => showSettlement(siblingData) },
+            },
+          ],
+        },
+        {
+          type: 'row',
+          admin: { condition: (_, siblingData) => showSettlement(siblingData) },
+          fields: [
+            { name: 'settlementName', label: label('custom:field:settlement'), type: 'text', admin: { width: '40%' } },
+            { name: 'settlementRegion', label: label('custom:field:region'), type: 'text', admin: { width: '30%' } },
+            { name: 'settlementRef', label: label('custom:field:novaPostId'), type: 'text', admin: { width: '30%' } },
+          ],
+        },
+        {
+          type: 'row',
+          admin: { condition: (_, siblingData) => usesDivision(siblingData?.deliveryType) },
+          fields: [
+            { name: 'divisionName', label: label('custom:field:division'), type: 'text', admin: { width: '40%' } },
+            { name: 'divisionNumber', label: label('custom:term:number'), type: 'text', admin: { width: '20%' } },
+            {
+              name: 'divisionCategory',
+              label: label('custom:field:divisionCategory'),
+              type: 'select',
+              options: [
+                { label: label('custom:option:divisionPostBranch'), value: 'PostBranch' },
+                { label: label('custom:option:divisionCargoBranch'), value: 'CargoBranch' },
+                { label: label('custom:option:divisionPudo'), value: 'PUDO' },
+                { label: label('custom:option:deliveryPostomat'), value: 'Postomat' },
+              ],
+              admin: { width: '20%' },
+            },
+            { name: 'divisionRef', label: label('custom:field:novaPostId'), type: 'text', admin: { width: '20%' } },
+          ],
+        },
+        {
+          name: 'divisionAddress',
+          label: label('custom:field:divisionAddress'),
+          type: 'text',
+          admin: { condition: (_, siblingData) => usesDivision(siblingData?.deliveryType) },
+        },
+        {
+          type: 'row',
+          admin: { condition: (_, siblingData) => siblingData?.deliveryType === 'courier' },
+          fields: [
+            { name: 'street', label: label('custom:field:street'), type: 'text', admin: { width: '40%' } },
+            { name: 'house', label: label('custom:field:house'), type: 'text', admin: { width: '20%' } },
+            { name: 'apartment', label: label('custom:field:apartment'), type: 'text', admin: { width: '20%' } },
+            { name: 'postalCode', label: label('custom:field:postalCode'), type: 'text', admin: { width: '20%' } },
+          ],
+        },
+        // Читабельний текст адреси: для нового формату його складає `buildShippingSnapshot`.
         { name: 'city', label: label('custom:field:city'), type: 'text', validate: addressText },
         { name: 'address', label: label('custom:field:address'), type: 'text', validate: addressText },
       ],
+    },
+    {
+      // Збережена адреса клієнта, з якої взято знімок (N5). Після видалення адреси знімок лишається.
+      name: 'sourceAddress',
+      label: label('custom:field:sourceAddress'),
+      type: 'relationship',
+      relationTo: 'addresses',
+      access: { create: adminOrManagerField, update: adminOrManagerField },
+      admin: { readOnly: true },
     },
     { name: 'comment', label: label('custom:term:comment'), type: 'text' },
     {
@@ -480,7 +567,7 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       guardOrderSettlement,
       releaseCancelledReservation,
     ],
-    afterChange: [writeOrderStockMoves, cancelOrderStock, settleCustomerBalance, sendNewOrderNotification],
+    afterChange: [writeOrderStockMoves, cancelOrderStock, settleCustomerBalance, touchSourceAddress, sendNewOrderNotification],
     beforeDelete: [forbidDeletePosted, releaseOrderReservation],
   },
 })
