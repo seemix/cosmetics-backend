@@ -1,0 +1,16 @@
+/* Вікно «Створити декларацію»: поля в рядок (місця й вага; три габарити). */
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--base) * 0.5);
+}
+
+.row3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(var(--base) * 0.5);
+}
+
+.input {
+  min-width: 0;
+}

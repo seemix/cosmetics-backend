@@ -135,6 +135,11 @@ export const RESOURCES: Record<string, ResourceRule> = {
 
 export const GLOBALS: Record<string, { read: Policy; update: Policy; why: string }> = {
   'accounting-settings': { read: 'A', update: 'A', why: 'M1: налаштування обліку лише admin' },
+  'delivery-settings': {
+    read: 'A',
+    update: 'A',
+    why: 'N10 (В28): відправник і отримувач накладеного платежу (IDNP), лише admin; ендпоінт декларації читає системно',
+  },
 }
 
 /**
@@ -360,6 +365,33 @@ export const ENDPOINTS: EndpointCase[] = [
     request: () => ({ method: 'POST', path: '/orders/000000000000000000000000/shipment/refresh', body: {} }),
     expect: { guest: 401, customer: 404, manager: 404, admin: 404 },
     garbage: { method: 'POST', path: '/orders/x/shipment/refresh', body: { garbage: true } },
+  },
+  {
+    key: 'GET /orders/:id/shipment',
+    access: 'staff',
+    why: 'N10 (В28): дані вікна «Створити декларацію», admin і manager; замовлення читається з overrideAccess: false',
+    // Неіснуюче замовлення: 404; успішний шлях покрито в orderShipmentCreate.int.spec.ts.
+    request: () => ({ method: 'GET', path: '/orders/000000000000000000000000/shipment' }),
+    expect: { guest: 401, customer: 403, manager: 404, admin: 404 },
+    garbage: { method: 'GET', path: '/orders/x/shipment' },
+  },
+  {
+    key: 'POST /orders/:id/shipment',
+    access: 'staff',
+    why: 'N10 (В28): створення декларації Nova Post через API, admin і manager; параметри перевіряються до читання замовлення',
+    // Порожні параметри: 400 без звернення до Nova Post; успішний шлях покрито в orderShipmentCreate.int.spec.ts.
+    request: () => ({ method: 'POST', path: '/orders/000000000000000000000000/shipment', body: {} }),
+    expect: { guest: 401, customer: 403, manager: 400, admin: 400 },
+    garbage: { method: 'POST', path: '/orders/x/shipment', body: { payerType: 'x', places: 'x', garbage: true } },
+  },
+  {
+    key: 'DELETE /orders/:id/shipment',
+    access: 'staff',
+    why: 'N10 (В28): анулювання декларації, створеної через API, admin і manager',
+    // Неіснуюче замовлення: 404 без звернення до Nova Post; успішний шлях покрито в orderShipmentCreate.int.spec.ts.
+    request: () => ({ method: 'DELETE', path: '/orders/000000000000000000000000/shipment' }),
+    expect: { guest: 401, customer: 403, manager: 404, admin: 404 },
+    garbage: { method: 'DELETE', path: '/orders/x/shipment' },
   },
   {
     key: 'POST /cash-operations/post',
@@ -714,6 +746,13 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Addresses/endpoints/getDefaultAddress.ts:find:addresses#2': 'checked',
   // N8: пише лише поля статусу замовлення, яке ендпоінт прочитав з `overrideAccess: false` і перевірив власника.
   'services/novapost/tracking.ts:update:orders#1': 'service',
+  // N10: налаштування доставки читаються після перевірки ролі admin/manager; у відповідь іде лише перевірка
+  // відправника й типові параметри посилки, не самі налаштування.
+  'collections/Orders/endpoints/orderShipment.ts:findGlobal:delivery-settings#1': 'staff',
+  // N10: пише лише групу `shipment` замовлення, яке ендпоінт прочитав з `overrideAccess: false` після перевірки ролі;
+  // значення — з відповіді Nova Post і перевірених параметрів вікна.
+  'services/novapost/shipments.ts:update:orders#1': 'service',
+  'services/novapost/shipments.ts:update:orders#2': 'service',
   'collections/Brands/endpoints/getBrandInfo.ts:find:brands#1': 'public',
   'collections/Carts/endpoints/addCartItem.ts:update:carts#1': 'own',
   'collections/Carts/endpoints/clearCart.ts:find:carts#1': 'own',

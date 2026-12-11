@@ -163,9 +163,11 @@ export interface Config {
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('ru' | 'ro') | ('ru' | 'ro')[];
   globals: {
     'accounting-settings': AccountingSetting;
+    'delivery-settings': DeliverySetting;
   };
   globalsSelect: {
     'accounting-settings': AccountingSettingsSelect<false> | AccountingSettingsSelect<true>;
+    'delivery-settings': DeliverySettingsSelect<false> | DeliverySettingsSelect<true>;
   };
   locale: 'ru' | 'ro';
   user: User;
@@ -2245,6 +2247,43 @@ export interface AccountingSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "delivery-settings".
+ */
+export interface DeliverySetting {
+  id: string;
+  sender?: {
+    name?: string | null;
+    phone?: string | null;
+    settlement?: {
+      name?: string | null;
+      ref?: string | null;
+    };
+    division?: {
+      name?: string | null;
+      number?: string | null;
+      ref?: string | null;
+    };
+  };
+  cod?: {
+    firstName?: string | null;
+    lastName?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    taxPayerId?: string | null;
+    commissionPayer?: ('Recipient' | 'Sender') | null;
+  };
+  parcel?: {
+    description?: string | null;
+    weightKg?: number | null;
+    lengthCm?: number | null;
+    widthCm?: number | null;
+    heightCm?: number | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "accounting-settings_select".
  */
 export interface AccountingSettingsSelect<T extends boolean = true> {
@@ -2268,6 +2307,53 @@ export interface AccountingSettingsSelect<T extends boolean = true> {
         idno?: T;
         address?: T;
         phone?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "delivery-settings_select".
+ */
+export interface DeliverySettingsSelect<T extends boolean = true> {
+  sender?:
+    | T
+    | {
+        name?: T;
+        phone?: T;
+        settlement?:
+          | T
+          | {
+              name?: T;
+              ref?: T;
+            };
+        division?:
+          | T
+          | {
+              name?: T;
+              number?: T;
+              ref?: T;
+            };
+      };
+  cod?:
+    | T
+    | {
+        firstName?: T;
+        lastName?: T;
+        phone?: T;
+        email?: T;
+        taxPayerId?: T;
+        commissionPayer?: T;
+      };
+  parcel?:
+    | T
+    | {
+        description?: T;
+        weightKg?: T;
+        lengthCm?: T;
+        widthCm?: T;
+        heightCm?: T;
       };
   updatedAt?: T;
   createdAt?: T;

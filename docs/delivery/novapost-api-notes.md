@@ -93,7 +93,32 @@
 - Російської в довідниках немає (`/divisions`: `ro`, `en`, `uk`; `/settlements` без вибору мови). [док]
 - **Наслідок для В28:** назви міст і відділень зберігаються й показуються румунською для обох локалей сайту.
 
-## 4. Відправлення (для довідки; створення через API відкладено — N10)
+## 4. Відправлення (N10)
+
+### 4.1. Перевірено в sandbox (2026-12-11, тестовий ключ, `api-stage.novapost.com`)
+
+Тіло `POST /shipments` у документації не описане; нижче — що прийняв sandbox для відправлення MD→MD.
+Усі створені тестові відправлення видалено.
+
+- Обов'язкові: `payerType` (`Sender` | `Recipient`), `sender`, `recipient`, `parcels[]` з `rowNumber`.
+  Учасник: `name`, `phone` (E.164, `+373…`), `countryCode: 'MD'`, `settlementId` і один з `divisionId` /
+  `divisionNumber` / `addressParts` / `address`. Кур'єр: `addressParts { city, street, building, flat, postCode }`.
+- Місце: `cargoCategory: 'parcel'`, `parcelDescription`, `insuranceCost` (> 0, MDL), `actualWeight` (г),
+  `length`/`width`/`height` (мм) — **габарити обов'язкові** (422 без них). Поштомат приймає лише одне місце
+  (`validation.condition.incorrect_number_of_parcels_for_the_recipient_division`).
+- Відповідь **201** `{ id, number: 'SHMD…', scheduledDeliveryDate, status: 'ReadyToShip', cost, parcelsAmount,
+  services[], parcels[] }`; `cost` — у MDL, разом з сумою накладеного платежу.
+- Накладений платіж: `services: [{ serviceCode: 'COD', shipmentParcelRowNumber: null, amount, contractNumber: null,
+  payerType: 'Recipient', additionalParameters: { cod: { cash: { amount, currencyCode: 'MDL', commissionPayer,
+  firstName, lastName, phone, taxPayerId, email }, card: null, bankAccount: null } } }]`. Дані в `cash` — того,
+  хто отримує гроші (магазин); `phone` лише цифрами без `+` (`37369123456`), `taxPayerId` — IDNP.
+  Без `cod` — `validation.incorrect_amount`. Невідомі `serviceCode` API мовчки ігнорує.
+- `DELETE /shipments/{id}` → 200 `{ deletedAt }`; повторно — 422 `shipment_was_deleted`; за номером
+  (`SHMD…`) замість `id` — 404 `shipment_not_found`. Помилки — `{ errors: { <поле>: <текст англійською> } }`,
+  напр. `{ errorMessage: "Division with id '…' not found" }`.
+- Тестовий ключ у проді не приймається (`422 Vip not found in Ukraine`); робочий — навпаки, лише прод.
+
+### 4.2. З документації
 
 - `POST /shipments` (статус при створенні лише `ReadyToShip`), `PUT /shipments/{id}` (лише `ReadyToShip`
   і до друку етикетки), `DELETE /shipments/{id}`. [док] [Shipments](https://api-portal.novapost.com/methods/methods/shipments.md)
@@ -155,7 +180,7 @@
 
 | Що | Як дізнатися | Блокує |
 |---|---|---|
-| Тіло `POST /test-api-keys` | менеджер Nova Post або sandbox | N10 (відкладено) |
+| Тіло `POST /test-api-keys` | не потрібно: власник отримав тестовий ключ (2026-12-11) | — |
 | Кінцеві коди статусів, крім `9` (підтверджено живим запитом) | менеджер Nova Post | N8 (кеш) |
 | Ліміт запитів на хвилину, номерів у трекінгу | менеджер Nova Post | N8, N11 |
 

@@ -81,3 +81,90 @@ export type NovaPostTrackingHistory = {
   history_tracking: NovaPostTrackingEvent[]
   related_numbers?: unknown
 }
+
+/** Хто платить за доставку (Q12: обирається вручну для кожної декларації). */
+export type NovaPostPayerType = 'Sender' | 'Recipient'
+
+/** Адреса для кур'єрської доставки (`addressParts`). */
+export type NovaPostAddressParts = {
+  city?: string
+  street?: string
+  building?: string
+  flat?: string
+  postCode?: string
+}
+
+/** Відправник або отримувач у `POST /shipments`: пункт Nova Post (`divisionId`) або адреса (`addressParts`). */
+export type NovaPostShipmentParty = {
+  name: string
+  /** E.164, напр. `+37369123456`. */
+  phone: string
+  email?: string
+  countryCode: 'MD'
+  settlementId: number
+  divisionId?: number
+  addressParts?: NovaPostAddressParts
+}
+
+/** Місце відправлення: вага в грамах, габарити в міліметрах, оцінна вартість у MDL. */
+export type NovaPostParcel = {
+  rowNumber: number
+  cargoCategory: 'parcel'
+  parcelDescription: string
+  insuranceCost: number
+  actualWeight: number
+  length: number
+  width: number
+  height: number
+}
+
+/**
+ * Накладений платіж готівкою (`serviceCode: 'COD'`). Перевірено в sandbox 2026-12-11: для `cash` потрібні
+ * дані того, хто отримує гроші (магазин): ім'я, прізвище, телефон цифрами без `+`, IDNP (`taxPayerId`) і email;
+ * `amount` вказується двічі — у послузі й у `cash`.
+ */
+export type NovaPostCodService = {
+  serviceCode: 'COD'
+  shipmentParcelRowNumber: null
+  amount: number
+  contractNumber: null
+  payerType: 'Recipient'
+  additionalParameters: {
+    cod: {
+      cash: {
+        amount: number
+        currencyCode: 'MDL'
+        commissionPayer: 'Recipient' | 'Sender'
+        firstName: string
+        lastName: string
+        phone: string
+        taxPayerId: string
+        email: string
+      }
+      card: null
+      bankAccount: null
+    }
+  }
+}
+
+/** Тіло `POST /shipments` для відправлення всередині Молдови (перевірено в sandbox 2026-12-11). */
+export type NovaPostShipmentRequest = {
+  payerType: NovaPostPayerType
+  clientOrder?: string
+  note?: string
+  sender: NovaPostShipmentParty
+  recipient: NovaPostShipmentParty
+  parcels: NovaPostParcel[]
+  services?: NovaPostCodService[]
+}
+
+/** Відповідь `POST /shipments` (201); описано лише поля, які ми читаємо. */
+export type NovaPostCreatedShipment = {
+  id: number | string
+  /** Номер декларації, напр. `SHMD0016935770`. */
+  number: string
+  status?: string
+  /** Вартість доставки в MDL разом з послугами (зокрема сумою накладеного платежу). */
+  cost?: number
+  scheduledDeliveryDate?: string | null
+}

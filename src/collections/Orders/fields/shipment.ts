@@ -19,6 +19,8 @@ const validateTtn: TextFieldSingleValidation = (value, { req }) =>
 /**
  * Відправлення замовлення (В28, N7). Номер декларації вводять admin і manager (Q8), решту пише система:
  * `carrier` і `createdVia` ставить `applyShipment`, статус оновлює трекінг (N8, `refreshShipment`).
+ * Декларацію можна й створити з адмінки через API (N10, `orderShipment`): тоді `ttnRef`, `createdVia: 'api'`
+ * і довідковий `codAmount` пише сервіс.
  * Клієнт бачить номер і статус своїх замовлень (читання замовлення обмежене власником).
  */
 export const shipmentField: Field = {
@@ -47,6 +49,15 @@ export const shipmentField: Field = {
       admin: {
         disableListColumn: true,
         components: { Field: '@/collections/Orders/components/ShipmentStatus#ShipmentStatus' },
+      },
+    },
+    {
+      // «Створити декларацію» через API Nova Post і «Анулювати декларацію» для створеної так (N10).
+      name: 'waybillActions',
+      type: 'ui',
+      admin: {
+        disableListColumn: true,
+        components: { Field: '@/collections/Orders/components/ShipmentActions#ShipmentActions' },
       },
     },
     {

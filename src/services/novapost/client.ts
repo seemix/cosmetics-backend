@@ -1,15 +1,20 @@
-import { errorCodeOf, NovaPostError } from './errors'
+import { errorCodeOf, errorDetailsOf, NovaPostError } from './errors'
 import type {
   ListDivisionsParams,
+  NovaPostCreatedShipment,
   NovaPostDivision,
   NovaPostPage,
   NovaPostSettlement,
+  NovaPostShipmentRequest,
   NovaPostTrackingHistory,
   SearchSettlementsParams,
 } from './types'
 
 /** Прод-API Nova Post для Молдови (нотатки N0, розд. 1). */
 export const DEFAULT_NOVA_POST_API_URL = 'https://api.novapost.com/v.1.0'
+
+/** Sandbox Nova Post: тут у розробці створюються й видаляються відправлення (Q20). */
+export const DEFAULT_NOVA_POST_TEST_API_URL = 'https://api-stage.novapost.com/v.1.0'
 
 /** Скільки чекаємо на відповідь Nova Post, мс. */
 export const NOVA_POST_TIMEOUT_MS = 10_000
@@ -39,9 +44,15 @@ export type NovaPostClient = {
   listDivisions(params: ListDivisionsParams): Promise<NovaPostPage<NovaPostDivision>>
   /** Історія статусів за номерами ТТН; без персональних даних отримувача. Порожній список — без запиту. */
   getTracking(numbers: string[]): Promise<NovaPostTrackingHistory[]>
+  /** Створити відправлення (`POST /shipments`, статус `ReadyToShip`). Без повтору: запит не ідемпотентний. */
+  createShipment(body: NovaPostShipmentRequest): Promise<NovaPostCreatedShipment>
+  /** Видалити відправлення за `id` з API (`DELETE /shipments/{id}`); можливо лише до прийняття Nova Post. */
+  deleteShipment(id: string | number): Promise<void>
 }
 
 type Query = Record<string, string | number | boolean | Array<string | number> | undefined>
+
+type Method = 'GET' | 'POST' | 'DELETE'
 
 /** Масиви — у форматі API `key[]=a&key[]=b`. */
 const toSearchParams = (query: Query) => {
@@ -69,11 +80,12 @@ const isTimeout = (error: unknown) =>
   error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
 
 /**
- * Серверний клієнт Nova Post (В28, N3) на вбудованому `fetch`.
+ * Серверний клієнт Nova Post (В28, N3, N10) на вбудованому `fetch`.
  * - JWT з `GET /clients/authorization` кешується в пам'яті до 5 хв до закінчення; на 401 — новий токен і один повтор.
  * - Заголовок `Authorization: <jwt>` без `Bearer` (з `Bearer` API відповідає 401).
- * - Тайм-аут на кожен запит; один повтор на мережеву помилку й 502/503; 429 та інші 4xx — без повтору.
- * - Ключ і токен не потрапляють у повідомлення помилок.
+ * - Тайм-аут на кожен запит; читання (GET) — один повтор на мережеву помилку й 502/503. Створення й видалення
+ *   на мережеву помилку й 5xx не повторюються: відправлення могло вже створитися.
+ * - 429 та інші 4xx — без повтору. Ключ і токен не потрапляють у повідомлення помилок.
  * Без ключа клієнт створюється, а кожен виклик кидає `NovaPostError('config')`.
  */
 export function createNovaPostClient(options: NovaPostClientOptions = {}): NovaPostClient {
@@ -87,18 +99,18 @@ export function createNovaPostClient(options: NovaPostClientOptions = {}): NovaP
   /** Один запит токена на всі паралельні виклики. */
   let pendingToken: Promise<string> | null = null
 
-  /** Один HTTP-запит з тайм-аутом і повтором на мережеву помилку й 502/503. */
-  const send = async (url: string, headers: Record<string, string>) => {
+  /** Один HTTP-запит з тайм-аутом; `retry` — один повтор на мережеву помилку й 502/503. */
+  const send = async (url: string, init: { method: Method; headers: Record<string, string>; body?: string }, retry: boolean) => {
     for (let attempt = 0; ; attempt++) {
       let response: Response
       try {
-        response = await fetchImpl(url, { method: 'GET', headers, signal: AbortSignal.timeout(timeoutMs) })
+        response = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
       } catch (error) {
         if (isTimeout(error)) throw new NovaPostError('timeout')
-        if (attempt === 0) continue
+        if (retry && attempt === 0) continue
         throw new NovaPostError('network')
       }
-      if (RETRY_STATUSES.has(response.status) && attempt === 0) {
+      if (retry && RETRY_STATUSES.has(response.status) && attempt === 0) {
         await response.body?.cancel().catch(() => {})
         continue
       }
@@ -115,13 +127,13 @@ export function createNovaPostClient(options: NovaPostClientOptions = {}): NovaP
       if (response.ok) throw new NovaPostError('network', response.status)
       body = undefined
     }
-    if (!response.ok) throw new NovaPostError(kind, response.status, errorCodeOf(body))
+    if (!response.ok) throw new NovaPostError(kind, response.status, errorCodeOf(body), errorDetailsOf(body))
     return body
   }
 
   const fetchToken = async () => {
     const url = `${baseUrl}/clients/authorization?${toSearchParams({ apiKey })}`
-    const response = await send(url, { Accept: 'application/json' })
+    const response = await send(url, { method: 'GET', headers: { Accept: 'application/json' } }, true)
     const body = (await readJson(response, 'auth')) as { jwt?: unknown }
     if (typeof body?.jwt !== 'string' || !body.jwt) throw new NovaPostError('auth', response.status)
     token = { jwt: body.jwt, expiresAt: tokenExpiry(body.jwt, now()) }
@@ -136,14 +148,21 @@ export function createNovaPostClient(options: NovaPostClientOptions = {}): NovaP
     return pendingToken
   }
 
-  const get = async <T>(path: string, query: Query): Promise<T> => {
+  const request = async <T>(method: Method, path: string, query: Query = {}, body?: unknown): Promise<T> => {
     if (!apiKey) throw new NovaPostError('config')
-    const url = `${baseUrl}${path}?${toSearchParams(query)}`
+    const search = toSearchParams(query).toString()
+    const url = `${baseUrl}${path}${search ? `?${search}` : ''}`
 
     for (let attempt = 0; ; attempt++) {
       const jwt = await getToken()
-      const response = await send(url, { Authorization: jwt, Accept: 'application/json', 'Accept-language': LANGUAGE })
-      // 401 «Expired token» / «Invalid token»: токен відкликаний раніше за `exp` — новий і один повтор.
+      const headers: Record<string, string> = { Authorization: jwt, Accept: 'application/json', 'Accept-language': LANGUAGE }
+      if (body !== undefined) headers['Content-Type'] = 'application/json'
+      const response = await send(
+        url,
+        { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) },
+        method === 'GET',
+      )
+      // 401 «Expired token» / «Invalid token»: запит відхилено до виконання — новий токен і один повтор.
       if (response.status === 401 && attempt === 0) {
         await response.body?.cancel().catch(() => {})
         if (token?.jwt === jwt) token = null
@@ -155,20 +174,33 @@ export function createNovaPostClient(options: NovaPostClientOptions = {}): NovaP
 
   return {
     searchSettlements: ({ textSearch, countryCodes = ['MD'], limit, page }) =>
-      get('/settlements', { textSearch, countryCodes, limit, page }),
+      request('GET', '/settlements', { textSearch, countryCodes, limit, page }),
 
     listDivisions: ({ countryCodes = ['MD'], settlementIds, divisionCategories, statuses, prohibitedIssuance, limit, page }) =>
-      get('/divisions', { countryCodes, settlementIds, divisionCategories, statuses, prohibitedIssuance, limit, page }),
+      request('GET', '/divisions', { countryCodes, settlementIds, divisionCategories, statuses, prohibitedIssuance, limit, page }),
 
     getTracking: async (numbers) => {
       if (numbers.length === 0) return []
-      const body = await get<{ items?: NovaPostTrackingHistory[] }>('/shipments/tracking/history', { numbers })
+      const body = await request<{ items?: NovaPostTrackingHistory[] }>('GET', '/shipments/tracking/history', { numbers })
       return body.items ?? []
+    },
+
+    createShipment: async (shipment) => {
+      const created = await request<NovaPostCreatedShipment>('POST', '/shipments', {}, shipment)
+      if (!created || (typeof created.id !== 'number' && typeof created.id !== 'string') || typeof created.number !== 'string') {
+        throw new NovaPostError('network', 200)
+      }
+      return created
+    },
+
+    deleteShipment: async (id) => {
+      await request('DELETE', `/shipments/${encodeURIComponent(String(id))}`)
     },
   }
 }
 
 let defaultClient: NovaPostClient | null = null
+let shipmentsClient: NovaPostClient | null = null
 
 /** Клієнт з налаштуваннями з env (`NOVA_POST_API_KEY`, `NOVA_POST_API_URL`), один на процес. */
 export function getNovaPostClient(): NovaPostClient {
@@ -177,4 +209,20 @@ export function getNovaPostClient(): NovaPostClient {
     baseUrl: process.env.NOVA_POST_API_URL,
   })
   return defaultClient
+}
+
+/**
+ * Клієнт для створення й видалення відправлень (N10), один на процес.
+ * У продакшні (`NODE_ENV=production`) — той самий робочий ключ і адреса, що й для читання.
+ * В інших середовищах — лише sandbox: `NOVA_POST_TEST_API_KEY` і `NOVA_POST_TEST_API_URL`
+ * (типово `https://api-stage.novapost.com/v.1.0`), щоб робочим ключем у розробці нічого не створювалось (Q20).
+ * Декларація з sandbox у трекінгу (робочий API) не знаходиться — це очікувано.
+ */
+export function getNovaPostShipmentsClient(): NovaPostClient {
+  if (process.env.NODE_ENV === 'production') return getNovaPostClient()
+  shipmentsClient ??= createNovaPostClient({
+    apiKey: process.env.NOVA_POST_TEST_API_KEY,
+    baseUrl: process.env.NOVA_POST_TEST_API_URL || DEFAULT_NOVA_POST_TEST_API_URL,
+  })
+  return shipmentsClient
 }
