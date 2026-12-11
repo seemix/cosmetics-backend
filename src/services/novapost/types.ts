@@ -1,0 +1,83 @@
+/**
+ * Типи відповідей API Nova Post (міжнародний `api.novapost.com`, В28).
+ * Описано лише поля, задокументовані в `docs/delivery/novapost-api-notes.md` і потрібні нам;
+ * решту API може повертати, але код на них не покладається.
+ */
+
+/** Сторінка списку довідника (`/settlements`, `/divisions`). */
+export type NovaPostPage<T> = {
+  current_page: number
+  last_page: number
+  per_page: number
+  total: number
+  items: T[]
+}
+
+export type NovaPostSettlement = {
+  /** Ідентифікатор населеного пункту; у нас зберігається як `settlement.ref` (рядком). */
+  id: number
+  name: string
+  country?: { name?: string; code?: string }
+  region?: { id?: number; name?: string; parent?: unknown } | null
+  postCode1?: string | null
+  postCode2?: string | null
+  alternativeNames?: unknown
+  externalId?: string | null
+  prohibitedIssuance?: boolean
+  prohibitedSending?: boolean
+}
+
+/** Категорія пункту Nova Post (`divisionCategory`). */
+export type NovaPostDivisionCategory = 'PostBranch' | 'CargoBranch' | 'PUDO' | 'Postomat'
+
+export type NovaPostDivision = {
+  /** Ідентифікатор пункту; у нас — `division.ref`. `externalId` ключем не є (може змінити зміст). */
+  id: number
+  name: string
+  shortName?: string | null
+  number?: string | null
+  address?: string | null
+  settlement?: { id?: number; name?: string; region?: unknown }
+  divisionCategory: NovaPostDivisionCategory
+  status?: string
+  prohibitedIssuance?: boolean
+  prohibitedSending?: boolean
+  externalId?: string | null
+}
+
+export type SearchSettlementsParams = {
+  textSearch: string
+  /** Великими літерами; без фільтра пошук глобальний. За замовчуванням `['MD']` (Q2). */
+  countryCodes?: string[]
+  limit?: number
+  page?: number
+}
+
+export type ListDivisionsParams = {
+  /** За замовчуванням `['MD']` (Q2). */
+  countryCodes?: string[]
+  settlementIds?: Array<number | string>
+  divisionCategories?: NovaPostDivisionCategory[]
+  /** Без параметра API повертає лише `Working`. */
+  statuses?: string[]
+  prohibitedIssuance?: boolean
+  limit?: number
+  page?: number
+}
+
+/** Запис історії відправлення (`GET /shipments/tracking/history`). */
+export type NovaPostTrackingEvent = {
+  code: number
+  /** Назва статусу мовою `Accept-language` (у нас румунська, Q18). */
+  code_name: string
+  country_code?: string
+  settlement?: string | null
+  date: string
+}
+
+export type NovaPostTrackingHistory = {
+  id?: number | string
+  number: string
+  history_tracking: NovaPostTrackingEvent[]
+  related_numbers?: unknown
+}

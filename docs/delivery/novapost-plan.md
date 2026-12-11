@@ -265,7 +265,12 @@ N5 змінює контракт `POST /orders/create`: старий форма�
   Тести: четверта адреса — 400; після видалення однієї — створюється; admin за Q5.
   ```
 
-- [ ] **N3. Клієнт API Nova Post.**
+- [x] **N3. Клієнт API Nova Post.** Виконано 2026-12-11: `src/services/novapost/` (`createNovaPostClient`
+  для тестів з підміною `fetch`, `getNovaPostClient()` з env — один на процес), тести
+  `tests/int/novapost-client.int.spec.ts`. Тайм-аут не повторюється (щоб N4 не чекав 2×10 с), лише мережева
+  помилка й 502/503. Будь-який 401 на запиті даних (не лише «Expired token») — новий JWT і один повтор.
+  Живий запит на читання пройшов. Для N4: серед `CargoBranch` у Кишиневі є «Chișinău Fulfillment» з
+  `number` = `CHIȘINĂU FULFIL` (склад фулфілменту, не пункт видачі?) — уточнити, чи показувати.
   Складність: M. Модель: **Opus 5.5**. Блокується: N0.
   Файли: новий `src/services/novapost/` (`client.ts`, `types.ts`, `errors.ts`), `.env.example`, тести.
 
