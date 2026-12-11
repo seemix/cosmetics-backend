@@ -41,6 +41,7 @@
 | `PATCH /api/users/update` | `Users/endpoints/updateUserInfo.ts` | 401: `message` «Unauthorized» |
 | `GET /api/products/:identifier` | `Products/endpoints/getSingleProduct.ts` | 400 «Identifier is required», 404 «Product not found» (`message`) |
 | `GET /api/brands/:slug`, `/api/pages/:slug`, `/api/posts/:slug` | `*/endpoints/*.ts` | 404: тіло — рядок `"Not found"` |
+| `GET /api/novapost/settlements`, `/api/novapost/divisions` | `endpoints/novapost.ts` | 400: `{ code: 'INVALID_PARAMS', message, fields }`; 502: `{ code: 'NOVA_POST_UNAVAILABLE', message }` |
 | `GET /api/menu`, `/api/posts`, `/api/products/*`, `/api/users/favorites*` (читання) | відповідні файли | лише дані; тексти помилок відсутні |
 
 Тексти промокоду (`checkPromoCode`, `Carts/services/checkPromoCode.ts`) віддаються в `error` як є:

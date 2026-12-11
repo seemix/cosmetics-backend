@@ -125,6 +125,8 @@
 | метод | шлях (/api…) | тип | файл обробника |
 | --- | --- | --- | --- |
 | GET | /menu | custom | src/endpoints/getMenu.ts |
+| GET | /novapost/settlements | custom | src/endpoints/novapost.ts |
+| GET | /novapost/divisions | custom | src/endpoints/novapost.ts |
 | GET | /stock/cache-check | custom | src/endpoints/stockCacheCheck.ts |
 | POST | /stock/cache-rebuild | custom | src/endpoints/stockCacheCheck.ts |
 | GET | /cash/cache-check | custom | src/endpoints/cashCacheCheck.ts |
@@ -359,6 +361,8 @@
 | ендпоінт | доступ | гість | customer | manager | admin | чому |
 | --- | --- | --- | --- | --- | --- | --- |
 | GET /menu | **публічний** | 200 | 200 | 200 | 200 | меню сайту: категорії й бренди, публічні дані |
+| GET /novapost/settlements | **публічний** | 400 | 400 | 400 | 400 | довідник населених пунктів для checkout, доступний гостям (Q7); 400 — запит без параметрів |
+| GET /novapost/divisions | **публічний** | 400 | 400 | 400 | 400 | довідник відділень і поштоматів для checkout, доступний гостям (Q7); 400 — запит без параметрів |
 | GET /stock/cache-check | admin | 401 | 403 | 403 | 200 | службова перевірка кешу залишків, лише admin |
 | POST /stock/cache-rebuild | admin | 401 | 403 | 403 | 200 | службова перебудова кешу залишків, лише admin |
 | GET /cash/cache-check | admin | 401 | 403 | 403 | 200 | службова перевірка кешу кас, лише admin |

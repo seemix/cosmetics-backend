@@ -224,6 +224,22 @@ export const ENDPOINTS: EndpointCase[] = [
     expect: everyone(200),
   },
   {
+    key: 'GET /novapost/settlements',
+    access: 'public',
+    why: 'довідник населених пунктів для checkout, доступний гостям (Q7)',
+    // Без параметрів: 400 до звернення до Nova Post (тести не ходять у мережу).
+    request: () => ({ method: 'GET', path: '/novapost/settlements' }),
+    expect: everyone(400),
+  },
+  {
+    key: 'GET /novapost/divisions',
+    access: 'public',
+    why: 'довідник відділень і поштоматів для checkout, доступний гостям (Q7)',
+    // Без параметрів: 400 до звернення до Nova Post (тести не ходять у мережу).
+    request: () => ({ method: 'GET', path: '/novapost/divisions' }),
+    expect: everyone(400),
+  },
+  {
     key: 'GET /stock/cache-check',
     access: 'admin',
     why: 'службова перевірка кешу залишків, лише admin',

@@ -21,6 +21,7 @@ import { addFavoritesItem } from '@/collections/Users/endpoints/addFavoritesItem
 import { removeFavoritesItem } from '@/collections/Users/endpoints/removeFavoritesItem'
 import { updateUserInfo } from '@/collections/Users/endpoints/updateUserInfo'
 import { getProductStock } from '@/endpoints/getProductStock'
+import { novaPostEndpoints } from '@/endpoints/novapost'
 import config from '@/payload.config'
 
 import { TestData } from './helpers/fixtures'
@@ -176,6 +177,18 @@ describe('I2: публічні ендпоінти не залежать від �
       const product = await data.product({ brand: String(brand.id), retailPrice: 100 })
 
       expect(await callAll(getSingleProduct, { routeParams: { identifier: String(product.id) } })).toMatchSnapshot()
+    })
+  })
+
+  describe('Довідники Nova Post', () => {
+    const [settlements, divisions] = novaPostEndpoints
+
+    // Лише помилки параметрів: до Nova Post запит не йде.
+    it.each([
+      ['settlements без q', settlements],
+      ['divisions без параметрів', divisions],
+    ] as const)('novapost: %s', async (_name, endpoint) => {
+      expect(await callAll(endpoint)).toMatchSnapshot()
     })
   })
 

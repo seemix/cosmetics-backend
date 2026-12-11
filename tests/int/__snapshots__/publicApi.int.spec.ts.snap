@@ -202,6 +202,33 @@ exports[`I2: публічні ендпоінти не залежать від м
 }
 `;
 
+exports[`I2: публічні ендпоінти не залежать від мови адмінки > Довідники Nova Post > novapost: divisions без параметрів 1`] = `
+{
+  "body": {
+    "code": "INVALID_PARAMS",
+    "fields": [
+      "settlementRef",
+      "type",
+    ],
+    "message": "Invalid parameters: settlementRef, type",
+  },
+  "status": 400,
+}
+`;
+
+exports[`I2: публічні ендпоінти не залежать від мови адмінки > Довідники Nova Post > novapost: settlements без q 1`] = `
+{
+  "body": {
+    "code": "INVALID_PARAMS",
+    "fields": [
+      "q",
+    ],
+    "message": "Invalid parameters: q",
+  },
+  "status": 400,
+}
+`;
+
 exports[`I2: публічні ендпоінти не залежать від мови адмінки > Контент і каталог > getBrandInfo без slug 1`] = `
 {
   "body": "Not found",
