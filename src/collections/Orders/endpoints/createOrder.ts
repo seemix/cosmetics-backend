@@ -11,10 +11,11 @@ import { InsufficientStockError } from '@/services/stock/errors'
 import {
   addressCreateData,
   addressFromDoc,
+  buildOtherShippingSnapshot,
   buildShippingSnapshot,
-  isNovaPostShippingInput,
+  isNewShippingInput,
   legacyShippingSnapshot,
-  parseNovaPostShippingInput,
+  parseShippingInput,
   shippingInputEmail,
   type LegacyShippingAddress,
   type NovaPostAddress,
@@ -50,8 +51,11 @@ type ResolvedShipping = {
 /**
  * Адреса доставки замовлення сайту (В28, N5):
  * - `addressId` — збережена адреса авторизованого клієнта; чужа або відсутня — 404 (гість теж);
- * - `shippingAddress` з `deliveryType` — нова адреса Nova Post, перевіряється як у колекції `addresses`;
- * - `shippingAddress` без `deliveryType` — старий формат, передається як раніше (до F3).
+ * - `shippingAddress` з `deliveryMethod: 'novapost'` (або лише з `deliveryType`) — нова адреса Nova Post,
+ *   перевіряється як у колекції `addresses`;
+ * - `shippingAddress` з `deliveryMethod: 'other'` — інший спосіб, узгоджується з менеджером (Q21):
+ *   лише отримувач і телефон, адресу не зберігаємо;
+ * - `shippingAddress` без `deliveryMethod` і `deliveryType` — старий формат, передається як раніше (до F3).
  * Email: з `shippingAddress.email`, інакше з акаунта.
  */
 const resolveShipping = async (
@@ -87,15 +91,20 @@ const resolveShipping = async (
     return { snapshot, sourceAddress: doc.id, saveRequested }
   }
 
-  if (!isNovaPostShippingInput(shippingAddress)) {
+  if (!isNewShippingInput(shippingAddress)) {
     return { snapshot: legacyShippingSnapshot(shippingAddress), saveRequested }
   }
 
-  const parsed = parseNovaPostShippingInput(shippingAddress)
+  const parsed = parseShippingInput(shippingAddress)
   // Email обов'язковий для замовлення сайту: гість вказує його в адресі, авторизованому береться з акаунта.
   const fields = [...(parsed.ok ? [] : parsed.fields), ...(email ? [] : ['email'])]
   if (!parsed.ok || fields.length > 0) {
     return Response.json({ error: 'Invalid shipping address', code: 'INVALID_SHIPPING_ADDRESS', fields }, { status: 400 })
+  }
+
+  // Інший спосіб: адреси немає, тож зберігати клієнту нічого (`addressSaved: false`, якщо просили).
+  if (parsed.method === 'other') {
+    return { snapshot: buildOtherShippingSnapshot(parsed.contact, email), saveRequested }
   }
 
   return {

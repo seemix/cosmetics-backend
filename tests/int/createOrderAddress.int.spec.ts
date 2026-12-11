@@ -88,6 +88,7 @@ describe('createOrder: адреса Nova Post (N5)', () => {
         name: 'Ion Popescu',
         phone: '+37360000001',
         email: user.email,
+        deliveryMethod: 'novapost',
         deliveryType: 'warehouse',
         country: 'MD',
         settlementRef: '175133',
@@ -185,6 +186,8 @@ describe('createOrder: адреса Nova Post (N5)', () => {
         [warehouseInput({ division: { name: 'X', category: 'PostBranch' } }), ['division.ref']],
         [warehouseInput({ deliveryType: 'postomat' }), ['division.category']],
         [warehouseInput({ deliveryType: 'pickup' }), ['deliveryType']],
+        [warehouseInput({ deliveryMethod: 'pickup' }), ['deliveryMethod']],
+        [{ deliveryMethod: 'other', firstName: 'Ana', email: 'a@example.test' }, ['lastName', 'phone']],
         [courierInput({ house: '  ' }), ['house', 'email']],
         [warehouseInput({ settlement: { name: 'Chișinău' }, phone: { $ne: null } }), ['phone', 'settlement.ref']],
       ] as const
@@ -199,6 +202,67 @@ describe('createOrder: адреса Nova Post (N5)', () => {
     })
   })
 
+  describe('інший спосіб доставки (Q21)', () => {
+    const otherInput = (extra: Record<string, unknown> = {}) => ({
+      deliveryMethod: 'other',
+      firstName: 'Ana',
+      lastName: 'Rusu',
+      phone: '+37360000002',
+      email: 'ana@example.test',
+      ...extra,
+    })
+
+    it('гість: лише отримувач і контакти, поля Nova Post порожні, лист без адреси', async () => {
+      const { status, body } = await callCreateOrder(payload, {
+        body: {
+          items: items(),
+          // Поля Nova Post разом з `other` не потрапляють у знімок.
+          shippingAddress: otherInput({ deliveryType: 'warehouse', settlement: { ref: '1', name: 'X' } }),
+          comment: 'Таксі до Бєльц',
+        },
+      })
+
+      expect(status).toBe(201)
+      const order = await loadOrder(payload, data, body.order.id)
+      expect(order.shippingAddress).toMatchObject({
+        deliveryMethod: 'other',
+        name: 'Ana Rusu',
+        phone: '+37360000002',
+        email: 'ana@example.test',
+      })
+      for (const key of ['deliveryType', 'settlementRef', 'divisionRef', 'city', 'address'] as const) {
+        expect(order.shippingAddress?.[key] ?? null).toBeNull()
+      }
+      expect(order.comment).toBe('Таксі до Бєльц')
+      expect(order.sourceAddress ?? null).toBeNull()
+      expect(payload.sendEmail).toHaveBeenCalledTimes(1)
+    })
+
+    it('saveAddress ігнорується: адреса не створюється, addressSaved: false', async () => {
+      const user = await data.user()
+      const { status, body } = await callCreateOrder(payload, {
+        user,
+        body: { items: items(), shippingAddress: otherInput({ email: undefined }), saveAddress: true },
+      })
+
+      expect(status).toBe(201)
+      expect(body.addressSaved).toBe(false)
+      expect(await countAddresses(user.id)).toBe(0)
+      const order = await loadOrder(payload, data, body.order.id)
+      expect(order.shippingAddress).toMatchObject({ deliveryMethod: 'other', email: user.email })
+    })
+
+    it('Nova Post явним deliveryMethod — як без нього', async () => {
+      const { status, body } = await callCreateOrder(payload, {
+        body: { items: items(), shippingAddress: warehouseInput({ deliveryMethod: 'novapost' }) },
+      })
+
+      expect(status).toBe(201)
+      const order = await loadOrder(payload, data, body.order.id)
+      expect(order.shippingAddress).toMatchObject({ deliveryMethod: 'novapost', deliveryType: 'warehouse' })
+    })
+  })
+
   describe('старий формат shippingAddress', () => {
     it('працює як раніше: поля Nova Post порожні, зайві поля не потрапляють у знімок', async () => {
       const { status, body } = await callCreateOrder(payload, {
@@ -208,6 +272,7 @@ describe('createOrder: адреса Nova Post (N5)', () => {
       expect(status).toBe(201)
       const order = await loadOrder(payload, data, body.order.id)
       expect(order.shippingAddress).toMatchObject(legacyAddress)
+      expect(order.shippingAddress?.deliveryMethod ?? null).toBeNull()
       expect(order.shippingAddress?.deliveryType ?? null).toBeNull()
       expect(order.shippingAddress?.divisionRef ?? null).toBeNull()
       expect(order.sourceAddress ?? null).toBeNull()

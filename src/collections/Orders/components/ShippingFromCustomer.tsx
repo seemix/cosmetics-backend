@@ -43,7 +43,7 @@ const CATEGORY_LABELS = {
  * - при зміні клієнта підставляє його адресу за замовчуванням (`GET /addresses/default?customer=`),
  *   а якщо її немає — дані акаунта;
  * - показує збережені адреси клієнта для швидкого вибору;
- * - для відділення й поштомата шукає населений пункт і пункт Nova Post.
+ * - для Nova Post (відділення й поштомат) шукає населений пункт і пункт видачі.
  * Лише заповнює поля форми: зберігає замовлення, як і раніше, кнопка «Зберегти».
  */
 export const ShippingFromCustomer = () => {
@@ -55,7 +55,10 @@ export const ShippingFromCustomer = () => {
 
   const customerID = getRelationshipID(useFormFields(([fields]) => fields.customer?.value))
   const sourceID = getRelationshipID(useFormFields(([fields]) => fields.sourceAddress?.value))
-  const deliveryType = useFormFields(([fields]) => fields['shippingAddress.deliveryType']?.value)
+  const deliveryMethod = useFormFields(([fields]) => fields['shippingAddress.deliveryMethod']?.value)
+  const rawDeliveryType = useFormFields(([fields]) => fields['shippingAddress.deliveryType']?.value)
+  // Пошук пункту Nova Post — лише коли вибрано Nova Post (Q21); тип іншого способу прихований і не діє.
+  const deliveryType = deliveryMethod === 'novapost' ? rawDeliveryType : null
   const settlementRef = String(useFormFields(([fields]) => fields['shippingAddress.settlementRef']?.value) ?? '')
 
   const [customer, setCustomer] = useState<Customer | null>(null)

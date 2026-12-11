@@ -5,7 +5,12 @@
  */
 
 import type { DivisionOption, SettlementOption } from '@/endpoints/novapost'
-import { addressFromDoc, buildShippingSnapshot, placeLine } from '@/services/addresses/shippingSnapshot'
+import {
+  addressFromDoc,
+  buildShippingSnapshot,
+  normalizeShippingMethod,
+  placeLine,
+} from '@/services/addresses/shippingSnapshot'
 
 const SNAPSHOT_KEYS = [
   'name',
@@ -13,6 +18,7 @@ const SNAPSHOT_KEYS = [
   'email',
   'city',
   'address',
+  'deliveryMethod',
   'deliveryType',
   'country',
   'settlementRef',
@@ -53,13 +59,14 @@ export const fromSnapshot = (
   snapshot: Record<string, unknown> | null,
   user: Record<string, unknown>,
 ): FormValues => {
-  const source = snapshot ?? {}
+  // Знімок до Q21 отримує `deliveryMethod` з `deliveryType`, як і при збереженні замовлення.
+  const source = normalizeShippingMethod(snapshot ?? {})
   const values: Record<string, unknown> = Object.fromEntries(SNAPSHOT_KEYS.map((key) => [key, source[key]]))
 
   values.name = str(source.name) || userName(user)
   values.phone = str(source.phone) || str(user.phone)
   values.email = str(source.email) || str(user.email)
-  if (!str(source.city) && !str(source.address) && !str(source.deliveryType)) {
+  if (!str(source.city) && !str(source.address) && !str(source.deliveryMethod)) {
     values.city = str(user.city)
     values.address = str(user.street)
   }

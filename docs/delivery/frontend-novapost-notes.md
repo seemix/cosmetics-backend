@@ -22,6 +22,22 @@
 
 ---
 
+## 0. Вибір способу доставки (Q21)
+
+Checkout пропонує вибір у два кроки:
+
+1. **Спосіб доставки** (`deliveryMethod`):
+   - `novapost` — «Nova Post»: далі крок 2 і адреса (розділи 1, 5Б);
+   - `other` — «Інший спосіб (узгоджується з менеджером)»: лише отримувач і телефон,
+     деталі покупець може написати в `comment`, менеджер зв'яжеться сам. Формат — розділ 5В.
+2. **Тип доставки Nova Post** (`deliveryType`, лише для `novapost`): `warehouse` (відділення),
+   `postomat` (поштомат), `courier` (кур'єр на адресу).
+
+Третє значення `deliveryMethod` — `pickup` (самовивіз з магазину) — ставить лише менеджер в адмінці; сайт його не приймає.
+Збережені адреси (`/api/addresses`) — завжди Nova Post: для `other` нічого не зберігається.
+
+---
+
 ## 1. Адреса: формат
 
 Той самий об'єкт використовується в `/api/addresses` і в `shippingAddress` нового формату.
@@ -125,7 +141,8 @@
 
 Правило:
 
-1. Останнє нескасоване замовлення клієнта: якщо воно зроблене зі збереженої адреси і та ще існує — ця адреса.
+1. Останнє нескасоване замовлення клієнта (самовивіз з магазину не враховується): якщо воно зроблене
+   зі збереженої адреси і та ще існує — ця адреса.
 2. Інакше (разова, видалена чи стара адреса) — знімок адреси з того замовлення, `addressId: null`.
 3. Замовлень немає або в останньому немає адреси — збережена адреса, яку використано чи створено останньою.
 4. Нічого немає — `{ "addressId": null, "address": null }`.
@@ -145,20 +162,31 @@
   "addressId": null,
   "address": {
     "name": "Ana Popescu",
+    "deliveryMethod": "novapost",
     "deliveryType": "warehouse",
     "divisionRef": "1835000"
   }
 }
 ```
 
-(Показано частину полів.) Повний набір: `name`, `phone`, `email`, `city`, `address`, `deliveryType`, `country`,
-`settlementRef`, `settlementName`, `settlementRegion`, `divisionRef`, `divisionNumber`, `divisionName`,
-`divisionCategory`, `divisionAddress`, `street`, `house`, `apartment`, `postalCode`.
+(Показано частину полів.) Повний набір: `name`, `phone`, `email`, `city`, `address`, `deliveryMethod`,
+`deliveryType`, `country`, `settlementRef`, `settlementName`, `settlementRegion`, `divisionRef`, `divisionNumber`,
+`divisionName`, `divisionCategory`, `divisionAddress`, `street`, `house`, `apartment`, `postalCode`.
+
+Якщо останнє замовлення було з іншим способом доставки:
+
+```json
+{
+  "addressId": null,
+  "address": { "deliveryMethod": "other", "name": "Ana Rusu", "phone": "+37360000002", "deliveryType": null }
+}
+```
+
+Виберіть «Інший спосіб» і заповніть отримувача; поля Nova Post у такому знімку порожні.
 
 - Ім'я в знімку одним рядком `name`; окремих `firstName` і `lastName` немає.
-- У старих замовленнях заповнені лише `name`, `phone`, `email`, `city`, `address`.
-- Якщо замовлення оформив менеджер, `deliveryType` може бути `pickup` (самовивіз). Сайт такого значення
-  не приймає: покажіть форму без вибраного способу доставки.
+- У старих замовленнях заповнені лише `name`, `phone`, `email`, `city`, `address`, а `deliveryMethod` немає:
+  покажіть форму без вибраного способу доставки.
 
 ---
 
@@ -211,7 +239,7 @@
 
 ## 5. Замовлення: `POST /api/orders/create`
 
-`items`, `paymentType`, `comment`, `SRL`, `promoCode` — без змін. Адреса передається одним із трьох способів.
+`items`, `paymentType`, `comment`, `SRL`, `promoCode` — без змін. Адреса передається одним із чотирьох способів.
 
 ### А. Збережена адреса
 
@@ -231,6 +259,7 @@
     "lastName": "Popescu",
     "phone": "+37360000001",
     "email": "ion@example.test",
+    "deliveryMethod": "novapost",
     "deliveryType": "warehouse",
     "settlement": { "ref": "175133", "name": "Chișinău", "region": "Chișinău" },
     "division": { "ref": "1835000", "number": "2001/1", "name": "Oficiu nr.1", "category": "CargoBranch", "address": "str. Test 1" }
@@ -239,12 +268,34 @@
 }
 ```
 
-- Новий формат сервер розпізнає за наявністю `deliveryType`.
+- Новий формат сервер розпізнає за наявністю `deliveryMethod` або `deliveryType`.
+- `deliveryMethod: "novapost"` можна не передавати: з одним `deliveryType` це теж Nova Post.
 - `email`: гість передає обов'язково; авторизованому, якщо не передано, береться з акаунта.
 - Кожен рядок — не довший за 200 символів, інакше поле вважається незаповненим.
 - `saveAddress: true` — зберегти адресу клієнту.
 
-### В. Старий формат (тимчасово, до переходу фронтенду)
+### В. Інший спосіб доставки (узгоджується з менеджером)
+
+```json
+{
+  "items": [{ "product": "<id>", "quantity": 1 }],
+  "shippingAddress": {
+    "deliveryMethod": "other",
+    "firstName": "Ana",
+    "lastName": "Rusu",
+    "phone": "+37360000002",
+    "email": "ana@example.test"
+  },
+  "comment": "Таксі до Бєльц"
+}
+```
+
+- Обов'язкові `firstName`, `lastName`, `phone`; `email` — як у варіанті Б.
+- Поля Nova Post (`deliveryType`, `settlement`, `division`, вулиця…) ігноруються.
+- `saveAddress: true` нічого не зберігає (`addressSaved: false`).
+- Покупцю в листі замість адреси пишеться, що спосіб доставки узгодить менеджер.
+
+### Г. Старий формат (тимчасово, до переходу фронтенду)
 
 ```json
 {
@@ -259,7 +310,7 @@
 }
 ```
 
-Працює як раніше. Без `deliveryType` будь-які поля Nova Post ігноруються.
+Працює як раніше. Без `deliveryMethod` і `deliveryType` будь-які поля Nova Post ігноруються.
 
 ### Відповідь 201
 
@@ -280,7 +331,8 @@
 | 404 | `{ "error": "Address not found", "code": "ADDRESS_NOT_FOUND" }` | адреса чужа, видалена або запит від гостя |
 
 `fields` — шляхи полів для підсвічування, наприклад `["house", "email"]` або `["phone", "settlement.ref"]`.
-Самовивіз (`pickup`) сайт не приймає: буде 400 з `fields: ["deliveryType"]`.
+Невідомий спосіб, зокрема самовивіз (`deliveryMethod: "pickup"`), — 400 з `fields: ["deliveryMethod"]`;
+`deliveryType: "pickup"` — 400 з `fields: ["deliveryType"]`.
 
 Інші відповіді (409 `INSUFFICIENT_STOCK` тощо) не змінилися.
 

@@ -738,7 +738,7 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Orders/endpoints/acceptPayment.ts:create:cash-operations#1': 'staff',
   // N5: адреса за id з тіла, але лише власна (customer = req.user.id), інакше 404.
   'collections/Orders/endpoints/createOrder.ts:find:addresses#1': 'checked',
-  // N5 (saveAddress): власник — req.user.id, поля перевірені parseNovaPostShippingInput і валідацією колекції.
+  // N5 (saveAddress): власник — req.user.id, поля перевірені parseShippingInput і валідацією колекції.
   'collections/Orders/endpoints/createOrder.ts:create:addresses#1': 'own',
   'collections/Orders/endpoints/createOrder.ts:findByID:products#1': 'public',
   'collections/Orders/endpoints/createOrder.ts:create:orders#1': 'service',

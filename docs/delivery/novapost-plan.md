@@ -164,6 +164,19 @@ Q12–Q16 — за рекомендаціями, якщо власник не с
   (`fetch` підмінений). Ключ не потрапляє в чат, логи, коміти й `.env.example` (там лише назва змінної).
   Кінцеві статуси й ліміт запитів у менеджера — ще очікують.
 
+- [x] **Q21. Вибір способу доставки: лише Nova Post?**
+  Відповідь (2026-12-11): **ні.** Вибір у два кроки: спочатку «Nova Post» або «Інший спосіб (узгоджується
+  з менеджером)»; для Nova Post далі — відділення / поштомат / кур'єр. Рішення за рекомендаціями (власник може змінити):
+  - нове поле знімка `orders.shippingAddress.deliveryMethod`: `novapost` | `other` | `pickup`; самовивіз
+    переходить сюди з `deliveryType` (раніше Q3) і, як і раніше, лише в адмінці;
+  - `deliveryType` — лише для `novapost` (`warehouse` / `postomat` / `courier`);
+  - `other`: зберігаються лише отримувач, телефон і email; деталі — у `comment` замовлення; збережена адреса
+    (`addresses`) завжди Nova Post, для `other` нічого не зберігається;
+  - адреса за замовчуванням: якщо останнє замовлення `other` — знімок з `deliveryMethod: 'other'`;
+    замовлення із самовивозом не враховуються;
+  - при зміні способу в адмінці на `other` / `pickup` поля Nova Post стираються, `city` / `address` лишаються
+    для запису домовленості; знімки до Q21 отримують `deliveryMethod` з `deliveryType` при збереженні.
+
 ---
 
 ## 3. Пропонована модель даних (до затвердження в В28)
@@ -186,7 +199,8 @@ Q12–Q16 — за рекомендаціями, якщо власник не с
 
 ### 3.2. `orders`
 
-- `shippingAddress` (група-знімок) доповнюється: `deliveryType`, `country`, `settlementRef`, `settlementName`,
+- `shippingAddress` (група-знімок) доповнюється: `deliveryMethod` (Q21: `novapost` / `other` / `pickup`),
+  `deliveryType` (лише для `novapost`), `country`, `settlementRef`, `settlementName`,
   `divisionRef`, `divisionNumber`, `divisionName`, `street`, `house`, `apartment`.
   Наявні `city` і `address` лишаються: у старих замовленнях там текст, у нових — читабельний рядок зі знімка.
 - `sourceAddress`: relationship → addresses, необов'язкове (звідки взято знімок; після видалення адреси — `null`).
@@ -204,7 +218,7 @@ Q12–Q16 — за рекомендаціями, якщо власник не с
 | GET | `/api/addresses/default` | авторизований | `{ addressId \| null, address }` — предзаповнення checkout за Q6 |
 | GET | `/api/novapost/settlements?q=` | усі | пошук населеного пункту |
 | GET | `/api/novapost/divisions?settlementRef=&type=&q=` | усі | відділення / поштомати |
-| POST | `/api/orders/create` | усі | додатково `addressId` **або** `shippingAddress` нового формату, `saveAddress?: boolean` |
+| POST | `/api/orders/create` | усі | додатково `addressId` **або** `shippingAddress` нового формату (`deliveryMethod`: `novapost` з адресою або `other` лише з отримувачем, Q21), `saveAddress?: boolean` |
 | GET | `/api/orders/my` | власник | додатково `shipment.ttn`, `shipment.statusText` |
 | POST | `/api/orders/:id/shipment/refresh` | власник, admin, manager | оновити статус (з кешем) |
 
@@ -212,7 +226,7 @@ Q12–Q16 — за рекомендаціями, якщо власник не с
 
 ## 4. Задачі бекенду
 
-**Порядок:** N0 → N1 → N2 → N3 → N4 → N5 → N6 → N7 → N8 → N9 → N12 (етап 1).
+**Порядок:** N0 → N1 → N2 → N3 → N4 → N5 → N6 → N7 → N8 → N9 → N12 → N13 (етап 1).
 N10 і N11 відкладено (Q8, Q9): до них повертаємось окремим рішенням.
 N5 змінює контракт `POST /orders/create`: старий формат `shippingAddress` має працювати, доки фронтенд не перейде (F3).
 
@@ -431,6 +445,17 @@ N5 змінює контракт `POST /orders/create`: старий форма�
   Приклади JSON беруться з тестів, а не вигадуються.
   ```
 
+- [x] **N13. Вибір способу доставки: Nova Post або інший (Q21).** Виконано 2026-12-11: `DELIVERY_METHODS`,
+  `deliveryMethodOf` у `src/collections/Addresses/deliveryTypes.ts`; `parseShippingInput`,
+  `buildOtherShippingSnapshot`, `normalizeShippingMethod` у `src/services/addresses/shippingSnapshot.ts`
+  (хук групи `shippingAddress`); `createOrder`, `getDefaultAddress`, `ShippingFromCustomer`, Telegram, лист покупцю;
+  тести `createOrderAddress`, `defaultAddress`, `shippingFill`. Місто й адреса обов'язкові для замовлення сайту,
+  крім `other`. Помилка невідомого способу — 400 `INVALID_SHIPPING_ADDRESS` з `fields: ['deliveryMethod']`.
+  На dev-базі замовлення з `deliveryType: 'pickup'` переводяться в `deliveryMethod: 'pickup'` при наступному
+  збереженні; до того в адмінці поле способу порожнє.
+  Складність: M. Модель: **Opus 5.5**. Блокується: N5, N6, N9.
+  Файли: див. вище, i18n, `docs/delivery/frontend-novapost-notes.md` (розд. 0, 3, 5В).
+
 ### Відкладено (Q8, Q9: поки вручну)
 
 - [ ] **N10. Створення декларації з адмінки.**
@@ -466,7 +491,8 @@ N5 змінює контракт `POST /orders/create`: старий форма�
 - [ ] **F1. Кабінет: «Мої адреси».** Список до 3 адрес, додати / змінити / видалити, кнопка «Додати»
   неактивна при трьох. Форма: отримувач, телефон, спосіб доставки, місто й відділення з автодоповненням (F2).
 - [ ] **F2. Компонент вибору міста й відділення.** Пошук від 2 символів, debounce, порожній стан і помилка 502.
-- [ ] **F3. Checkout.** Предзаповнення з `/addresses/default`, перемикач збережених адрес, «нова адреса»
+- [ ] **F3. Checkout.** Спершу вибір «Nova Post» / «Інший спосіб (узгоджується з менеджером)» (Q21); для
+  іншого — лише отримувач, телефон, email і коментар. Предзаповнення з `/addresses/default`, перемикач збережених адрес, «нова адреса»
   з прапорцем «зберегти» (прихований при трьох), гість — лише форма. Надсилання `addressId` або нового
   `shippingAddress`. Після переходу — повідомити бекенд, що старий формат можна прибрати.
 - [ ] **F4. Історія замовлень.** ТТН з посиланням на трекінг Nova Post і поточний статус.

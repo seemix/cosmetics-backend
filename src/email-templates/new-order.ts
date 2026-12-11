@@ -74,7 +74,11 @@ export const generateOrderEmailHtml = (order: any, locale: 'ru' | 'ro') => {
         <div style="margin-top: 30px; padding: 15px; background-color: #fdfdfd; border-left: 4px solid #ededed;">
           <h3 style="font-size: 14px; margin: 0 0 10px 0;">${messages.shippingInfo[locale]}</h3>
           <p style="font-size: 13px; margin: 0; color: #555; line-height: 1.4;">
-            <strong>${messages.address[locale]}:</strong> ${order.shippingAddress?.city}, ${order.shippingAddress?.address}<br />
+            ${
+              order.shippingAddress?.deliveryMethod === 'other'
+                ? `${messages.deliveryOther[locale]}<br />`
+                : `<strong>${messages.address[locale]}:</strong> ${order.shippingAddress?.city}, ${order.shippingAddress?.address}<br />`
+            }
             <strong>${messages.phone[locale]}:</strong> ${order.shippingAddress?.phone}<br />
             <strong>${messages.comment[locale]}</strong> ${order.comment || ''}
           </p>

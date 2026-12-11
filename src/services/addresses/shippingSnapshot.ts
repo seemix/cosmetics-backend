@@ -1,10 +1,20 @@
-import { DIVISION_CATEGORIES, usesDivision, type DeliveryType, type DivisionCategory } from '@/collections/Addresses/deliveryTypes'
+import {
+  DELIVERY_TYPES,
+  DIVISION_CATEGORIES,
+  WEB_DELIVERY_METHODS,
+  deliveryMethodOf,
+  usesDivision,
+  type DeliveryMethod,
+  type DeliveryType,
+  type DivisionCategory,
+} from '@/collections/Addresses/deliveryTypes'
 
 /**
  * Знімок адреси доставки в замовленні (В28, N5). Один сервіс для всіх джерел:
  * збереженої адреси клієнта (`addressId`), нової адреси з запиту й старого формату (до F3).
  * Крім полів Nova Post знімок заповнює `name`, `city` і `address` читабельним текстом:
  * Telegram, лист покупцю й накладна працюють з ними без змін.
+ * Спосіб «інший, за узгодженням з менеджером» (Q21) зберігає лише отримувача й контакти.
  */
 
 /** Адреса Nova Post у формі колекції `addresses`: так її надсилає фронтенд і так вона зберігається. */
@@ -23,17 +33,21 @@ export type NovaPostAddress = {
   postalCode?: string
 }
 
-/** Група `orders.shippingAddress` у новому форматі. */
+/** Отримувач без адреси: спосіб `other` (Q21), деталі доставки — у коментарі й у розмові з менеджером. */
+export type RecipientContact = { firstName: string; lastName: string; phone: string }
+
+/** Група `orders.shippingAddress` у новому форматі. Для `other` поля Nova Post порожні. */
 export type ShippingSnapshot = {
   name: string
   phone: string
   email: string
-  city: string
-  address: string
-  deliveryType: DeliveryType
-  country: 'MD'
-  settlementRef: string
-  settlementName: string
+  city: string | null
+  address: string | null
+  deliveryMethod: DeliveryMethod
+  deliveryType: DeliveryType | null
+  country: 'MD' | null
+  settlementRef: string | null
+  settlementName: string | null
   settlementRegion: string | null
   divisionRef: string | null
   divisionNumber: string | null
@@ -54,14 +68,11 @@ export type LegacyShippingAddress = Record<'name' | 'phone' | 'email' | 'city' |
 
 const LEGACY_KEYS = ['name', 'phone', 'email', 'city', 'address'] as const
 
-/** Способи доставки, які приймає сайт. Самовивіз (`pickup`) ставиться лише в адмінці. */
-const WEB_DELIVERY_TYPES: readonly string[] = ['warehouse', 'postomat', 'courier'] satisfies DeliveryType[]
-
 const MAX_LENGTH = 200
 
-/** Новий формат відрізняється від старого наявністю `deliveryType`. */
-export const isNovaPostShippingInput = (raw: unknown): boolean =>
-  Boolean(raw) && typeof raw === 'object' && 'deliveryType' in (raw as object)
+/** Новий формат відрізняється від старого наявністю `deliveryMethod` або `deliveryType`. */
+export const isNewShippingInput = (raw: unknown): boolean =>
+  Boolean(raw) && typeof raw === 'object' && ('deliveryMethod' in (raw as object) || 'deliveryType' in (raw as object))
 
 /** Старий формат передається як раніше, але лише його поля: поля Nova Post з ним не потрапляють у знімок. */
 export const legacyShippingSnapshot = (raw: unknown): LegacyShippingAddress => {
@@ -79,17 +90,22 @@ const clean = (value: unknown): string | undefined => {
 const objectOf = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 
-export type ParsedShippingInput = { ok: true; address: NovaPostAddress } | { ok: false; fields: string[] }
+export type ParsedShippingInput =
+  | { ok: true; method: 'novapost'; address: NovaPostAddress }
+  | { ok: true; method: 'other'; contact: RecipientContact }
+  | { ok: false; fields: string[] }
 
 /** Email з `shippingAddress` запиту (будь-якого формату), якщо він вказаний. */
 export const shippingInputEmail = (raw: unknown): string | undefined => clean(objectOf(raw).email)
 
 /**
- * Перевіряє адресу нового формату з запиту `POST /orders/create` за тими самими правилами,
- * що й колекція `addresses`: обов'язкові поля за способом доставки, категорія пункту за Q17.
+ * Перевіряє адресу нового формату з запиту `POST /orders/create`.
+ * Спосіб (`deliveryMethod`, Q21): `novapost` (за замовчуванням, якщо передано лише `deliveryType`) або `other`.
+ * Для Nova Post — ті самі правила, що й у колекції `addresses`: обов'язкові поля за `deliveryType`,
+ * категорія пункту за Q17. Для `other` — лише отримувач і телефон.
  * Повертає шляхи невалідних полів, щоб фронтенд міг їх підсвітити.
  */
-export const parseNovaPostShippingInput = (raw: unknown): ParsedShippingInput => {
+export const parseShippingInput = (raw: unknown): ParsedShippingInput => {
   const source = objectOf(raw)
   const invalid: string[] = []
   const need = (path: string, value: unknown) => {
@@ -98,8 +114,22 @@ export const parseNovaPostShippingInput = (raw: unknown): ParsedShippingInput =>
     return text ?? ''
   }
 
+  const method = String(source.deliveryMethod ?? 'novapost')
+  if (!(WEB_DELIVERY_METHODS as readonly string[]).includes(method)) {
+    return { ok: false, fields: ['deliveryMethod'] }
+  }
+
+  if (method === 'other') {
+    const contact = {
+      firstName: need('firstName', source.firstName),
+      lastName: need('lastName', source.lastName),
+      phone: need('phone', source.phone),
+    }
+    return invalid.length > 0 ? { ok: false, fields: invalid } : { ok: true, method: 'other', contact }
+  }
+
   const deliveryType = String(source.deliveryType ?? '')
-  if (!WEB_DELIVERY_TYPES.includes(deliveryType)) invalid.push('deliveryType')
+  if (!(DELIVERY_TYPES as readonly string[]).includes(deliveryType)) invalid.push('deliveryType')
   if (source.country !== undefined && source.country !== null && source.country !== 'MD') invalid.push('country')
 
   const firstName = need('firstName', source.firstName)
@@ -143,7 +173,7 @@ export const parseNovaPostShippingInput = (raw: unknown): ParsedShippingInput =>
   }
 
   if (invalid.length > 0) return { ok: false, fields: invalid }
-  return { ok: true, address }
+  return { ok: true, method: 'novapost', address }
 }
 
 /** Збережена адреса (документ `addresses`) у формі для знімка. */
@@ -204,6 +234,7 @@ export const buildShippingSnapshot = (address: NovaPostAddress, email: string): 
     email,
     city: address.settlement.name,
     address: placeLine(address),
+    deliveryMethod: 'novapost',
     deliveryType: address.deliveryType,
     country: 'MD',
     settlementRef: address.settlement.ref,
@@ -219,6 +250,56 @@ export const buildShippingSnapshot = (address: NovaPostAddress, email: string): 
     apartment: courier ? (address.apartment ?? null) : null,
     postalCode: courier ? (address.postalCode ?? null) : null,
   }
+}
+
+/** Поля знімка, що належать лише Nova Post: для іншого способу доставки вони порожні. */
+const NOVA_POST_KEYS = [
+  'deliveryType',
+  'country',
+  'settlementRef',
+  'settlementName',
+  'settlementRegion',
+  'divisionRef',
+  'divisionNumber',
+  'divisionName',
+  'divisionCategory',
+  'divisionAddress',
+  'street',
+  'house',
+  'apartment',
+  'postalCode',
+] as const
+
+const NO_NOVA_POST = Object.fromEntries(NOVA_POST_KEYS.map((key) => [key, null])) as Record<
+  (typeof NOVA_POST_KEYS)[number],
+  null
+>
+
+/** Знімок для способу «інший, за узгодженням з менеджером» (Q21): адреси немає. */
+export const buildOtherShippingSnapshot = (contact: RecipientContact, email: string): ShippingSnapshot => ({
+  name: [contact.firstName, contact.lastName].filter(Boolean).join(' '),
+  phone: contact.phone,
+  email,
+  city: null,
+  address: null,
+  deliveryMethod: 'other',
+  ...NO_NOVA_POST,
+})
+
+/**
+ * Узгоджує спосіб доставки зі знімком замовлення (хук групи `shippingAddress`):
+ * знімок до Q21 отримує `deliveryMethod` з `deliveryType` (`pickup` переходить у спосіб),
+ * а для самовивозу й іншого способу поля Nova Post стираються, щоб після зміни способу в адмінці
+ * не лишалося прихованих даних. `city` і `address` лишаються: у них менеджер може записати домовленість.
+ */
+export const normalizeShippingMethod = <T extends Record<string, unknown>>(snapshot: T): T => {
+  const method = deliveryMethodOf(snapshot)
+  if (!method) return snapshot
+  if (method === 'novapost') {
+    // `pickup` більше не значення `deliveryType`: його місце — у `deliveryMethod`.
+    return { ...snapshot, deliveryMethod: method, ...(snapshot.deliveryType === 'pickup' ? { deliveryType: null } : {}) }
+  }
+  return { ...snapshot, deliveryMethod: method, ...NO_NOVA_POST }
 }
 
 /** Дані для створення документа `addresses` з адреси запиту (`saveAddress`). */

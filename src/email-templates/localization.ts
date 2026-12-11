@@ -63,6 +63,10 @@ export const messages = {
     ru: 'Адрес',
     ro: 'Adresa',
   },
+  deliveryOther: {
+    ru: 'Способ доставки согласует с вами менеджер',
+    ro: 'Metoda de livrare o va stabili managerul împreună cu dumneavoastră',
+  },
   phone: {
     ru: 'Телефон',
     ro: 'Telefon',

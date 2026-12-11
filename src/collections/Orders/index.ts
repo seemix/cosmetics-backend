@@ -31,7 +31,8 @@ import { guardPostedOrder } from '@/collections/Orders/hooks/guardPostedOrder'
 import { touchSourceAddress } from '@/collections/Orders/hooks/touchSourceAddress'
 import { applyShipment } from '@/collections/Orders/hooks/applyShipment'
 import { shipmentField } from '@/collections/Orders/fields/shipment'
-import { usesDivision } from '@/collections/Addresses/deliveryTypes'
+import { deliveryMethodOf, usesDivision } from '@/collections/Addresses/deliveryTypes'
+import { normalizeShippingMethod } from '@/services/addresses/shippingSnapshot'
 import { populatePricesAndTotal } from '@/collections/Orders/hooks/populatePricesAndTotal' // Імпортуємо наш новий хук
 import { adminOnly } from '@/access/adminOnly'
 import { guardSortFields } from '@/hooks/guardSortFields'
@@ -77,9 +78,21 @@ const isWebOrder = (options: { data?: unknown; req?: { context?: Record<string, 
 const addressText: TextFieldValidation = (value, options) =>
   text(value, { ...options, required: isWebOrder(options) })
 
-/** Населений пункт Nova Post є в знімку для будь-якого способу доставки, крім самовивозу. */
-const showSettlement = (siblingData: { deliveryType?: string } | undefined) =>
-  Boolean(siblingData?.deliveryType) && siblingData?.deliveryType !== 'pickup'
+type ShippingSiblings = { deliveryMethod?: string | null; deliveryType?: string | null } | undefined
+
+/** Місто й адреса обов'язкові для замовлення сайту, крім способу «інший» (Q21): там адреси немає. */
+const placeText: TextFieldValidation = (value, options) =>
+  text(value, {
+    ...options,
+    required: isWebOrder(options) && deliveryMethodOf(options.siblingData as ShippingSiblings) !== 'other',
+  })
+
+const isNovaPost = (siblingData: ShippingSiblings) => deliveryMethodOf(siblingData) === 'novapost'
+
+/** Населений пункт Nova Post є в знімку для будь-якого способу доставки Nova Post. */
+const showSettlement = (siblingData: ShippingSiblings) => isNovaPost(siblingData) && Boolean(siblingData?.deliveryType)
+
+const showDivision = (siblingData: ShippingSiblings) => isNovaPost(siblingData) && usesDivision(siblingData?.deliveryType)
 
 const addressEmail =(value: string | null | undefined, options: Parameters<typeof email>[1]) =>
   email(value, { ...options, required: isWebOrder(options) })
@@ -316,6 +329,11 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       name: 'shippingAddress',
       label: label('custom:field:shippingAddress'),
       type: 'group',
+      hooks: {
+        beforeValidate: [
+          ({ value }) => (value && typeof value === 'object' ? normalizeShippingMethod(value as Record<string, unknown>) : value),
+        ],
+      },
       fields: [
         { name: 'name', label: label('custom:field:fullName'), type: 'text', validate: addressText },
         {
@@ -325,10 +343,22 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
             { name: 'email', label: label('custom:field:email'), type: 'email', validate: addressEmail, admin: { width: '50%' } },
           ],
         },
+        // Спосіб доставки (Q21): спочатку Nova Post / інший / самовивіз, для Nova Post — тип доставки.
         // Знімок адреси Nova Post (В28, N5). У старих замовленнях і в старому форматі запиту поля порожні.
         {
           type: 'row',
           fields: [
+            {
+              name: 'deliveryMethod',
+              label: label('custom:field:deliveryMethod'),
+              type: 'select',
+              options: [
+                { label: label('custom:option:deliveryNovaPost'), value: 'novapost' },
+                { label: label('custom:option:deliveryOther'), value: 'other' },
+                { label: label('custom:option:deliveryPickup'), value: 'pickup' },
+              ],
+              admin: { width: '33%' },
+            },
             {
               name: 'deliveryType',
               label: label('custom:field:deliveryType'),
@@ -337,16 +367,15 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
                 { label: label('custom:option:deliveryWarehouse'), value: 'warehouse' },
                 { label: label('custom:option:deliveryPostomat'), value: 'postomat' },
                 { label: label('custom:option:deliveryCourier'), value: 'courier' },
-                { label: label('custom:option:deliveryPickup'), value: 'pickup' },
               ],
-              admin: { width: '50%' },
+              admin: { width: '34%', condition: (_, siblingData) => isNovaPost(siblingData) },
             },
             {
               name: 'country',
               label: label('custom:field:country'),
               type: 'select',
               options: [{ label: label('custom:option:countryMoldova'), value: 'MD' }],
-              admin: { width: '50%', condition: (_, siblingData) => showSettlement(siblingData) },
+              admin: { width: '33%', condition: (_, siblingData) => showSettlement(siblingData) },
             },
           ],
         },
@@ -372,7 +401,7 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
         },
         {
           type: 'row',
-          admin: { condition: (_, siblingData) => usesDivision(siblingData?.deliveryType) },
+          admin: { condition: (_, siblingData) => showDivision(siblingData) },
           fields: [
             { name: 'divisionName', label: label('custom:field:division'), type: 'text', admin: { width: '40%' } },
             { name: 'divisionNumber', label: label('custom:term:number'), type: 'text', admin: { width: '20%' } },
@@ -395,11 +424,11 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
           name: 'divisionAddress',
           label: label('custom:field:divisionAddress'),
           type: 'text',
-          admin: { condition: (_, siblingData) => usesDivision(siblingData?.deliveryType) },
+          admin: { condition: (_, siblingData) => showDivision(siblingData) },
         },
         {
           type: 'row',
-          admin: { condition: (_, siblingData) => siblingData?.deliveryType === 'courier' },
+          admin: { condition: (_, siblingData) => isNovaPost(siblingData) && siblingData?.deliveryType === 'courier' },
           fields: [
             { name: 'street', label: label('custom:field:street'), type: 'text', admin: { width: '40%' } },
             { name: 'house', label: label('custom:field:house'), type: 'text', admin: { width: '20%' } },
@@ -408,8 +437,9 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
           ],
         },
         // Читабельний текст адреси: для нового формату його складає `buildShippingSnapshot`.
-        { name: 'city', label: label('custom:field:city'), type: 'text', validate: addressText },
-        { name: 'address', label: label('custom:field:address'), type: 'text', validate: addressText },
+        // Для іншого способу й самовивозу тут можна записати домовленість з клієнтом.
+        { name: 'city', label: label('custom:field:city'), type: 'text', validate: placeText },
+        { name: 'address', label: label('custom:field:address'), type: 'text', validate: placeText },
       ],
     },
     {

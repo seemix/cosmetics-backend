@@ -20,10 +20,15 @@ export function buildTelegramMessage(
   const phone = shippingAddress?.phone?.trim() ?? ''
   const phoneText = phone.startsWith('+373') ? phone : `+373${phone}`
 
-  const delivery = [shippingAddress?.city, shippingAddress?.address]
+  const place = [shippingAddress?.city, shippingAddress?.address]
     .map((part) => part?.trim())
     .filter(Boolean)
     .join(', ')
+  // Інший спосіб (Q21): адреси немає, менеджер узгоджує доставку з клієнтом.
+  const delivery =
+    shippingAddress?.deliveryMethod === 'other'
+      ? ['Другой способ — по согласованию с менеджером', place].filter(Boolean).join('\n')
+      : place
 
   return `
 <b>🛒 Новый заказ №${orderNumber}</b>

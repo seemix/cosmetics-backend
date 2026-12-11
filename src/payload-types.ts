@@ -235,7 +235,8 @@ export interface Order {
     name?: string | null;
     phone?: string | null;
     email?: string | null;
-    deliveryType?: ('warehouse' | 'postomat' | 'courier' | 'pickup') | null;
+    deliveryMethod?: ('novapost' | 'other' | 'pickup') | null;
+    deliveryType?: ('warehouse' | 'postomat' | 'courier') | null;
     country?: 'MD' | null;
     settlementName?: string | null;
     settlementRegion?: string | null;
@@ -1378,6 +1379,7 @@ export interface OrdersSelect<T extends boolean = true> {
         name?: T;
         phone?: T;
         email?: T;
+        deliveryMethod?: T;
         deliveryType?: T;
         country?: T;
         settlementName?: T;

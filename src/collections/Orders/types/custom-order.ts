@@ -15,7 +15,9 @@ export type ShippingAddress = {
   /** Читабельний текст: у новому форматі його складає `buildShippingSnapshot` зі знімка Nova Post. */
   city: string
   address: string
-  deliveryType?: 'warehouse' | 'postomat' | 'courier' | 'pickup' | null
+  /** Спосіб доставки (Q21); для `other` адреси немає — її узгоджує менеджер. */
+  deliveryMethod?: 'novapost' | 'pickup' | 'other' | null
+  deliveryType?: 'warehouse' | 'postomat' | 'courier' | null
   settlementName?: string | null
   divisionName?: string | null
   divisionNumber?: string | null

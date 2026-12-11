@@ -104,7 +104,40 @@ describe('GET /addresses/default (N6)', () => {
     const { body } = await callDefault(user)
 
     expect(body.addressId).toBeNull()
-    expect(body.address).toMatchObject({ name: 'Ana Popescu', deliveryType: 'warehouse', divisionRef: '1835000' })
+    expect(body.address).toMatchObject({
+      name: 'Ana Popescu',
+      deliveryMethod: 'novapost',
+      deliveryType: 'warehouse',
+      divisionRef: '1835000',
+    })
+  })
+
+  it('інший спосіб доставки в останньому замовленні — знімок без адреси (Q21)', async () => {
+    const user = await data.user()
+    await savedAddress(user.id)
+    await order(user, {
+      shippingAddress: { deliveryMethod: 'other', firstName: 'Ana', lastName: 'Rusu', phone: '+37360000002' },
+    })
+
+    const { body } = await callDefault(user)
+
+    expect(body.addressId).toBeNull()
+    expect(body.address).toMatchObject({ deliveryMethod: 'other', name: 'Ana Rusu', phone: '+37360000002' })
+    expect(body.address.deliveryType ?? null).toBeNull()
+  })
+
+  it('самовивіз з адмінки не враховується (Q21)', async () => {
+    const user = await data.user()
+    const address = await savedAddress(user.id)
+    await order(user, { addressId: address.id })
+    const pickup = await order(user, { shippingAddress: legacyAddress })
+    await payload.update({
+      collection: 'orders',
+      id: pickup.id,
+      data: { shippingAddress: { ...pickup.shippingAddress, deliveryMethod: 'pickup' } },
+    })
+
+    expect((await callDefault(user)).body.addressId).toBe(String(address.id))
   })
 
   it('замовлення старого формату — його знімок', async () => {

@@ -1,6 +1,7 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 
 import { checkRole } from '@/access/utilities'
+import { normalizeShippingMethod } from '@/services/addresses/shippingSnapshot'
 
 /** Знімок вважається порожнім, якщо в замовленні не заповнено жодного поля адреси. */
 const hasValues = (snapshot: object | null | undefined): boolean =>
@@ -11,8 +12,9 @@ const respond = (addressId: string | null, address: object | null) =>
 
 /**
  * Адреса за замовчуванням для предзаповнення checkout (В28, Q6, N6):
- * 1. останнє нескасоване замовлення клієнта: збережена адреса `sourceAddress`, якщо вона ще є
- *    й належить клієнту, інакше знімок `shippingAddress` без `addressId`;
+ * 1. останнє нескасоване замовлення клієнта, крім самовивозу: збережена адреса `sourceAddress`, якщо вона ще є
+ *    й належить клієнту, інакше знімок `shippingAddress` без `addressId` (для способу `other` (Q21) —
+ *    знімок з `deliveryMethod: 'other'` і контактами, без адреси);
  * 2. замовлень (або адреси в останньому) немає — збережена адреса, яку використано чи створено останньою;
  * 3. нічого немає — `{ addressId: null, address: null }`.
  * Умови за `customer` задані явно: без параметра admin і manager теж отримують лише свою адресу.
@@ -49,7 +51,14 @@ export const getDefaultAddress: Endpoint = {
 
     const { docs: orders } = await req.payload.find({
       collection: 'orders',
-      where: { and: [{ customer: { equals: customerId } }, { status: { not_equals: 'cancelled' } }] },
+      // Самовивіз з магазину (лише адмінка, Q21) не є доставкою: такі замовлення пропускаються.
+      where: {
+        and: [
+          { customer: { equals: customerId } },
+          { status: { not_equals: 'cancelled' } },
+          { 'shippingAddress.deliveryMethod': { not_equals: 'pickup' } },
+        ],
+      },
       sort: '-createdAt',
       limit: 1,
       pagination: false,
@@ -76,7 +85,8 @@ export const getDefaultAddress: Endpoint = {
         if (docs[0]) return respond(docs[0].id, docs[0])
       }
 
-      if (hasValues(order.shippingAddress)) return respond(null, order.shippingAddress ?? null)
+      // Знімок до Q21 отримує `deliveryMethod` так само, як при збереженні замовлення.
+      if (hasValues(order.shippingAddress)) return respond(null, normalizeShippingMethod({ ...order.shippingAddress }))
     }
 
     // «Найбільший lastUsedAt/createdAt»: для ще не використаної адреси датою є її створення.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { fromDivision, fromSavedAddress, fromSettlement, fromSnapshot } from '@/collections/Orders/components/shippingFill'
+import { normalizeShippingMethod } from '@/services/addresses/shippingSnapshot'
 
 /** N9 (В28): які поля форма замовлення в адмінці заповнює адресою клієнта. */
 
@@ -35,6 +36,7 @@ describe('підстановка адреси в замовлення (N9)', () 
       'shippingAddress.city': 'Chișinău',
       'shippingAddress.address': 'Oficiu nr.1, №1',
       'shippingAddress.divisionRef': '1835000',
+      'shippingAddress.deliveryMethod': 'novapost',
       'shippingAddress.street': null,
     })
   })
@@ -58,6 +60,26 @@ describe('підстановка адреси в замовлення (N9)', () 
       'shippingAddress.city': 'Orhei',
       'shippingAddress.address': 'str. Vasile Lupu 2',
     })
+  })
+
+  it('знімок до Q21 отримує спосіб доставки з deliveryType', () => {
+    expect(fromSnapshot({ deliveryType: 'warehouse', divisionRef: '1' }, user)).toMatchObject({
+      'shippingAddress.deliveryMethod': 'novapost',
+      'shippingAddress.deliveryType': 'warehouse',
+      'shippingAddress.divisionRef': '1',
+    })
+    expect(fromSnapshot({ deliveryType: 'pickup', city: 'Orhei' }, user)).toMatchObject({
+      'shippingAddress.deliveryMethod': 'pickup',
+      'shippingAddress.deliveryType': null,
+      'shippingAddress.city': 'Orhei',
+    })
+  })
+
+  it('інший спосіб стирає поля Nova Post, домовленість у city/address лишається (Q21)', () => {
+    expect(
+      normalizeShippingMethod({ deliveryMethod: 'other', deliveryType: 'courier', street: 'X', address: 'таксі' }),
+    ).toMatchObject({ deliveryMethod: 'other', deliveryType: null, street: null, address: 'таксі' })
+    expect(normalizeShippingMethod({ name: 'Ana', city: 'Orhei' })).toEqual({ name: 'Ana', city: 'Orhei' })
   })
 
   it('нове місто стирає пункт видачі попереднього', () => {
