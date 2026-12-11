@@ -8,6 +8,7 @@ import { collectionLabels, customT, description, label, localized } from '@/i18n
 
 import { createAddresses, deleteAddresses, readOrUpdateAddresses } from './access'
 import { DIVISION_CATEGORIES, usesDivision } from './deliveryTypes'
+import { getDefaultAddress } from './endpoints/getDefaultAddress'
 import { assignAddressCustomer } from './hooks/assignAddressCustomer'
 import { enforceAddressLimit } from './hooks/enforceAddressLimit'
 import { normalizeAddress } from './hooks/normalizeAddress'
@@ -192,6 +193,7 @@ export const AddressesCollection: CollectionOverride = ({ defaultCollection }) =
       admin: { position: 'sidebar', readOnly: true, date: { pickerAppearance: 'dayAndTime' } },
     },
   ],
+  endpoints: [getDefaultAddress],
   hooks: {
     beforeOperation: [guardSortFields],
     // Порядок важливий: ліміт рахується для клієнта, якого поставив assignAddressCustomer.

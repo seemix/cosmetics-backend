@@ -339,7 +339,12 @@ N5 змінює контракт `POST /orders/create`: старий форма�
   Тести: addressId чужої адреси — 404; новий формат; старий формат; saveAddress при ліміті; lastUsedAt.
   ```
 
-- [ ] **N6. Адреса за замовчуванням.**
+- [x] **N6. Адреса за замовчуванням.** Виконано 2026-12-11:
+  `src/collections/Addresses/endpoints/getDefaultAddress.ts`, тести `tests/int/defaultAddress.int.spec.ts`.
+  Форма `address` залежить від `addressId`: є id — документ `addresses` (`firstName`, `settlement{}`, `division{}`);
+  `null` — знімок `orders.shippingAddress` (`name`, `settlementName`, `divisionRef`…, у старих замовленнях лише
+  `name/phone/email/city/address`). Врахувати в N9, N12 і F3. Якщо в останньому замовленні адреси немає взагалі,
+  береться збережена адреса клієнта.
   Складність: S. Модель: **Sonnet 5.5**. Блокується: N5, Q6.
   Файли: новий ендпоінт у `src/collections/Addresses/endpoints`, тести.
 

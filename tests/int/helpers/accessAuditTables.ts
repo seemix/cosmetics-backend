@@ -240,6 +240,13 @@ export const ENDPOINTS: EndpointCase[] = [
     expect: everyone(400),
   },
   {
+    key: 'GET /addresses/default',
+    access: 'auth',
+    why: 'N6 (В28): адреса за замовчуванням для checkout, лише власна (customer = req.user.id)',
+    request: () => ({ method: 'GET', path: '/addresses/default' }),
+    expect: authed(200),
+  },
+  {
     key: 'GET /stock/cache-check',
     access: 'admin',
     why: 'службова перевірка кешу залишків, лише admin',
@@ -691,6 +698,10 @@ const MISSING = 'ffffffffffffffffffffffff'
 export type LocalApiClass = 'own' | 'checked' | 'public' | 'staff' | 'admin' | 'service' | `FINDING-${number}`
 
 export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
+  // N6: усі три вибірки обмежені customer = req.user.id, параметрів запиту ендпоінт не читає.
+  'collections/Addresses/endpoints/getDefaultAddress.ts:find:orders#1': 'own',
+  'collections/Addresses/endpoints/getDefaultAddress.ts:find:addresses#1': 'own',
+  'collections/Addresses/endpoints/getDefaultAddress.ts:find:addresses#2': 'own',
   'collections/Brands/endpoints/getBrandInfo.ts:find:brands#1': 'public',
   'collections/Carts/endpoints/addCartItem.ts:update:carts#1': 'own',
   'collections/Carts/endpoints/clearCart.ts:find:carts#1': 'own',
