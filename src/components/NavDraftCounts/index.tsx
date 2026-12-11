@@ -4,11 +4,7 @@ import { useConfig, useDocumentEvents } from '@payloadcms/ui'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
-/** Які документи вважаються непроведеними; скасовані й сторновані не рахуються. */
-const COUNTERS = [
-  { slug: 'orders', query: 'where[status][in]=pending,backorder' },
-  { slug: 'stock-transfers', query: 'where[status][equals]=draft' },
-]
+import { DRAFT_COUNTERS } from '@/utilities/draftCounters'
 
 /**
  * « (N)» після назв «Замовлення» й «Переміщення запасів» у бічному меню (`admin.components.afterNavLinks`).
@@ -29,8 +25,8 @@ export const NavDraftCounts = () => {
   useEffect(() => {
     const controller = new AbortController()
 
-    const load = async ({ slug, query }: (typeof COUNTERS)[number]) => {
-      const response = await fetch(`${api}/${slug}/count?${query}`, {
+    const load = async ({ slug, statuses }: (typeof DRAFT_COUNTERS)[number]) => {
+      const response = await fetch(`${api}/${slug}/count?where[status][in]=${statuses.join(',')}`, {
         credentials: 'include',
         signal: controller.signal,
       })
@@ -39,7 +35,7 @@ export const NavDraftCounts = () => {
       return [slug, body.totalDocs ?? 0] as const
     }
 
-    Promise.all(COUNTERS.map(load))
+    Promise.all(DRAFT_COUNTERS.map(load))
       .then((entries) => setCounts(Object.fromEntries(entries)))
       // Лічильник допоміжний: при помилці чи скасованому запиті меню лишається як є.
       .catch(() => {})
@@ -48,7 +44,7 @@ export const NavDraftCounts = () => {
   }, [api, pathname, mostRecentUpdate])
 
   const base = `${admin === '/' ? '' : admin}/collections`
-  const css = COUNTERS.filter(({ slug }) => counts[slug])
+  const css = DRAFT_COUNTERS.filter(({ slug }) => counts[slug])
     .map(
       ({ slug }) =>
         `#nav-${slug} .nav__link-label::after, a[href="${base}/${slug}"] .nav__link-label::after { content: " (${counts[slug]})"; }`,

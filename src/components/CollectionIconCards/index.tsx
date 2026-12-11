@@ -1,10 +1,11 @@
 import { getTranslation } from '@payloadcms/translations'
 import { Button, Card } from '@payloadcms/ui'
 import { getNavGroups, getVisibleEntities } from '@payloadcms/ui/shared'
-import { EntityType, getAccessResults, type WidgetServerProps } from 'payload'
+import { EntityType, getAccessResults, type PayloadRequest, type WidgetServerProps } from 'payload'
 import { formatAdminURL } from 'payload/shared'
 import { DynamicIcon } from 'payload-sidebar-plugin/components'
 
+import { DRAFT_COUNTERS } from '@/utilities/draftCounters'
 import { sidebarGroupOrder } from '@/utilities/sidebarGroupOrder'
 import { SIDEBAR_ICONS } from '@/utilities/sidebarIcons'
 
@@ -13,8 +14,30 @@ const CARD_GAP = 12
 const CARD_WIDTH = `calc((100% - ${CARD_GAP * 4}px) / 5)`
 
 /**
+ * Кількість непроведених документів за slug колекції. Рахує з правами користувача, як і бічне меню:
+ * manager бачить кількість лише своїх переміщень (В26).
+ */
+const countDrafts = async (req: PayloadRequest, visibleSlugs: Set<string>) => {
+  const entries = await Promise.all(
+    DRAFT_COUNTERS.filter(({ slug }) => visibleSlugs.has(slug)).map(async ({ slug, statuses }) => {
+      const { totalDocs } = await req.payload.count({
+        collection: slug,
+        overrideAccess: false,
+        req,
+        where: { status: { in: [...statuses] } },
+      })
+
+      return [slug, totalDocs] as const
+    }),
+  )
+
+  return Object.fromEntries<number | undefined>(entries)
+}
+
+/**
  * Віджет дашборда «Колекції»: те саме, що стандартний `collections`, але з іконкою перед назвою
- * (ті самі іконки, що в бічному меню) і групами в порядку бічного меню.
+ * (ті самі іконки, що в бічному меню) і групами в порядку бічного меню. Після назв «Замовлення»
+ * й «Переміщення запасів» — кількість непроведених документів.
  */
 export const CollectionIconCards = async ({ req }: WidgetServerProps) => {
   const { i18n, payload } = req
@@ -25,6 +48,10 @@ export const CollectionIconCards = async ({ req }: WidgetServerProps) => {
   const visibleEntities = getVisibleEntities({ req })
   const navGroups = getNavGroups(permissions, visibleEntities, payload.config, i18n).sort(
     (a, b) => (sidebarGroupOrder[String(a.label)] ?? 50) - (sidebarGroupOrder[String(b.label)] ?? 50),
+  )
+  const draftCounts = await countDrafts(
+    req,
+    new Set(navGroups.flatMap(({ entities }) => entities.map(({ slug }) => String(slug)))),
   )
 
   return (
@@ -62,7 +89,7 @@ export const CollectionIconCards = async ({ req }: WidgetServerProps) => {
                       (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
                           <DynamicIcon name={SIDEBAR_ICONS[slug] ?? 'file'} size={20} style={{ flex: 'none', opacity: 0.7 }} />
-                          {title}
+                          {draftCounts[slug] ? `${title} (${draftCounts[slug]})` : title}
                         </span>
                       ) as unknown as string
                     }
