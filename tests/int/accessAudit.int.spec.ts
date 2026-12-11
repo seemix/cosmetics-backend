@@ -619,7 +619,7 @@ describe('F. mass assignment', () => {
 
   const dangerousOrder = (fxProduct: string) => ({
     items: [{ product: fxProduct, quantity: 1, price: 1 }],
-    shippingAddress: { name: 'T', phone: '1', email: 'b@example.test', city: 'C', address: 'A' },
+    shippingAddress: { deliveryMethod: 'other', firstName: 'T', lastName: 'T', phone: '1', email: 'b@example.test' },
     total: 1, discount: 99, status: 'shipped', warehouse: 'x', manager: '', source: 'admin', createdBy: '',
     accounting: { cogsBani: 1, revenueBani: 1, stockPostedAt: '2001-01-01T00:00:00.000Z' },
     paidBani: 100, paymentState: 'paid', customer: '', orderNumber: '1', telegramMessageId: 'z',
@@ -663,7 +663,7 @@ describe('F. mass assignment', () => {
   it('createOrder: відповідь містить лише id, номер і позиції без внутрішніх полів', async () => {
     const response = await ctx.http('POST', '/orders/create', 'guest', {
       items: [{ product: f.pub, quantity: 1 }],
-      shippingAddress: { name: 'T', phone: '1', email: 'b@example.test', city: 'C', address: 'A' },
+      shippingAddress: { deliveryMethod: 'other', firstName: 'T', lastName: 'T', phone: '1', email: 'b@example.test' },
     })
     expect(response.status).toBe(201)
     orderIds.push(String(response.body.order.id))
@@ -1186,7 +1186,7 @@ describe('K. публічні відповіді не розкривають в�
   })
 
   it('повідомлення про помилки публічних ендпоінтів без id, шляхів і стеку', async () => {
-    const address = { name: 'T', phone: '1', email: 'b@example.test', city: 'C', address: 'A' }
+    const address = { deliveryMethod: 'other', firstName: 'T', lastName: 'T', phone: '1', email: 'b@example.test' }
     const cases: Array<[string, string, unknown]> = [
       ['POST', '/orders/create', { items: [{ product: MISSING_ID, quantity: 1 }], shippingAddress: address }],
       ['POST', '/orders/create', { items: [{ product: { $ne: null }, quantity: 1 }], shippingAddress: address }],
@@ -1211,7 +1211,7 @@ describe('K. публічні відповіді не розкривають в�
       await ctx.payload.updateGlobal({ slug: 'accounting-settings', data: { stockControlEnabled: true, defaultWebWarehouse: f.warehouse } as never })
       const response = await ctx.http('POST', '/orders/create', 'guest', {
         items: [{ product: f.pub2, quantity: 5 }],
-        shippingAddress: { name: 'T', phone: '1', email: 'b@example.test', city: 'C', address: 'A' },
+        shippingAddress: { deliveryMethod: 'other', firstName: 'T', lastName: 'T', phone: '1', email: 'b@example.test' },
       })
       expect(response.status).toBe(409)
       expect(response.body.code).toBe('INSUFFICIENT_STOCK')
@@ -1317,7 +1317,7 @@ describe('[FINDING-1] wholesale і brandDiscounts задає сам клієнт
     await ctx.http('PATCH', `/users/${user.id}`, user, { wholesale: true })
     const response = await ctx.http('POST', '/orders/create', user, {
       items: [{ product: f.pub, quantity: 1 }],
-      shippingAddress: { name: 'T', phone: '1', email: 'b@example.test', city: 'C', address: 'A' },
+      shippingAddress: { deliveryMethod: 'other', firstName: 'T', lastName: 'T', phone: '1', email: 'b@example.test' },
     })
     if (response.body?.order?.id) orderIds.push(String(response.body.order.id))
     const saved = await ctx.payload.findByID({ collection: 'orders', id: response.body.order.id, depth: 0, overrideAccess: true })
@@ -1440,7 +1440,7 @@ describe('[FINDING-7] sort за полями без права читання в
 describe('[FINDING-8] createOrder не перевіряє кількість (від’ємна, дробова)', () => {
   const place = async (items: Array<{ product: string; quantity: number }>) => {
     const response = await ctx.http('POST', '/orders/create', 'guest', {
-      items, shippingAddress: { name: 'T', phone: '1', email: 'b@example.test', city: 'C', address: 'A' },
+      items, shippingAddress: { deliveryMethod: 'other', firstName: 'T', lastName: 'T', phone: '1', email: 'b@example.test' },
     })
     if (response.body?.order?.id) orderIds.push(String(response.body.order.id))
     return response
@@ -1483,7 +1483,7 @@ describe('[FINDING-9] неопубліковані товари доступні
   it('чернетку не можна замовити', async () => {
     const response = await ctx.http('POST', '/orders/create', 'guest', {
       items: [{ product: f.draft, quantity: 1 }],
-      shippingAddress: { name: 'T', phone: '1', email: 'b@example.test', city: 'C', address: 'A' },
+      shippingAddress: { deliveryMethod: 'other', firstName: 'T', lastName: 'T', phone: '1', email: 'b@example.test' },
     })
     if (response.body?.order?.id) orderIds.push(String(response.body.order.id))
     expect(response.status).toBeGreaterThanOrEqual(400)
@@ -1512,7 +1512,7 @@ describe('[FINDING-11] 409 при нестачі: гість без кілько
       await ctx.payload.updateGlobal({ slug: 'accounting-settings', data: { stockControlEnabled: true, defaultWebWarehouse: f.warehouse } as never })
       return await ctx.http('POST', '/orders/create', who, {
         items: [{ product: f.pub2, quantity: requested }],
-        shippingAddress: { name: 'T', phone: '1', email: 'b@example.test', city: 'C', address: 'A' },
+        shippingAddress: { deliveryMethod: 'other', firstName: 'T', lastName: 'T', phone: '1', email: 'b@example.test' },
       })
     } finally {
       await ctx.payload.updateGlobal({

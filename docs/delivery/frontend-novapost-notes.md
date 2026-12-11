@@ -3,8 +3,9 @@
 Дата: 2026-12-11. Описано за фактичним кодом бекенду (задачі N1–N9 у `docs/delivery/novapost-plan.md`).
 Значення в прикладах узяті з тестів `tests/int`; `<…>` — те, що генерує сервер.
 
-**Коротко:** старий формат `shippingAddress` у `POST /api/orders/create` ще працює, тож бекенд можна
-викотити раніше за фронтенд. Коли фронтенд перейде на новий формат (F3), повідомте бекенд.
+**Коротко:** фронтенд перейшов на новий формат (F3), тож старий формат `shippingAddress` у
+`POST /api/orders/create` (`name`, `city`, `address` без способу доставки) прибрано: такий запит отримує 400
+`INVALID_SHIPPING_ADDRESS`. Бекенд з цією зміною можна викочувати лише після фронтенду з F3.
 
 | Метод | Шлях | Хто | Для чого | Задача фронтенду |
 |---|---|---|---|---|
@@ -239,7 +240,7 @@ Checkout пропонує вибір у два кроки:
 
 ## 5. Замовлення: `POST /api/orders/create`
 
-`items`, `paymentType`, `comment`, `SRL`, `promoCode` — без змін. Адреса передається одним із чотирьох способів.
+`items`, `paymentType`, `comment`, `SRL`, `promoCode` — без змін. Адреса передається одним із трьох способів.
 
 ### А. Збережена адреса
 
@@ -268,8 +269,7 @@ Checkout пропонує вибір у два кроки:
 }
 ```
 
-- Новий формат сервер розпізнає за наявністю `deliveryMethod` або `deliveryType`.
-- `deliveryMethod: "novapost"` можна не передавати: з одним `deliveryType` це теж Nova Post.
+- `deliveryMethod: "novapost"` можна не передавати: без `deliveryMethod` адреса вважається адресою Nova Post.
 - `email`: гість передає обов'язково; авторизованому, якщо не передано, береться з акаунта.
 - Кожен рядок — не довший за 200 символів, інакше поле вважається незаповненим.
 - `saveAddress: true` — зберегти адресу клієнту.
@@ -295,22 +295,12 @@ Checkout пропонує вибір у два кроки:
 - `saveAddress: true` нічого не зберігає (`addressSaved: false`).
 - Покупцю в листі замість адреси пишеться, що спосіб доставки узгодить менеджер.
 
-### Г. Старий формат (тимчасово, до переходу фронтенду)
+### Старий формат прибрано
 
-```json
-{
-  "items": [{ "product": "<id>", "quantity": 1 }],
-  "shippingAddress": {
-    "name": "Test",
-    "phone": "+37360000000",
-    "email": "buyer@example.test",
-    "city": "Chisinau",
-    "address": "Str. 1"
-  }
-}
-```
-
-Працює як раніше. Без `deliveryMethod` і `deliveryType` будь-які поля Nova Post ігноруються.
+`shippingAddress` з `name`, `city`, `address` без способу доставки більше не приймається: його поля
+перевіряються як адреса Nova Post, тож відповідь — 400 `INVALID_SHIPPING_ADDRESS` з
+`fields: ["deliveryType", "firstName", "lastName", "settlement.ref", "settlement.name", …]`.
+Старі замовлення з таким знімком у базі лишаються (див. розділ 3).
 
 ### Відповідь 201
 
@@ -320,14 +310,14 @@ Checkout пропонує вибір у два кроки:
 
 `addressSaved` є лише тоді, коли передано `saveAddress: true`. `false` означає, що **замовлення створене**,
 а адресу не збережено (вже три адреси, гість, `label` довший за 50 символів тощо). Це не помилка оформлення.
-Разом з `addressId` або старим форматом `saveAddress` нічого не зберігає.
+Разом з `addressId` `saveAddress` нічого не зберігає.
 
 ### Помилки, пов'язані з адресою
 
 | Статус | Тіло | Коли |
 |---|---|---|
 | 400 | `{ "error": "Shipping address is required" }` | немає ні `addressId`, ні `shippingAddress` |
-| 400 | `{ "error": "Invalid shipping address", "code": "INVALID_SHIPPING_ADDRESS", "fields": [...] }` | новий формат заповнений неправильно |
+| 400 | `{ "error": "Invalid shipping address", "code": "INVALID_SHIPPING_ADDRESS", "fields": [...] }` | адреса заповнена неправильно або в старому форматі |
 | 404 | `{ "error": "Address not found", "code": "ADDRESS_NOT_FOUND" }` | адреса чужа, видалена або запит від гостя |
 
 `fields` — шляхи полів для підсвічування, наприклад `["house", "email"]` або `["phone", "settlement.ref"]`.

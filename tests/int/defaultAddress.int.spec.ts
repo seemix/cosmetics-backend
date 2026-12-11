@@ -5,7 +5,13 @@ import { getDefaultAddress } from '@/collections/Addresses/endpoints/getDefaultA
 import config from '@/payload.config'
 
 import { makeRequest, TestData } from './helpers/fixtures'
-import { callCreateOrder, loadOrder, shippingAddress as legacyAddress, silenceSideEffects } from './helpers/orderCall'
+import {
+  callCreateOrder,
+  legacyShippingSnapshot,
+  loadOrder,
+  shippingAddress as otherAddress,
+  silenceSideEffects,
+} from './helpers/orderCall'
 
 /** N6 (В28, Q6): `GET /addresses/default` — предзаповнення checkout. */
 
@@ -130,11 +136,14 @@ describe('GET /addresses/default (N6)', () => {
     const user = await data.user()
     const address = await savedAddress(user.id)
     await order(user, { addressId: address.id })
-    const pickup = await order(user, { shippingAddress: legacyAddress })
+    const pickup = await order(user, { shippingAddress: otherAddress })
     await payload.update({
       collection: 'orders',
       id: pickup.id,
-      data: { shippingAddress: { ...pickup.shippingAddress, deliveryMethod: 'pickup' } },
+      // Для самовивозу місто й адреса обов'язкові: менеджер записує в них домовленість.
+      data: {
+        shippingAddress: { ...pickup.shippingAddress, deliveryMethod: 'pickup', city: 'Chisinau', address: 'Str. 1' },
+      },
     })
 
     expect((await callDefault(user)).body.addressId).toBe(String(address.id))
@@ -142,12 +151,19 @@ describe('GET /addresses/default (N6)', () => {
 
   it('замовлення старого формату — його знімок', async () => {
     const user = await data.user()
-    await order(user, { shippingAddress: legacyAddress })
+    // Запит старого формату прибрано (F3), але такі замовлення лишились у базі: знімок пишемо напряму.
+    const old = await order(user, { shippingAddress: otherAddress })
+    await payload.update({
+      collection: 'orders',
+      id: old.id,
+      data: { shippingAddress: { ...legacyShippingSnapshot, deliveryMethod: null } } as never,
+    })
 
     const { body } = await callDefault(user)
 
     expect(body.addressId).toBeNull()
-    expect(body.address).toMatchObject(legacyAddress)
+    expect(body.address).toMatchObject(legacyShippingSnapshot)
+    expect(body.address.deliveryMethod ?? null).toBeNull()
   })
 
   it('адресу з останнього замовлення видалено — знімок', async () => {

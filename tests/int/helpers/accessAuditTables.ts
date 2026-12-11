@@ -636,7 +636,7 @@ export const ENDPOINTS: EndpointCase[] = [
       path: '/orders/create',
       body: {
         items: [{ product: fx.productId, quantity: 1 }],
-        shippingAddress: { name: 'Audit', phone: '+37360000000', email: 'audit@example.test', city: 'Chisinau', address: 'Str. 1' },
+        shippingAddress: { deliveryMethod: 'other', firstName: 'Audit', lastName: 'Audit', phone: '+37360000000', email: 'audit@example.test' },
       },
     }),
     expect: everyone(201),

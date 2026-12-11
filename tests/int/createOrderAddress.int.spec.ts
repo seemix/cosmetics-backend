@@ -4,9 +4,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import config from '@/payload.config'
 
 import { TestData } from './helpers/fixtures'
-import { callCreateOrder, loadOrder, shippingAddress as legacyAddress, silenceSideEffects } from './helpers/orderCall'
+import { callCreateOrder, legacyShippingSnapshot, loadOrder, silenceSideEffects } from './helpers/orderCall'
 
-/** N5 (В28): адреса доставки в `POST /orders/create` — addressId, новий формат, старий формат, saveAddress. */
+/** N5 (В28): адреса доставки в `POST /orders/create` — addressId, новий формат, saveAddress; старий формат — 400. */
 
 let payload: Payload
 let data: TestData
@@ -263,19 +263,17 @@ describe('createOrder: адреса Nova Post (N5)', () => {
     })
   })
 
-  describe('старий формат shippingAddress', () => {
-    it('працює як раніше: поля Nova Post порожні, зайві поля не потрапляють у знімок', async () => {
+  describe('старий формат shippingAddress (прибрано після F3)', () => {
+    it('400 INVALID_SHIPPING_ADDRESS: без способу доставки адреса перевіряється як Nova Post', async () => {
       const { status, body } = await callCreateOrder(payload, {
-        body: { items: items(), shippingAddress: { ...legacyAddress, divisionRef: 'spoofed' } },
+        body: { items: items(), shippingAddress: legacyShippingSnapshot },
       })
 
-      expect(status).toBe(201)
-      const order = await loadOrder(payload, data, body.order.id)
-      expect(order.shippingAddress).toMatchObject(legacyAddress)
-      expect(order.shippingAddress?.deliveryMethod ?? null).toBeNull()
-      expect(order.shippingAddress?.deliveryType ?? null).toBeNull()
-      expect(order.shippingAddress?.divisionRef ?? null).toBeNull()
-      expect(order.sourceAddress ?? null).toBeNull()
+      expect(status).toBe(400)
+      expect(body.code).toBe('INVALID_SHIPPING_ADDRESS')
+      expect(body.fields).toEqual(
+        expect.arrayContaining(['deliveryType', 'firstName', 'lastName', 'settlement.ref', 'settlement.name']),
+      )
     })
   })
 

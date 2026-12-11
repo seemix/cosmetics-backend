@@ -11,7 +11,9 @@ import {
 
 /**
  * Знімок адреси доставки в замовленні (В28, N5). Один сервіс для всіх джерел:
- * збереженої адреси клієнта (`addressId`), нової адреси з запиту й старого формату (до F3).
+ * збереженої адреси клієнта (`addressId`) і нової адреси з запиту. Старий формат запиту
+ * (`name`/`city`/`address` без способу доставки) прибрано після переходу фронтенду (F3);
+ * старі замовлення з таким знімком у базі лишаються й читаються як раніше.
  * Крім полів Nova Post знімок заповнює `name`, `city` і `address` читабельним текстом:
  * Telegram, лист покупцю й накладна працюють з ними без змін.
  * Спосіб «інший, за узгодженням з менеджером» (Q21) зберігає лише отримувача й контакти.
@@ -60,25 +62,7 @@ export type ShippingSnapshot = {
   postalCode: string | null
 }
 
-/**
- * Старий формат `shippingAddress` (до переходу фронтенду, F3). Значення тут не перевіряються,
- * як і раніше: їх перевіряє валідація полів замовлення.
- */
-export type LegacyShippingAddress = Record<'name' | 'phone' | 'email' | 'city' | 'address', string | null | undefined>
-
-const LEGACY_KEYS = ['name', 'phone', 'email', 'city', 'address'] as const
-
 const MAX_LENGTH = 200
-
-/** Новий формат відрізняється від старого наявністю `deliveryMethod` або `deliveryType`. */
-export const isNewShippingInput = (raw: unknown): boolean =>
-  Boolean(raw) && typeof raw === 'object' && ('deliveryMethod' in (raw as object) || 'deliveryType' in (raw as object))
-
-/** Старий формат передається як раніше, але лише його поля: поля Nova Post з ним не потрапляють у знімок. */
-export const legacyShippingSnapshot = (raw: unknown): LegacyShippingAddress => {
-  const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  return Object.fromEntries(LEGACY_KEYS.map((key) => [key, source[key]])) as LegacyShippingAddress
-}
 
 const clean = (value: unknown): string | undefined => {
   if (typeof value === 'number' && Number.isFinite(value)) return String(value)

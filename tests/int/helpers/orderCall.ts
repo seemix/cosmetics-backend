@@ -5,7 +5,17 @@ import { createOrder } from '@/collections/Orders/endpoints/createOrder'
 
 import { makeRequest, type TestData } from './fixtures'
 
+/** Найпростіша валідна адреса замовлення сайту: інший спосіб доставки (Q21), лише отримувач. */
 export const shippingAddress = {
+  deliveryMethod: 'other',
+  firstName: 'Test',
+  lastName: 'Buyer',
+  phone: '+37360000000',
+  email: 'buyer@example.test',
+}
+
+/** Знімок адреси замовлення до F3 (старий формат), як він лежить у базі. */
+export const legacyShippingSnapshot = {
   name: 'Test',
   phone: '+37360000000',
   email: 'buyer@example.test',

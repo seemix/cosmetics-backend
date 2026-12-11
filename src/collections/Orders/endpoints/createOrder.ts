@@ -13,11 +13,8 @@ import {
   addressFromDoc,
   buildOtherShippingSnapshot,
   buildShippingSnapshot,
-  isNewShippingInput,
-  legacyShippingSnapshot,
   parseShippingInput,
   shippingInputEmail,
-  type LegacyShippingAddress,
   type NovaPostAddress,
   type ShippingSnapshot,
 } from '@/services/addresses/shippingSnapshot'
@@ -40,7 +37,7 @@ const addressErrorCode = (error: unknown) =>
   (error as { data?: { code?: string } } | undefined)?.data?.code ?? (error as Error | undefined)?.name
 
 type ResolvedShipping = {
-  snapshot: ShippingSnapshot | LegacyShippingAddress
+  snapshot: ShippingSnapshot
   /** Збережена адреса клієнта, з якої взято знімок (`addressId`). */
   sourceAddress?: string
   /** Нова адреса з запиту: її можна зберегти клієнту (`saveAddress`). */
@@ -55,7 +52,8 @@ type ResolvedShipping = {
  *   перевіряється як у колекції `addresses`;
  * - `shippingAddress` з `deliveryMethod: 'other'` — інший спосіб, узгоджується з менеджером (Q21):
  *   лише отримувач і телефон, адресу не зберігаємо;
- * - `shippingAddress` без `deliveryMethod` і `deliveryType` — старий формат, передається як раніше (до F3).
+ * - `shippingAddress` без `deliveryMethod` вважається Nova Post; старого формату (`name`/`city`/`address`)
+ *   після F3 немає: такий запит — 400 `INVALID_SHIPPING_ADDRESS`.
  * Email: з `shippingAddress.email`, інакше з акаунта.
  */
 const resolveShipping = async (
@@ -89,10 +87,6 @@ const resolveShipping = async (
 
     const snapshot = buildShippingSnapshot(addressFromDoc(doc as unknown as Record<string, unknown>), email)
     return { snapshot, sourceAddress: doc.id, saveRequested }
-  }
-
-  if (!isNewShippingInput(shippingAddress)) {
-    return { snapshot: legacyShippingSnapshot(shippingAddress), saveRequested }
   }
 
   const parsed = parseShippingInput(shippingAddress)
@@ -134,7 +128,7 @@ export const createOrder: Endpoint = {
       const user = req.user
       const isWholesale = user?.wholesale === true
 
-      // Адреса доставки (В28, N5): збережена адреса клієнта, нова адреса Nova Post або старий формат (до F3).
+      // Адреса доставки (В28, N5): збережена адреса клієнта, нова адреса Nova Post або інший спосіб.
       const shipping = await resolveShipping(req, { addressId, shippingAddress, saveAddress })
       if (shipping instanceof Response) return shipping
 

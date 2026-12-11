@@ -344,7 +344,7 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
           ],
         },
         // Спосіб доставки (Q21): спочатку Nova Post / інший / самовивіз, для Nova Post — тип доставки.
-        // Знімок адреси Nova Post (В28, N5). У старих замовленнях і в старому форматі запиту поля порожні.
+        // Знімок адреси Nova Post (В28, N5). У старих замовленнях (до F3) поля порожні.
         {
           type: 'row',
           fields: [
