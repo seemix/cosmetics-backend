@@ -231,7 +231,11 @@ N5 змінює контракт `POST /orders/create`: старий форма�
   Чого не вдалося підтвердити — окремим списком «невідомо». Код не пиши, залежностей не додавай.
   ```
 
-- [ ] **N1. Колекція `addresses`: поля й доступ.**
+- [x] **N1. Колекція `addresses`: поля й доступ.** Виконано 2026-12-11: `src/collections/Addresses`,
+  тести `tests/int/addresses.int.spec.ts`. У dev-базі адрес не було; **на проді перед деплоєм перевірити**
+  `db.addresses.countDocuments()` — старі документи плагіна (поля `addressLine1`, `city`…) не пройдуть
+  валідацію при першому збереженні. Плагінний хук прив'язки власника замінено власним `assignAddressCustomer`
+  (manager з роллю `customer` інакше створював би адресу клієнта на себе).
   Складність: M. Модель: **Opus 5.5**. Блокується: Q1, Q3, Q4, Q14.
   Файли: новий `src/collections/Addresses/index.ts`, `src/plugins/index.ts` (опція `addresses`),
   i18n, `src/collections/Users/index.ts` (лише якщо змінюється join), тести.

@@ -558,58 +558,30 @@ export interface Category {
  */
 export interface Address {
   id: string;
-  customer?: (string | null) | User;
-  title?: string | null;
-  firstName?: string | null;
-  lastName?: string | null;
-  company?: string | null;
-  addressLine1?: string | null;
-  addressLine2?: string | null;
-  city?: string | null;
-  state?: string | null;
+  customer: string | User;
+  displayName?: string | null;
+  label?: string | null;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  country: 'MD';
+  deliveryType: 'warehouse' | 'postomat' | 'courier';
+  settlement: {
+    name: string;
+    region?: string | null;
+    ref: string;
+  };
+  division?: {
+    name?: string | null;
+    number?: string | null;
+    category?: ('PostBranch' | 'CargoBranch' | 'PUDO' | 'Postomat') | null;
+    ref?: string | null;
+    address?: string | null;
+  };
+  street?: string | null;
+  house?: string | null;
+  apartment?: string | null;
   postalCode?: string | null;
-  country:
-    | 'US'
-    | 'GB'
-    | 'CA'
-    | 'AU'
-    | 'AT'
-    | 'BE'
-    | 'BR'
-    | 'BG'
-    | 'CY'
-    | 'CZ'
-    | 'DK'
-    | 'EE'
-    | 'FI'
-    | 'FR'
-    | 'DE'
-    | 'GR'
-    | 'HK'
-    | 'HU'
-    | 'IN'
-    | 'IE'
-    | 'IT'
-    | 'JP'
-    | 'LV'
-    | 'LT'
-    | 'LU'
-    | 'MY'
-    | 'MT'
-    | 'MX'
-    | 'NL'
-    | 'NZ'
-    | 'NO'
-    | 'PL'
-    | 'PT'
-    | 'RO'
-    | 'SG'
-    | 'SK'
-    | 'SI'
-    | 'ES'
-    | 'SE'
-    | 'CH';
-  phone?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1977,17 +1949,33 @@ export interface PayrollsSelect<T extends boolean = true> {
  */
 export interface AddressesSelect<T extends boolean = true> {
   customer?: T;
-  title?: T;
+  displayName?: T;
+  label?: T;
   firstName?: T;
   lastName?: T;
-  company?: T;
-  addressLine1?: T;
-  addressLine2?: T;
-  city?: T;
-  state?: T;
-  postalCode?: T;
-  country?: T;
   phone?: T;
+  country?: T;
+  deliveryType?: T;
+  settlement?:
+    | T
+    | {
+        name?: T;
+        region?: T;
+        ref?: T;
+      };
+  division?:
+    | T
+    | {
+        name?: T;
+        number?: T;
+        category?: T;
+        ref?: T;
+        address?: T;
+      };
+  street?: T;
+  house?: T;
+  apartment?: T;
+  postalCode?: T;
   updatedAt?: T;
   createdAt?: T;
 }

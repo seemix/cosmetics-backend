@@ -86,7 +86,7 @@ export const RESOURCES: Record<string, ResourceRule> = {
     read: 'AMC',
     update: 'Amc',
     delete: 'Amc',
-    why: 'плагін ecommerce: адреси своїх клієнтів (adminOrCustomerOwner)',
+    why: 'В28 (Q14): клієнт — лише свої адреси; manager читає й змінює адреси клієнтів, видаляє лише свої; admin — усі',
   },
   variants: { create: 'A', read: 'AMCG', update: 'A', delete: 'A', why: 'плагін ecommerce: варіанти не використовуються (П3), читання як у товарів' },
   variantTypes: { create: 'A', read: 'AMCG', update: 'A', delete: 'A', why: 'плагін ecommerce' },

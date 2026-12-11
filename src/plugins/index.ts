@@ -13,6 +13,7 @@ import { adminOnly } from '@/access/adminOnly'
 import { checkRole } from '@/access/utilities'
 import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
 import { customerOnlyFieldAccess } from '@/access/customerOnlyFieldAccess'
+import { AddressesCollection } from '@/collections/Addresses'
 import { CartsCollection } from '@/collections/Carts'
 import { OrdersCollection } from '@/collections/Orders'
 import {
@@ -91,6 +92,10 @@ export const plugins: Plugin[] = [
     },
     customers: {
       slug: 'users',
+    },
+    // Адреси доставки Nova Post (В28). `addressFields` не задаємо: дефолтні поля лишаються в транзакціях плагіна.
+    addresses: {
+      addressesCollectionOverride: AddressesCollection,
     },
     currencies: {
       defaultCurrency: 'MDL',
