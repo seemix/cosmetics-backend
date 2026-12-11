@@ -9,6 +9,7 @@ import { collectionLabels, customT, description, label, localized } from '@/i18n
 import { createAddresses, deleteAddresses, readOrUpdateAddresses } from './access'
 import { DIVISION_CATEGORIES, usesDivision } from './deliveryTypes'
 import { assignAddressCustomer } from './hooks/assignAddressCustomer'
+import { enforceAddressLimit } from './hooks/enforceAddressLimit'
 import { normalizeAddress } from './hooks/normalizeAddress'
 
 type AddressData = { deliveryType?: string; division?: { category?: string } }
@@ -181,10 +182,20 @@ export const AddressesCollection: CollectionOverride = ({ defaultCollection }) =
         { name: 'postalCode', label: label('custom:field:postalCode'), type: 'text', admin: { width: '20%' } },
       ],
     },
+    {
+      // Коли адресу востаннє взято в замовлення (N5). Пише лише система: з API поле ігнорується.
+      name: 'lastUsedAt',
+      label: label('custom:field:lastUsedAt'),
+      type: 'date',
+      index: true,
+      access: { create: () => false, update: () => false },
+      admin: { position: 'sidebar', readOnly: true, date: { pickerAppearance: 'dayAndTime' } },
+    },
   ],
   hooks: {
     beforeOperation: [guardSortFields],
-    beforeValidate: [assignAddressCustomer],
+    // Порядок важливий: ліміт рахується для клієнта, якого поставив assignAddressCustomer.
+    beforeValidate: [assignAddressCustomer, enforceAddressLimit],
     beforeChange: [normalizeAddress],
   },
 })

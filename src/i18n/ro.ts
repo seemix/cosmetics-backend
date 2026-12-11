@@ -85,6 +85,7 @@ export const ro: CustomTranslationsObject = {
     error: {
       periodLocked: 'Perioada este închisă până la {{date}}',
       addressCustomerInvalid: 'Selectați un client la care aveți acces',
+      addressLimit: 'Limita de adrese atinsă: un client poate salva cel mult {{max}} adrese. Ștergeți una pentru a adăuga una nouă.',
       insufficientStock: 'Stoc insuficient: {{product}} în depozitul {{warehouse}}, solicitat {{requested}}, disponibil {{available}}',
       insufficientStockPublic: 'Unele produse nu sunt disponibile în cantitatea solicitată',
       emailChangeForbidden: 'Schimbarea adresei de email nu este disponibilă; contactați suportul',
@@ -367,6 +368,7 @@ export const ro: CustomTranslationsObject = {
       house: 'Casa',
       apartment: 'Apartament',
       postalCode: 'Cod poștal',
+      lastUsedAt: 'Ultima utilizare',
     },
     collection: {
       brands: {

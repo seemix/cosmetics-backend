@@ -250,7 +250,10 @@ N5 змінює контракт `POST /orders/create`: старий форма�
   Тести: власник бачить лише свої адреси; чужу не читає й не змінює; manager за Q14; валідація за deliveryType.
   ```
 
-- [ ] **N2. Ліміт трьох адрес і `lastUsedAt`.**
+- [x] **N2. Ліміт трьох адрес і `lastUsedAt`.** Виконано 2026-12-11: хук `enforceAddressLimit`
+  (константи `MAX_ADDRESSES_PER_CUSTOMER`, `ADDRESS_LIMIT_CODE` у `deliveryTypes.ts`). Код помилки в REST —
+  `errors[0].data.code = 'ADDRESS_LIMIT'` (HTTP 400). Ліміт діє й для системних викликів Local API (для N5:
+  `saveAddress` при ліміті ловить цю помилку → `addressSaved: false`).
   Складність: S. Модель: **Opus 5.5**. Блокується: Q5.
   Файли: новий хук у `src/collections/Addresses/hooks`, i18n, тести.
 

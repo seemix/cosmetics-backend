@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { getPayload, type Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { getPayload, handleEndpoints, type Payload } from 'payload'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
 
@@ -8,7 +8,7 @@ import { TestData } from './helpers/fixtures'
 import { silenceSideEffects } from './helpers/orderCall'
 import type { AuthUser } from './helpers/stock'
 
-/** N1 (В28): колекція адрес — поля Nova Post, власник адреси й доступ (Q14). */
+/** N1, N2 (В28): колекція адрес — поля Nova Post, власник адреси, доступ (Q14), ліміт адрес (Q5). */
 
 let payload: Payload
 let data: TestData
@@ -74,7 +74,7 @@ const errorMessages = async (promise: Promise<unknown>) => {
   throw new Error('Очікувалась помилка')
 }
 
-describe('N1: колекція addresses', () => {
+describe('колекція addresses (N1, N2)', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
     data = new TestData(payload)
@@ -88,8 +88,12 @@ describe('N1: колекція addresses', () => {
     otherCustomer = await makeUser(['customer'])
   })
 
+  // Після кожного тесту: інакше в клієнта накопичуються адреси й спрацьовує ліміт N2.
+  afterEach(async () => {
+    for (const id of created.splice(0)) await payload.delete({ collection: 'addresses', id }).catch(() => {})
+  })
+
   afterAll(async () => {
-    for (const id of created) await payload.delete({ collection: 'addresses', id }).catch(() => {})
     await data.cleanup()
   })
 
@@ -266,6 +270,115 @@ describe('N1: колекція addresses', () => {
 
       const courier = await createAs(customer, courierAddress())
       expect(courier.displayName).toBe('Chișinău, bd. Decebal 91, 12')
+    })
+  })
+
+  describe('N2: ліміт адрес (Q5) і lastUsedAt', () => {
+    const fillUp = async (owner: AuthUser) => {
+      const docs = []
+      for (let i = 0; i < 3; i++) docs.push(await addressOf(owner))
+      return docs
+    }
+
+    const limitError = async (promise: Promise<unknown>) => {
+      try {
+        await promise
+      } catch (error) {
+        return error as { status: number; data: { code?: string; errors: Array<{ path: string; message: string }> } }
+      }
+      throw new Error('Очікувалась помилка ліміту')
+    }
+
+    it('клієнт не створює четверту адресу: 400 з кодом ADDRESS_LIMIT', async () => {
+      const owner = await makeUser(['customer'])
+      await fillUp(owner)
+
+      const error = await limitError(createAs(owner, warehouseAddress()))
+      expect(error.status).toBe(400)
+      expect(error.data.code).toBe('ADDRESS_LIMIT')
+      expect(error.data.errors.map((e) => e.path)).toEqual(['customer'])
+      expect(error.data.errors[0].message).not.toContain('custom:')
+      expect((await payload.count({ collection: 'addresses', where: { customer: { equals: owner.id } } })).totalDocs).toBe(3)
+    })
+
+    it('REST: четверта адреса — 400, код ADDRESS_LIMIT у data', async () => {
+      const owner = await makeUser(['customer'])
+      await payload.update({ collection: 'users', id: owner.id, data: { _verified: true } as never })
+      await fillUp(owner)
+
+      const { token } = await payload.login({ collection: 'users', data: { email: owner.email, password: 'test-password-123' } })
+      const response = await handleEndpoints({
+        config,
+        request: new Request('http://localhost/api/addresses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(warehouseAddress()),
+        }),
+      })
+      const body = (await response.json()) as { errors: Array<{ data?: { code?: string } }> }
+      expect(response.status).toBe(400)
+      expect(body.errors[0].data?.code).toBe('ADDRESS_LIMIT')
+    })
+
+    it('після видалення однієї адреси нова створюється', async () => {
+      const owner = await makeUser(['customer'])
+      const [first] = await fillUp(owner)
+
+      await payload.delete({ collection: 'addresses', id: first.id, user: owner, overrideAccess: false })
+      const doc = await createAs(owner, warehouseAddress())
+      expect(idOf(doc.customer)).toBe(String(owner.id))
+    })
+
+    it('ліміт діє й для admin, manager і системи', async () => {
+      const owner = await makeUser(['customer'])
+      await fillUp(owner)
+
+      for (const user of [admin, manager]) {
+        const error = await limitError(createAs(user, { ...warehouseAddress(), customer: owner.id }))
+        expect(error.data.code).toBe('ADDRESS_LIMIT')
+      }
+      const error = await limitError(addressOf(owner))
+      expect(error.data.code).toBe('ADDRESS_LIMIT')
+    })
+
+    it('зміна повної адреси дозволена; перенесення адреси до клієнта з трьома — ні', async () => {
+      const owner = await makeUser(['customer'])
+      const [first] = await fillUp(owner)
+
+      const renamed = await payload.update({
+        collection: 'addresses',
+        id: first.id,
+        data: { label: 'Работа' },
+        user: owner,
+        overrideAccess: false,
+      })
+      expect(renamed.label).toBe('Работа')
+
+      const stray = await addressOf(otherCustomer)
+      const error = await limitError(
+        payload.update({ collection: 'addresses', id: stray.id, data: { customer: owner.id } as never, user: admin, overrideAccess: false }),
+      )
+      expect(error.data.code).toBe('ADDRESS_LIMIT')
+    })
+
+    it('lastUsedAt з API ігнорується, система його пише', async () => {
+      const usedAt = '2026-12-01T10:00:00.000Z'
+      const doc = await createAs(customer, { ...warehouseAddress(), lastUsedAt: usedAt })
+      expect(doc.lastUsedAt ?? null).toBeNull()
+
+      for (const user of [customer, manager, admin]) {
+        const updated = await payload.update({
+          collection: 'addresses',
+          id: doc.id,
+          data: { lastUsedAt: usedAt } as never,
+          user,
+          overrideAccess: false,
+        })
+        expect(updated.lastUsedAt ?? null).toBeNull()
+      }
+
+      const system = await payload.update({ collection: 'addresses', id: doc.id, data: { lastUsedAt: usedAt } as never })
+      expect(system.lastUsedAt).toBe(usedAt)
     })
   })
 })

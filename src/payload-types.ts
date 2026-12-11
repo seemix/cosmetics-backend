@@ -582,6 +582,7 @@ export interface Address {
   house?: string | null;
   apartment?: string | null;
   postalCode?: string | null;
+  lastUsedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1976,6 +1977,7 @@ export interface AddressesSelect<T extends boolean = true> {
   house?: T;
   apartment?: T;
   postalCode?: T;
+  lastUsedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

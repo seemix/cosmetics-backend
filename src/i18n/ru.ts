@@ -85,6 +85,7 @@ export const ru: CustomTranslationsObject = {
     error: {
       periodLocked: 'Период закрыт до {{date}}',
       addressCustomerInvalid: 'Выберите клиента, к которому у вас есть доступ',
+      addressLimit: 'Достигнут лимит адресов: у клиента может быть не больше {{max}} сохранённых адресов. Удалите одну, чтобы добавить новую.',
       insufficientStock: 'Недостаточно товара на складе: {{product}} ({{warehouse}}), запрошено {{requested}}, доступно {{available}}',
       insufficientStockPublic: 'Некоторых товаров нет в нужном количестве',
       emailChangeForbidden: 'Изменение email недоступно, обратитесь в поддержку',
@@ -367,6 +368,7 @@ export const ru: CustomTranslationsObject = {
       house: 'Дом',
       apartment: 'Квартира',
       postalCode: 'Почтовый индекс',
+      lastUsedAt: 'Последнее использование',
     },
     collection: {
       brands: {

@@ -87,6 +87,7 @@ export const en = {
     error: {
       periodLocked: 'The period is locked until {{date}}',
       addressCustomerInvalid: 'Select a customer you have access to',
+      addressLimit: 'Addresses limit reached: a customer can save at most {{max}} addresses. Delete one to add a new one.',
       insufficientStock: 'Insufficient stock: {{product}} in {{warehouse}}, requested {{requested}}, available {{available}}',
       insufficientStockPublic: 'Some items are not available in the requested quantity',
       emailChangeForbidden: 'Changing the email address is not available; contact support',
@@ -369,6 +370,7 @@ export const en = {
       house: 'House',
       apartment: 'Apartment',
       postalCode: 'Postal code',
+      lastUsedAt: 'Last used',
     },
     collection: {
       brands: {
