@@ -18,7 +18,7 @@ const validateTtn: TextFieldSingleValidation = (value, { req }) =>
 
 /**
  * Відправлення замовлення (В28, N7). Номер декларації вводять admin і manager (Q8), решту пише система:
- * `carrier` і `createdVia` ставить `applyShipment`, статус оновлює трекінг (N8).
+ * `carrier` і `createdVia` ставить `applyShipment`, статус оновлює трекінг (N8, `refreshShipment`).
  * Клієнт бачить номер і статус своїх замовлень (читання замовлення обмежене власником).
  */
 export const shipmentField: Field = {
@@ -41,6 +41,15 @@ export const shipmentField: Field = {
       admin: { description: description('custom:desc:ttn') },
     },
     {
+      // Статус доставки назвою зі словника й кнопка «Оновити статус» (N8); показується, якщо збережено ТТН.
+      name: 'trackingPanel',
+      type: 'ui',
+      admin: {
+        disableListColumn: true,
+        components: { Field: '@/collections/Orders/components/ShipmentStatus#ShipmentStatus' },
+      },
+    },
+    {
       name: 'carrier',
       label: label('custom:field:carrier'),
       type: 'select',
@@ -49,11 +58,12 @@ export const shipmentField: Field = {
       admin: { readOnly: true, disableListColumn: true, condition: filled('carrier') },
     },
     {
+      // Текст з API румунською; в адмінці назву показує панель `trackingPanel` (зі словника за кодом).
       name: 'statusText',
       label: label('custom:field:shipmentStatus'),
       type: 'text',
       access: systemOnly,
-      admin: { readOnly: true, disableListColumn: true, condition: filled('statusText') },
+      admin: { readOnly: true, hidden: true },
     },
     {
       name: 'statusCode',
@@ -67,12 +77,8 @@ export const shipmentField: Field = {
       label: label('custom:field:shipmentStatusUpdatedAt'),
       type: 'date',
       access: systemOnly,
-      admin: {
-        readOnly: true,
-        disableListColumn: true,
-        condition: filled('statusUpdatedAt'),
-        date: { pickerAppearance: 'dayAndTime' },
-      },
+      // Час показує панель `trackingPanel`.
+      admin: { readOnly: true, hidden: true },
     },
     {
       // Ідентифікатор відправлення в API (етап 2, N10).

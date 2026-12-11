@@ -353,6 +353,15 @@ export const ENDPOINTS: EndpointCase[] = [
     garbage: { method: 'POST', path: '/orders/x/ship', body: { ship: 'x' } },
   },
   {
+    key: 'POST /orders/:id/shipment/refresh',
+    access: 'auth',
+    why: 'N8 (В28): статус доставки за ТТН; власник замовлення, admin і manager, чуже замовлення — 404',
+    // Неіснуюче замовлення: 404 без звернення до Nova Post; успішний шлях покрито в orderShipmentTracking.int.spec.ts.
+    request: () => ({ method: 'POST', path: '/orders/000000000000000000000000/shipment/refresh', body: {} }),
+    expect: { guest: 401, customer: 404, manager: 404, admin: 404 },
+    garbage: { method: 'POST', path: '/orders/x/shipment/refresh', body: { garbage: true } },
+  },
+  {
     key: 'POST /cash-operations/post',
     access: 'staff',
     why: '«Зберегти і провести» нову касову операцію, admin і manager (типи manager перевіряють хуки, В19); дані йдуть Local API від імені користувача; роль перевіряється першою',
@@ -702,6 +711,8 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Addresses/endpoints/getDefaultAddress.ts:find:orders#1': 'own',
   'collections/Addresses/endpoints/getDefaultAddress.ts:find:addresses#1': 'own',
   'collections/Addresses/endpoints/getDefaultAddress.ts:find:addresses#2': 'own',
+  // N8: пише лише поля статусу замовлення, яке ендпоінт прочитав з `overrideAccess: false` і перевірив власника.
+  'services/novapost/tracking.ts:update:orders#1': 'service',
   'collections/Brands/endpoints/getBrandInfo.ts:find:brands#1': 'public',
   'collections/Carts/endpoints/addCartItem.ts:update:carts#1': 'own',
   'collections/Carts/endpoints/clearCart.ts:find:carts#1': 'own',

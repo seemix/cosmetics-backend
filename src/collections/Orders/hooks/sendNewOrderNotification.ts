@@ -8,12 +8,15 @@ import { buildTelegramMessage } from '@/collections/Orders/services/buildTelegra
 import { isQueuedAfterCommit, runAfterCommit } from '@/services/notifications/afterCommit'
 import { sendEmailSafely } from '@/services/notifications/email'
 import { callTelegram } from '@/services/notifications/telegram'
+import { SHIPMENT_STATUS_CONTEXT } from '@/services/novapost/tracking'
 
 type HookArgs = Parameters<CollectionAfterChangeHook>[0]
 
 export const sendNewOrderNotification: CollectionAfterChangeHook = async (args) => {
   // Швидка продажа в магазині: без листа й повідомлення в Telegram.
   if (args.doc?.quickSale === true) return
+  // Оновлення статусу доставки (N8) пише лише `shipment`: замовлення для повідомлення не змінилося.
+  if (args.context?.[SHIPMENT_STATUS_CONTEXT]) return
 
   // Хук виконується до коміту транзакції. Якщо транзакцію відкрив ендпоінт (createOrder, shipOrder),
   // сповіщення підуть лише після коміту, тож для відкоченого замовлення їх не буде.

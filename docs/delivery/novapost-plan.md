@@ -374,7 +374,16 @@ N5 змінює контракт `POST /orders/create`: старий форма�
   Тести: manager зберігає ТТН на shipped-замовленні; customer не може змінити ТТН; невалідний формат — 400.
   ```
 
-- [ ] **N8. Трекінг на вимогу.**
+- [x] **N8. Трекінг на вимогу.** Виконано 2026-12-11: сервіс `src/services/novapost/tracking.ts`, коди й назви
+  статусів `src/services/novapost/statuses.ts` (`FINAL_STATUS_CODES`, `shipmentStatusLabel`), ендпоінт
+  `src/collections/Orders/endpoints/refreshShipment.ts`, панель `ShipmentStatus.tsx` (ui-поле в групі `shipment`;
+  поля `statusText`/`statusUpdatedAt` в адмінці приховані, панель показує їх сама), тести
+  `tests/int/orderShipmentTracking.int.spec.ts`. Відповідь `{ refreshed, shipment: { ttn, statusCode, statusText,
+  statusUpdatedAt, final } }`, `statusText` — назва зі словника мовою запиту (`Accept-Language` / `payload-lng`),
+  для невідомого коду — текст з API румунською. `GET /orders/my` теж віддає `statusText` зі словника. Помилки:
+  401; 404 `ORDER_NOT_FOUND` (зокрема чуже замовлення); 409 `NO_TTN`; 404 `SHIPMENT_NOT_FOUND` (Nova Post не знає
+  номера, нічого не пишеться); 502 `NOVA_POST_UNAVAILABLE`. `guardPostedOrder` поле `shipment` не перевіряє, тож
+  контекст `SHIPMENT_STATUS_CONTEXT` лише вимикає редагування повідомлення в Telegram.
   Складність: M. Модель: **Opus 5.5**. Блокується: N3, N7.
   Файли: новий сервіс `src/services/novapost/tracking.ts`, ендпоінт `POST /orders/:id/shipment/refresh`,
   кнопка в адмінці, i18n, тести.

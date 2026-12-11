@@ -1,5 +1,7 @@
 import { PayloadRequest } from 'payload'
 
+import { shipmentStatusLabel } from '@/services/novapost/statuses'
+
 export const getNormalizedOrders = async (ordersDocs: any, req: PayloadRequest) => {
   const productCache = new Map()
 
@@ -59,7 +61,8 @@ export const getNormalizedOrders = async (ordersDocs: any, req: PayloadRequest) 
         items: localizedItems,
         shipment: {
           ttn: order.shipment?.ttn ?? null,
-          statusText: order.shipment?.statusText ?? null,
+          // Назва зі словника за кодом мовою запиту (N8); для невідомого коду — текст з API.
+          statusText: shipmentStatusLabel(req.t, order.shipment?.statusCode, order.shipment?.statusText),
         },
       }
     }),
