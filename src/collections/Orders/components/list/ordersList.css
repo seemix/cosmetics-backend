@@ -1,4 +1,4 @@
-/* Список замовлень: колонка товарів забирає вільну ширину, позиції розгортаються в клітинці. */
+/* Список замовлень: колонка товарів забирає вільну ширину, позиції розгортаються рядком під замовленням. */
 .collection-list--orders .table td.cell-items {
   width: 45%;
 }
@@ -50,6 +50,33 @@
 .collection-list--orders .table td.cell-paymentState,
 .collection-list--orders .table #heading-paymentState {
   width: 1%;
+}
+
+/* Сума: заголовок і значення по центру колонки. */
+.collection-list--orders .table td.cell-total,
+.collection-list--orders .table #heading-total {
+  text-align: center;
+}
+
+.collection-list--orders .table #heading-total .sort-column {
+  justify-content: center;
+}
+
+/* Рядок із позиціями замовлення: на всю ширину таблиці; згорнутий не займає місця. */
+.collection-list--orders .table tr.orders-list-items-row > td {
+  padding: 0;
+  border: 0;
+}
+
+/* Смугастий фон рахується лише за рядками замовлень; рядок позицій повторює фон свого замовлення. */
+.collection-list--orders .table tbody tr:nth-child(odd of :not(.orders-list-items-row)),
+.collection-list--orders .table tbody tr:nth-child(odd of :not(.orders-list-items-row)) + .orders-list-items-row {
+  background: var(--theme-elevation-50);
+}
+
+.collection-list--orders .table tbody tr:nth-child(even of :not(.orders-list-items-row)),
+.collection-list--orders .table tbody tr:nth-child(even of :not(.orders-list-items-row)) + .orders-list-items-row {
+  background: transparent;
 }
 
 /* Швидкі фільтри над таблицею. */
@@ -130,17 +157,18 @@
 }
 
 /* Відступ над переліком — на внутрішньому блоці, щоб анімація висоти рахувала його. */
-.orders-list-items__content > div {
-  padding-top: calc(var(--base) / 4);
+.orders-list-items__panel {
+  display: flex;
+  justify-content: center;
+  padding: calc(var(--base) / 4) calc(var(--base) / 2) calc(var(--base) / 2);
 }
 
-.orders-list-items table {
-  width: 100%;
-  min-width: 320px;
+.orders-list-items__panel table {
+  max-width: 100%;
   border-collapse: collapse;
 }
 
-.table .orders-list-items td {
+.table .orders-list-items__panel td {
   min-width: 0;
   padding: 2px 8px 2px 0;
   border: 0;
@@ -151,10 +179,15 @@
 
 .orders-list-items__title {
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.orders-list-items__num,
 .orders-list-total {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.orders-list-items__num {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
