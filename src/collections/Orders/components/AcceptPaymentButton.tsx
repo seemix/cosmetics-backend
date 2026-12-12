@@ -15,7 +15,6 @@ import { Info } from 'lucide-react'
 
 import { customT } from '@/i18n/labels'
 
-import './orderEditHeader.css'
 import './orderEditSpacing.css'
 
 type ButtonState = { available: true } | { available: false; message: string }
