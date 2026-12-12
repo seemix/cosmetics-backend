@@ -83,7 +83,22 @@ export const Purchases: CollectionConfig = {
       required: true,
       minRows: 1,
       fields: [
-        { name: 'product', label: label('custom:term:product'), type: 'relationship', relationTo: 'products', required: true },
+        {
+          name: 'product',
+          label: label('custom:term:product'),
+          type: 'relationship',
+          relationTo: 'products',
+          required: true,
+          admin: {
+            components: {
+              // Пошук як у швидкій продажі: поточний залишок складу закупки видно вже у випадаючому списку.
+              Field: {
+                path: '@/components/ProductPicker#ProductPicker',
+                clientProps: { warehousePath: 'warehouse', incoming: true },
+              },
+            },
+          },
+        },
         {
           type: 'row',
           fields: [

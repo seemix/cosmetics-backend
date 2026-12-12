@@ -12,6 +12,8 @@ type Props = {
   warehousePath: string
   /** Масив власного резерву документа (`accounting.reservedItems` у замовленні): його кількість додається до доступного. */
   reservedPath?: string
+  /** Документ приходу (закупка): кількість рядка не списується, тож не підсвічується, коли перевищує доступне. */
+  incoming?: boolean
 }
 
 const idOf = (value: unknown): string | null => {
@@ -30,7 +32,7 @@ const idOf = (value: unknown): string | null => {
  * Ставиться в `afterInput` поля товару в рядку масиву; лише показ, у документ нічого не пише.
  */
 export const StockAvailability: RelationshipFieldClientComponent = (props) => {
-  const { path, warehousePath, reservedPath } = props as typeof props & Props
+  const { path, warehousePath, reservedPath, incoming } = props as typeof props & Props
   const rowPath = path.slice(0, path.lastIndexOf('.'))
   const { config } = useConfig()
   const { t } = useTranslation()
@@ -83,7 +85,7 @@ export const StockAvailability: RelationshipFieldClientComponent = (props) => {
       style={{
         marginTop: 4,
         fontSize: '0.85em',
-        color: quantity > available ? 'var(--theme-error-500)' : 'var(--theme-elevation-500)',
+        color: !incoming && quantity > available ?'var(--theme-error-500)' : 'var(--theme-elevation-500)',
       }}
     >
       {customT(t)('custom:quickSale:available', { qty: String(available) })}

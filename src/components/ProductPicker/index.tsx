@@ -16,6 +16,8 @@ type Props = {
   warehousePath: string
   /** Масив власного резерву документа: його кількість додається до доступного, як у `StockAvailability`. */
   reservedPath?: string
+  /** Документ приходу (закупка): передається в `StockAvailability`. */
+  incoming?: boolean
 }
 
 const SEARCH_DELAY_MS = 250
@@ -41,7 +43,7 @@ const productText = (product: Pick<QuickSaleProduct, 'title' | 'article'>) =>
  */
 export const ProductPicker: RelationshipFieldClientComponent = (props) => {
   const { field, path: pathFromProps, readOnly } = props
-  const { warehousePath, reservedPath } = props as typeof props & Props
+  const { warehousePath, reservedPath, incoming } = props as typeof props & Props
   const { required } = field
   const { config } = useConfig()
   const { t, i18n } = useTranslation()
@@ -243,7 +245,7 @@ export const ProductPicker: RelationshipFieldClientComponent = (props) => {
           </ul>
         )}
       </div>
-      <StockAvailability {...({ ...props, warehousePath, reservedPath } as typeof props)} />
+      <StockAvailability {...({ ...props, warehousePath, reservedPath, incoming } as typeof props)} />
     </div>
   )
 }
