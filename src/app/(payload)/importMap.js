@@ -24,6 +24,7 @@ import { ShipOrderButton as ShipOrderButton_cdf630a3411c2f8075a6dae2834117e1 } f
 import { QuickSalePage as QuickSalePage_b86c3052e9144b5582122e060931d70a } from '@/components/QuickSale'
 import { FieldHintDescription as FieldHintDescription_27b539a0ca19b7bbc35948cf796a5b63 } from '@/components/FieldHint/Description'
 import { PostCashOperationButton as PostCashOperationButton_09c6f61693d7355c7f32b24679ea1d96 } from '@/collections/Finance/components/PostCashOperationButton'
+import { CustomerInMeta as CustomerInMeta_cab27409faf120b0829eb203c92c918e } from '@/collections/Finance/components/CustomerInMeta'
 import { StatementDownload as StatementDownload_6f6dfcdfcaac8972a8622c3ee4ed2a7a } from '@/collections/Finance/components/StatementDownload'
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -98,6 +99,7 @@ export const importMap = {
   "@/components/QuickSale#QuickSalePage": QuickSalePage_b86c3052e9144b5582122e060931d70a,
   "@/components/FieldHint/Description#FieldHintDescription": FieldHintDescription_27b539a0ca19b7bbc35948cf796a5b63,
   "@/collections/Finance/components/PostCashOperationButton#PostCashOperationButton": PostCashOperationButton_09c6f61693d7355c7f32b24679ea1d96,
+  "@/collections/Finance/components/CustomerInMeta#CustomerInMeta": CustomerInMeta_cab27409faf120b0829eb203c92c918e,
   "@/collections/Finance/components/StatementDownload#StatementDownload": StatementDownload_6f6dfcdfcaac8972a8622c3ee4ed2a7a,
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,

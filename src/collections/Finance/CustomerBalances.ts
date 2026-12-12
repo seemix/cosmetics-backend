@@ -23,7 +23,16 @@ export const CustomerBalances: CollectionConfig = {
   defaultSort: '-netBani',
   endpoints: [customerStatement],
   fields: [
-    { name: 'customer', label: label('custom:field:customer'), type: 'relationship', relationTo: 'users', required: true, unique: true },
+    {
+      name: 'customer',
+      label: label('custom:field:customer'),
+      type: 'relationship',
+      relationTo: 'users',
+      required: true,
+      unique: true,
+      // Показується в шапці поруч із датами.
+      admin: { components: { Field: '@/collections/Finance/components/CustomerInMeta#CustomerInMeta' } },
+    },
     {
       type: 'row',
       fields: [
