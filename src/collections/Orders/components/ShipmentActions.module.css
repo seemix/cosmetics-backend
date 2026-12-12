@@ -15,6 +15,24 @@
   min-width: 0;
 }
 
+/* Поля не ширші за свою колонку: інакше стандартна ширина input розпирає сітку. */
+.row > *,
+.row3 > * {
+  min-width: 0;
+}
+
+.row input,
+.row3 input {
+  width: 100%;
+}
+
+.dialog input,
+.dialog select {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+
 /* Розмір посилки: картки 2×2 з назвою, підписом і перемикачем праворуч. */
 .sizes {
   display: grid;

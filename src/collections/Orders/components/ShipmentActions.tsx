@@ -159,7 +159,7 @@ const CreateDialog = ({
   )
 
   return (
-    <div className={styles.card}>
+    <div className={`${styles.card} ${own.dialog}`}>
       <h2 className={styles.title}>{tc('custom:shipmentActions:heading')}</h2>
 
       <label className={styles.field}>
