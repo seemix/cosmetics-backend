@@ -132,6 +132,13 @@ describe('колекція addresses (N1, N2)', () => {
       expect(idOf(doc.customer)).toBe(String(otherManager.id))
     })
 
+    it('admin і manager без вказаного клієнта створюють адресу на себе (кабінет на сайті)', async () => {
+      for (const staff of [admin, manager, otherManager]) {
+        const doc = await createAs(staff, warehouseAddress())
+        expect(idOf(doc.customer)).toBe(String(staff.id))
+      }
+    })
+
     it('гість не створює адресу', async () => {
       await expect(
         payload.create({ collection: 'addresses', data: warehouseAddress() as never, overrideAccess: false }),

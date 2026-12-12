@@ -106,7 +106,8 @@ Checkout пропонує вибір у два кроки:
 
 - `GET /api/addresses` повертає `{ docs: [...] }`. Покупець бачить лише свої адреси. Персонал (manager, admin)
   бачить і чужі, тож для кабінету додавайте `?where[customer][equals]=<id користувача>`.
-- `POST /api/addresses` з тілом із розділу 1. Поле `customer` покупцеві передавати не треба: власник — завжди він.
+- `POST /api/addresses` з тілом із розділу 1. Поле `customer` передавати не треба: власник — поточний користувач
+  (покупець — завжди він сам; admin і manager без `customer` теж створюють адресу на себе).
 - `PATCH /api/addresses/:id`, `DELETE /api/addresses/:id`. При зміні `deliveryType` сервер сам прибирає
   поля іншого способу доставки.
 - У відповіді є ще `id`, `displayName` (готовий заголовок, напр. `Дом: Chișinău, Oficiu nr.1 Chișinău`
