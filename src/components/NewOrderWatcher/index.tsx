@@ -9,6 +9,8 @@ import { customT } from '@/i18n/labels'
 import { ORDER_READ_EVENT } from '@/utilities/orderReadEvent'
 
 import { playChime } from './playChime'
+// Провайдер є на кожній сторінці адмінки, тому загальні стилі розмітки підключаються тут.
+import '../adminLayout.css'
 
 const POLL_INTERVAL_MS = 15_000
 
