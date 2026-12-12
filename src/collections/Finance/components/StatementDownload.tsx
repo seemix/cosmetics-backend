@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Button, useConfig, useDocumentInfo, useTranslation } from '@payloadcms/ui'
 
 import { customT } from '@/i18n/labels'
@@ -16,7 +16,12 @@ const fileName = (disposition: string | null) => {
   return disposition?.match(/filename="([^"]+)"/)?.[1] ?? 'statement.html'
 }
 
-/** Виписка по клієнту за період: дати й кнопка завантаження HTML-файлу (розд. 6.5). */
+const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught))
+
+/** Затримка, щоб не слати запит на кожне натискання під час введення дати. */
+const PREVIEW_DELAY_MS = 300
+
+/** Виписка по клієнту за період: дати, кнопка завантаження HTML-файлу й перегляд під нею (розд. 6.5). */
 export const StatementDownload = () => {
   const { id } = useDocumentInfo()
   const { config } = useConfig()
@@ -26,39 +31,65 @@ export const StatementDownload = () => {
   const [from, setFrom] = useState(localDay(new Date(today.getFullYear(), today.getMonth(), 1)))
   const [to, setTo] = useState(localDay(today))
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
+  /** Результат останнього запиту перегляду; `url` показує, якого періоду він стосується. */
+  const [preview, setPreview] = useState<{ url: string; html?: string; error?: string } | null>(null)
+  const [height, setHeight] = useState(0)
+
+  const validPeriod = Boolean(from && to && from <= to)
+  const url =
+    id && validPeriod ? `${config.routes.api}/customer-balances/${id}/statement?${new URLSearchParams({ from, to })}` : null
+
+  const request = useCallback(async (target: string, signal?: AbortSignal) => {
+    const response = await fetch(target, { credentials: 'same-origin', signal })
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as { message?: string }
+      throw new Error(body.message ?? response.statusText)
+    }
+
+    return response
+  }, [])
+
+  useEffect(() => {
+    if (!url) return
+
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      try {
+        const html = await (await request(url, controller.signal)).text()
+        if (!controller.signal.aborted) setPreview({ url, html })
+      } catch (caught) {
+        if (!controller.signal.aborted) setPreview({ url, error: errorText(caught) })
+      }
+    }, PREVIEW_DELAY_MS)
+
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [request, url])
 
   if (!id) return null
 
+  const current = preview && preview.url === url ? preview : null
+  const error = validPeriod ? (downloadError ?? current?.error) : tr('custom:statement:invalidPeriod')
+
   const handleClick = async () => {
-    if (!from || !to || from > to) {
-      setError(tr('custom:statement:invalidPeriod'))
-      return
-    }
+    if (!url) return
 
     setBusy(true)
-    setError(null)
+    setDownloadError(null)
 
     try {
-      const query = new URLSearchParams({ from, to })
-      const response = await fetch(`${config.routes.api}/customer-balances/${id}/statement?${query}`, {
-        credentials: 'same-origin',
-      })
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { message?: string }
-        setError(body.message ?? response.statusText)
-        return
-      }
-
-      const url = URL.createObjectURL(await response.blob())
+      const response = await request(url)
+      const objectUrl = URL.createObjectURL(await response.blob())
       const link = document.createElement('a')
-      link.href = url
+      link.href = objectUrl
       link.download = fileName(response.headers.get('Content-Disposition'))
       link.click()
-      URL.revokeObjectURL(url)
+      URL.revokeObjectURL(objectUrl)
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
+      setDownloadError(errorText(caught))
     } finally {
       setBusy(false)
     }
@@ -76,7 +107,7 @@ export const StatementDownload = () => {
           {tr('custom:statement:to')}
           <input type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} />
         </label>
-        <Button buttonStyle="primary" disabled={busy} onClick={handleClick} size="medium" margin={false}>
+        <Button buttonStyle="primary" disabled={busy || !validPeriod} onClick={handleClick} size="medium" margin={false}>
           {busy ? tr('custom:statement:downloading') : tr('custom:statement:download')}
         </Button>
       </div>
@@ -84,6 +115,25 @@ export const StatementDownload = () => {
         <p role="alert" style={{ margin: '4px 0 0', color: 'var(--theme-error-500)' }}>
           {error}
         </p>
+      )}
+      {url && !current && <p style={{ margin: '12px 0 0' }}>{t('general:loading')}</p>}
+      {current?.html && (
+        // Без `allow-scripts`; `allow-same-origin` потрібен лише щоб виміряти висоту вмісту.
+        <iframe
+          title={tr('custom:statement:title')}
+          srcDoc={current.html}
+          sandbox="allow-same-origin"
+          onLoad={(event) => setHeight(event.currentTarget.contentDocument?.body.scrollHeight ?? 0)}
+          style={{
+            display: 'block',
+            width: '100%',
+            // 64px — вертикальні поля `body` виписки, 2px — рамка.
+            height: height ? height + 66 : 400,
+            marginTop: 12,
+            background: '#fff',
+            border: '1px solid var(--theme-elevation-150)',
+          }}
+        />
       )}
     </div>
   )
