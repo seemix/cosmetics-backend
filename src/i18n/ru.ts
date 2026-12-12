@@ -850,6 +850,11 @@ export const ru: CustomTranslationsObject = {
       cancelling: 'Аннулирование…',
       cancelled: 'Декларация аннулирована',
       cancelRejected: 'Nova Post не аннулировала декларацию: {{details}}',
+      parcelSize: 'Размер посылки',
+      customSize: 'Свои размеры',
+      customSizeHint: 'До 1000 кг',
+      presetWeight: '{{kg}} кг',
+      presetSize: '{{length}}×{{width}}×{{height}} см',
     },
     reservation: {
       widgetTitle: 'Резервы',

@@ -14,3 +14,58 @@
 .input {
   min-width: 0;
 }
+
+/* Розмір посилки: картки 2×2 з назвою, підписом і перемикачем праворуч. */
+.sizes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--base) * 0.5);
+}
+
+.size {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: calc(var(--base) * 0.5) calc(var(--base) * 2) calc(var(--base) * 0.5) calc(var(--base) * 0.6);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  cursor: pointer;
+}
+
+.size:hover {
+  border-color: var(--theme-elevation-300);
+}
+
+.size[data-checked='true'] {
+  background: var(--theme-elevation-100);
+  border-color: var(--theme-elevation-100);
+}
+
+.size:has(input:focus-visible) {
+  outline: 2px solid var(--theme-success-500);
+  outline-offset: 1px;
+}
+
+.size input[type='radio'] {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--base) * 0.6);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  transform: translateY(-50%);
+  accent-color: var(--theme-text);
+  cursor: pointer;
+}
+
+.sizeTitle {
+  font-size: calc(var(--base) * 0.75);
+  font-weight: 500;
+}
+
+.sizeHint {
+  color: var(--theme-elevation-500);
+  font-size: calc(var(--base) * 0.6);
+}

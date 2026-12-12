@@ -47,7 +47,27 @@ const PROBLEM_KEYS: Record<string, CustomTranslationsKeys> = {
   ADDRESS_INCOMPLETE: 'custom:shipmentActions:addressIncomplete',
 }
 
+/** Готові розміри посилки Nova Post: вага одного місця, кг, і габарити, см. */
+const PRESETS = [
+  { id: '2kg', kg: 2, lengthCm: 24, widthCm: 20, heightCm: 16 },
+  { id: '5kg', kg: 5, lengthCm: 40, widthCm: 24, heightCm: 21 },
+  { id: '10kg', kg: 10, lengthCm: 40, widthCm: 35, heightCm: 29 },
+] as const
+
+type Size = (typeof PRESETS)[number]['id'] | 'custom'
+
+/** Готовий розмір, якому відповідають типові параметри, інакше «свої розміри». */
+const sizeOf = (defaults: ShipmentOptions): Size =>
+  PRESETS.find(
+    (preset) =>
+      preset.lengthCm === defaults.lengthCm &&
+      preset.widthCm === defaults.widthCm &&
+      preset.heightCm === defaults.heightCm &&
+      preset.kg * defaults.places === defaults.weightKg,
+  )?.id ?? 'custom'
+
 type Form = {
+  size: Size
   payerType: ShipmentOptions['payerType']
   places: string
   weightKg: string
@@ -61,6 +81,7 @@ type Form = {
 }
 
 const toForm = (defaults: ShipmentOptions, codConfigured: boolean): Form => ({
+  size: sizeOf(defaults),
   payerType: defaults.payerType,
   places: String(defaults.places),
   weightKg: String(defaults.weightKg),
@@ -76,6 +97,22 @@ const toForm = (defaults: ShipmentOptions, codConfigured: boolean): Form => ({
 const positive = (value: string) => {
   const number = Number(value.trim().replace(',', '.'))
   return Number.isFinite(number) && number > 0
+}
+
+/**
+ * Вага й габарити, що підуть у декларацію: для готового розміру — з нього (вага — на кожне місце),
+ * для «своїх розмірів» — з полів форми.
+ */
+const parcelOf = (form: Form) => {
+  const preset = PRESETS.find(({ id }) => id === form.size)
+  if (!preset) return { weightKg: form.weightKg, lengthCm: form.lengthCm, widthCm: form.widthCm, heightCm: form.heightCm }
+  const places = Number(form.places)
+  return {
+    weightKg: String(preset.kg * (Number.isFinite(places) && places > 0 ? places : 1)),
+    lengthCm: String(preset.lengthCm),
+    widthCm: String(preset.widthCm),
+    heightCm: String(preset.heightCm),
+  }
 }
 
 /** Відповідь з помилкою: текст від Nova Post (поле → текст) одним рядком. */
@@ -99,12 +136,11 @@ const CreateDialog = ({
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }))
 
   const placesValid = /^\d+$/.test(form.places.trim()) && Number(form.places) >= 1 && Number(form.places) <= 20
+  const custom = form.size === 'custom'
   const valid =
     placesValid &&
-    positive(form.weightKg) &&
-    positive(form.lengthCm) &&
-    positive(form.widthCm) &&
-    positive(form.heightCm) &&
+    (!custom ||
+      (positive(form.weightKg) && positive(form.lengthCm) && positive(form.widthCm) && positive(form.heightCm))) &&
     positive(form.declaredValue) &&
     form.description.trim() !== '' &&
     (!form.cod || positive(form.codAmount))
@@ -134,28 +170,68 @@ const CreateDialog = ({
         </select>
       </label>
 
-      <div className={own.row}>
-        {input('places', 'custom:shipmentActions:places', placesValid)}
-        {input('weightKg', 'custom:shipmentActions:weight', positive(form.weightKg))}
-      </div>
-
-      <div className={styles.field}>
-        <span>{tc('custom:shipmentActions:dimensions')}</span>
-        <div className={own.row3}>
-          {(['lengthCm', 'widthCm', 'heightCm'] as const).map((key) => (
-            <input
-              key={key}
-              aria-invalid={!positive(form[key])}
-              aria-label={tc(`custom:field:${key}`)}
-              className={own.input}
-              inputMode="decimal"
-              type="text"
-              value={form[key]}
-              onChange={(event) => set(key, event.target.value)}
-            />
+      <div className={styles.field} role="radiogroup" aria-label={tc('custom:shipmentActions:parcelSize')}>
+        <span>{tc('custom:shipmentActions:parcelSize')}</span>
+        <div className={own.sizes}>
+          {[
+            {
+              id: 'custom' as const,
+              title: tc('custom:shipmentActions:customSize'),
+              hint: tc('custom:shipmentActions:customSizeHint'),
+            },
+            ...PRESETS.map((preset) => ({
+              id: preset.id,
+              title: tc('custom:shipmentActions:presetWeight', { kg: preset.kg }),
+              hint: tc('custom:shipmentActions:presetSize', {
+                length: preset.lengthCm,
+                width: preset.widthCm,
+                height: preset.heightCm,
+              }),
+            })),
+          ].map((option) => (
+            <label key={option.id} className={own.size} data-checked={form.size === option.id}>
+              <input
+                checked={form.size === option.id}
+                name="order-waybill-size"
+                type="radio"
+                value={option.id}
+                onChange={() => set('size', option.id)}
+              />
+              <span className={own.sizeTitle}>{option.title}</span>
+              <span className={own.sizeHint}>{option.hint}</span>
+            </label>
           ))}
         </div>
       </div>
+
+      {custom ? (
+        <>
+          <div className={own.row}>
+            {input('places', 'custom:shipmentActions:places', placesValid)}
+            {input('weightKg', 'custom:shipmentActions:weight', positive(form.weightKg))}
+          </div>
+
+          <div className={styles.field}>
+            <span>{tc('custom:shipmentActions:dimensions')}</span>
+            <div className={own.row3}>
+              {(['lengthCm', 'widthCm', 'heightCm'] as const).map((key) => (
+                <input
+                  key={key}
+                  aria-invalid={!positive(form[key])}
+                  aria-label={tc(`custom:field:${key}`)}
+                  className={own.input}
+                  inputMode="decimal"
+                  type="text"
+                  value={form[key]}
+                  onChange={(event) => set(key, event.target.value)}
+                />
+              ))}
+            </div>
+          </div>
+        </>
+      ) : (
+        input('places', 'custom:shipmentActions:places', placesValid)
+      )}
 
       {input('declaredValue', 'custom:shipmentActions:declaredValue', positive(form.declaredValue))}
       {input('description', 'custom:field:parcelDescription', form.description.trim() !== '')}
@@ -190,8 +266,9 @@ const CreateDialog = ({
 
 /**
  * Дії з декларацією Nova Post у групі «Відправлення» (В28, N10), лише для admin і manager у збереженому замовленні:
- * - «Створити декларацію» — якщо номера немає, спосіб доставки Nova Post і це не швидка продажа: вікно з платником (Q12), місцями,
- *   вагою, габаритами, оцінкою й накладеним платежем; `POST /orders/:id/shipment`;
+ * - «Створити декларацію» — якщо номера немає, спосіб доставки Nova Post і це не швидка продажа: вікно з платником (Q12),
+ *   розміром посилки (готовий 2/5/10 кг або свої вага й габарити), місцями, оцінкою й накладеним платежем;
+ *   `POST /orders/:id/shipment`;
  * - «Анулювати декларацію» — для створеної через API: підтвердження й `DELETE /orders/:id/shipment`.
  * Сервер змінює номер декларації, тож форма з незбереженими правками спершу має бути збережена,
  * а після успіху сторінка перезавантажується (інакше наступне «Зберегти» надіслало б старий номер).
@@ -254,10 +331,7 @@ export const ShipmentActions = () => {
         body: JSON.stringify({
           payerType: form.payerType,
           places: form.places,
-          weightKg: form.weightKg,
-          lengthCm: form.lengthCm,
-          widthCm: form.widthCm,
-          heightCm: form.heightCm,
+          ...parcelOf(form),
           declaredValue: form.declaredValue,
           codAmount: form.cod ? form.codAmount : null,
           description: form.description,

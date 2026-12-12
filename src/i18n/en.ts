@@ -853,6 +853,11 @@ export const en = {
       cancelling: 'Cancelling…',
       cancelled: 'Waybill cancelled',
       cancelRejected: 'Nova Post did not cancel the waybill: {{details}}',
+      parcelSize: 'Parcel size',
+      customSize: 'Custom dimensions',
+      customSizeHint: 'Up to 1000 kg',
+      presetWeight: '{{kg}} kg',
+      presetSize: '{{length}}×{{width}}×{{height}} cm',
     },
     reservation: {
       widgetTitle: 'Reservations',

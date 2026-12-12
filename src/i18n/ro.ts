@@ -850,6 +850,11 @@ export const ro: CustomTranslationsObject = {
       cancelling: 'Se anulează…',
       cancelled: 'Declarația a fost anulată',
       cancelRejected: 'Nova Post nu a anulat declarația: {{details}}',
+      parcelSize: 'Dimensiunea coletului',
+      customSize: 'Dimensiuni proprii',
+      customSizeHint: 'Până la 1000 kg',
+      presetWeight: '{{kg}} kg',
+      presetSize: '{{length}}×{{width}}×{{height}} cm',
     },
     reservation: {
       widgetTitle: 'Rezervări',
