@@ -219,6 +219,17 @@ export interface Order {
   customer?: (string | null) | User;
   status?: ('pending' | 'backorder' | 'shipped' | 'cancelled') | null;
   warehouse?: (string | null) | Warehouse;
+  shipment?: {
+    ttn?: string | null;
+    carrier?: 'novapost' | null;
+    statusText?: string | null;
+    statusCode?: string | null;
+    statusUpdatedAt?: string | null;
+    ttnRef?: string | null;
+    codAmount?: number | null;
+    createdVia?: ('manual' | 'api') | null;
+  };
+  paymentState?: ('unpaid' | 'partial' | 'paid') | null;
   total: number;
   orderNumber?: string | null;
   telegramMessageId?: string | null;
@@ -257,16 +268,6 @@ export interface Order {
   };
   sourceAddress?: (string | null) | Address;
   comment?: string | null;
-  shipment?: {
-    ttn?: string | null;
-    carrier?: 'novapost' | null;
-    statusText?: string | null;
-    statusCode?: string | null;
-    statusUpdatedAt?: string | null;
-    ttnRef?: string | null;
-    codAmount?: number | null;
-    createdVia?: ('manual' | 'api') | null;
-  };
   promoCodeApplied?: string | null;
   source?: ('web' | 'admin') | null;
   quickSale?: boolean | null;
@@ -274,7 +275,6 @@ export interface Order {
   createdBy?: (string | null) | User;
   manager?: (string | null) | User;
   paidBani?: number | null;
-  paymentState?: ('unpaid' | 'partial' | 'paid') | null;
   accounting?: {
     stockTracked?: boolean | null;
     stockPostedAt?: string | null;
@@ -1361,6 +1361,19 @@ export interface OrdersSelect<T extends boolean = true> {
   customer?: T;
   status?: T;
   warehouse?: T;
+  shipment?:
+    | T
+    | {
+        ttn?: T;
+        carrier?: T;
+        statusText?: T;
+        statusCode?: T;
+        statusUpdatedAt?: T;
+        ttnRef?: T;
+        codAmount?: T;
+        createdVia?: T;
+      };
+  paymentState?: T;
   total?: T;
   orderNumber?: T;
   telegramMessageId?: T;
@@ -1401,18 +1414,6 @@ export interface OrdersSelect<T extends boolean = true> {
       };
   sourceAddress?: T;
   comment?: T;
-  shipment?:
-    | T
-    | {
-        ttn?: T;
-        carrier?: T;
-        statusText?: T;
-        statusCode?: T;
-        statusUpdatedAt?: T;
-        ttnRef?: T;
-        codAmount?: T;
-        createdVia?: T;
-      };
   promoCodeApplied?: T;
   source?: T;
   quickSale?: T;
@@ -1420,7 +1421,6 @@ export interface OrdersSelect<T extends boolean = true> {
   createdBy?: T;
   manager?: T;
   paidBani?: T;
-  paymentState?: T;
   accounting?:
     | T
     | {
