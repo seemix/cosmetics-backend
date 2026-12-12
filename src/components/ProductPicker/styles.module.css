@@ -1,0 +1,75 @@
+.wrap {
+  position: relative;
+}
+
+.control {
+  position: relative;
+}
+
+.input {
+  width: 100%;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  font: inherit;
+  padding: calc(var(--base) / 2);
+  padding-right: calc(var(--base) * 2);
+}
+
+.input:disabled {
+  color: var(--theme-elevation-500);
+}
+
+.clear {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--base) / 4);
+  transform: translateY(-50%);
+  border: none;
+  background: none;
+  color: var(--theme-elevation-500);
+  font-size: 1.25em;
+  line-height: 1;
+  cursor: pointer;
+  padding: calc(var(--base) / 4);
+}
+
+.clear:hover {
+  color: var(--theme-text);
+}
+
+/* Список поверх форми, як у швидкій продажі. */
+.results {
+  position: absolute;
+  z-index: 10;
+  inset-inline: 0;
+  top: calc(100% + 2px);
+  max-height: 360px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--theme-elevation-0);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+}
+
+.results > li {
+  padding: calc(var(--base) / 3) calc(var(--base) / 2);
+}
+
+.result {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--base);
+  cursor: pointer;
+}
+
+.result[aria-selected='true'] {
+  background: var(--theme-elevation-100);
+}
+
+.muted {
+  color: var(--theme-elevation-500);
+}

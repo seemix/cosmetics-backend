@@ -8,7 +8,7 @@ import { PaymentStateField as PaymentStateField_94eb398b48c8ae80a02cfe842e2901b7
 import { OrderTotalCell as OrderTotalCell_7177017e5facd2bd3c19a739aa5ba688 } from '@/collections/Orders/components/list/TotalCell'
 import { OrderManager as OrderManager_335956527a86746b9253d4f624bab000 } from '@/collections/Orders/components/OrderManager'
 import { ReservationBanner as ReservationBanner_7e8e17a89fcc34c14c196518c4db9cca } from '@/collections/Orders/components/ReservationBanner'
-import { StockAvailability as StockAvailability_6d2cd66aeeb684895bfa9e67e95007ae } from '@/components/StockAvailability'
+import { ProductPicker as ProductPicker_f1dfb27415dfeb79ca0ba1663ffe32e3 } from '@/components/ProductPicker'
 import { PriceField as PriceField_26d3ff61e3685d035d1966db2d7f432e } from '@/collections/Orders/components/PriceField'
 import { OrderItemsCell as OrderItemsCell_107ecc37a0464fe9c17dfd05b4aa13eb } from '@/collections/Orders/components/list/ItemsCell'
 import { OrderItemRowLabel as OrderItemRowLabel_7b764f5b00163fd15564193297d5bc95 } from '@/collections/Orders/components/ItemsRowLabel'
@@ -51,6 +51,7 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { TransferStatusCell as TransferStatusCell_e32c602262534053f1aa0bb62b82ef8b } from '@/collections/StockTransfers/components/StatusCell'
+import { StockAvailability as StockAvailability_6d2cd66aeeb684895bfa9e67e95007ae } from '@/components/StockAvailability'
 import { PercentBpCell as PercentBpCell_94908884919ce6a4af4c5a0f11f37e5d } from '@/components/PercentBpField/Cell'
 import { PercentBpField as PercentBpField_9ad825a4df64f536b9e61e8f62e7f58e } from '@/components/PercentBpField/Field'
 import { VariantOptionsSelector as VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
@@ -83,7 +84,7 @@ export const importMap = {
   "@/collections/Orders/components/list/TotalCell#OrderTotalCell": OrderTotalCell_7177017e5facd2bd3c19a739aa5ba688,
   "@/collections/Orders/components/OrderManager#OrderManager": OrderManager_335956527a86746b9253d4f624bab000,
   "@/collections/Orders/components/ReservationBanner#ReservationBanner": ReservationBanner_7e8e17a89fcc34c14c196518c4db9cca,
-  "@/components/StockAvailability#StockAvailability": StockAvailability_6d2cd66aeeb684895bfa9e67e95007ae,
+  "@/components/ProductPicker#ProductPicker": ProductPicker_f1dfb27415dfeb79ca0ba1663ffe32e3,
   "@/collections/Orders/components/PriceField#PriceField": PriceField_26d3ff61e3685d035d1966db2d7f432e,
   "@/collections/Orders/components/list/ItemsCell#OrderItemsCell": OrderItemsCell_107ecc37a0464fe9c17dfd05b4aa13eb,
   "@/collections/Orders/components/ItemsRowLabel#OrderItemRowLabel": OrderItemRowLabel_7b764f5b00163fd15564193297d5bc95,
@@ -126,6 +127,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@/collections/StockTransfers/components/StatusCell#TransferStatusCell": TransferStatusCell_e32c602262534053f1aa0bb62b82ef8b,
+  "@/components/StockAvailability#StockAvailability": StockAvailability_6d2cd66aeeb684895bfa9e67e95007ae,
   "@/components/PercentBpField/Cell#PercentBpCell": PercentBpCell_94908884919ce6a4af4c5a0f11f37e5d,
   "@/components/PercentBpField/Field#PercentBpField": PercentBpField_9ad825a4df64f536b9e61e8f62e7f58e,
   "@payloadcms/plugin-ecommerce/rsc#VariantOptionsSelector": VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb,

@@ -276,12 +276,11 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
                 allowCreate: false,
                 width: '70%',
                 components: {
-                  afterInput: [
-                    {
-                      path: '@/components/StockAvailability#StockAvailability',
-                      clientProps: { warehousePath: 'warehouse', reservedPath: 'accounting.reservedItems' },
-                    },
-                  ],
+                  // Пошук як у швидкій продажі: доступний залишок видно вже у випадаючому списку.
+                  Field: {
+                    path: '@/components/ProductPicker#ProductPicker',
+                    clientProps: { warehousePath: 'warehouse', reservedPath: 'accounting.reservedItems' },
+                  },
                 },
               },
             },
