@@ -1,0 +1,18 @@
+/* Щільніша форма замовлення: менші вертикальні відступи між полями й навколо груп
+   («Адреса доставки», «Відправлення»), в основній частині й у бічній панелі. */
+.collection-edit--orders .render-fields {
+  --spacing-field: calc(var(--base) * 0.5);
+}
+
+.collection-edit--orders .group-field__header {
+  margin-bottom: calc(var(--base) * 0.25);
+}
+
+.collection-edit--orders .group-field__title {
+  margin-bottom: 0;
+}
+
+.collection-edit--orders .group-field--top-level {
+  padding-top: calc(var(--base) * 0.5);
+  padding-bottom: 0;
+}
