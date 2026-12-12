@@ -810,6 +810,9 @@ export const ru: CustomTranslationsObject = {
       failed: 'Nova Post не отвечает. Попробуйте позже',
     },
     shipmentPanel: {
+      copy: 'Скопировать номер ТТН {{ttn}}',
+      copied: 'Номер ТТН {{ttn}} скопирован',
+      copyFailed: 'Не удалось скопировать. Номер ТТН: {{ttn}}',
       refresh: 'Обновить статус',
       refreshing: 'Обновление…',
       noStatus: 'Статуса пока нет',

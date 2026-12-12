@@ -63,3 +63,39 @@
   background-color: #dcfce7 !important;
   color: #166534 !important;
 }
+
+.pillRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ttnButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--style-radius-s);
+  background: none;
+  cursor: pointer;
+}
+
+.ttnButton:hover {
+  opacity: 0.8;
+}
+
+.ttnButton:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: var(--accessibility-outline-offset);
+}
+
+@media (max-width: 768px) {
+  .ttnButton {
+    width: 44px;
+    height: 44px;
+  }
+}

@@ -813,6 +813,9 @@ export const en = {
       failed: 'Nova Post is not responding. Try again later',
     },
     shipmentPanel: {
+      copy: 'Copy waybill number {{ttn}}',
+      copied: 'Waybill number {{ttn}} copied',
+      copyFailed: 'Could not copy. Waybill number: {{ttn}}',
       refresh: 'Refresh status',
       refreshing: 'Refreshing…',
       noStatus: 'No status yet',

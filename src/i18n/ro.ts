@@ -810,6 +810,9 @@ export const ro: CustomTranslationsObject = {
       failed: 'Nova Post nu răspunde. Încercați mai târziu',
     },
     shipmentPanel: {
+      copy: 'Copiază numărul AWB {{ttn}}',
+      copied: 'Numărul AWB {{ttn}} a fost copiat',
+      copyFailed: 'Nu s-a putut copia. Numărul AWB: {{ttn}}',
       refresh: 'Actualizează statutul',
       refreshing: 'Se actualizează…',
       noStatus: 'Încă nu există statut',
