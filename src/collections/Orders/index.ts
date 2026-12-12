@@ -180,6 +180,8 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       access: adminOrManagerWarehouse,
       admin: { position: 'sidebar' },
     },
+    // Відправлення в бічній панелі одразу під складом.
+    shipmentField,
     {
       name: 'total',
       label: label('custom:term:total'),
@@ -441,7 +443,6 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       admin: { readOnly: true },
     },
     { name: 'comment', label: label('custom:term:comment'), type: 'text' },
-    shipmentField,
     {
       name: 'promoCodeApplied',
       label: label('custom:field:promoCodeApplied'),
