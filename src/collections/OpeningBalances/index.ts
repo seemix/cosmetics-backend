@@ -514,7 +514,22 @@ export const OpeningBalances: CollectionConfig = {
         {
           type: 'row',
           fields: [
-            { name: 'product', label: label('custom:term:product'), type: 'relationship', relationTo: 'products', required: true },
+            {
+              name: 'product',
+              label: label('custom:term:product'),
+              type: 'relationship',
+              relationTo: 'products',
+              required: true,
+              admin: {
+                components: {
+                  // Пошук як у швидкій продажі: поточний залишок складу видно вже у випадаючому списку.
+                  Field: {
+                    path: '@/components/ProductPicker#ProductPicker',
+                    clientProps: { warehousePath: 'warehouse', incoming: true },
+                  },
+                },
+              },
+            },
             { name: 'quantity', label: label('custom:term:quantity'), type: 'number', required: true, min: 1, validate: validateInteger },
             moneyField({ name: 'unitCostBani', label: label('custom:field:unitCost'), required: true, min: 1 }),
           ],
