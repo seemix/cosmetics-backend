@@ -275,7 +275,22 @@ export const StockAdjustments: CollectionConfig = {
       required: true,
       minRows: 1,
       fields: [
-        { name: 'product', label: label('custom:term:product'), type: 'relationship', relationTo: 'products', required: true },
+        {
+          name: 'product',
+          label: label('custom:term:product'),
+          type: 'relationship',
+          relationTo: 'products',
+          required: true,
+          admin: {
+            components: {
+              // Пошук як у швидкій продажі: доступний залишок складу документа видно вже у випадаючому списку.
+              Field: {
+                path: '@/components/ProductPicker#ProductPicker',
+                clientProps: { warehousePath: 'warehouse' },
+              },
+            },
+          },
+        },
         {
           name: 'quantity',
           label: label('custom:field:quantityToWriteOff'),
