@@ -11,24 +11,31 @@ const DEBOUNCE_MS = 300
 
 type Props<T> = {
   label: string
+  /** Текст уже вибраного пункту; поле показує його, поки в ньому не почали шукати. */
+  value: string
   /** Адреса запиту до довідника N4 або `null`, коли шукати ще рано. */
   url: (query: string) => string | null
   optionLabel: (item: T) => string
   onPick: (item: T) => void
+  onClear: () => void
 }
 
 type State<T> = { status: 'idle' | 'loading' | 'failed' } | { status: 'done'; items: T[] }
 
-/** Поле пошуку в довіднику Nova Post зі списком результатів під ним (В28, N9). */
-export function NovaPostSearch<T extends { ref: string }>({ label, url, optionLabel, onPick }: Props<T>) {
+/**
+ * Поле вибору з довідника Nova Post (В28, N9): показує вибраний пункт, а введений текст шукає новий.
+ * Без вибору (Esc, фокус поза полем) поле повертає вибраний пункт.
+ */
+export function NovaPostSearch<T extends { ref: string }>({ label, value, url, optionLabel, onPick, onClear }: Props<T>) {
   const { t } = useTranslation()
   const tc = customT(t)
   const id = useId()
-  const [query, setQuery] = useState('')
+  // `null` — поле не редагують і воно показує `value`.
+  const [query, setQuery] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<State<T>>({ status: 'idle' })
 
-  const request = open ? url(query.trim()) : null
+  const request = open ? url((query ?? '').trim()) : null
 
   useEffect(() => {
     if (!request) {
@@ -55,35 +62,60 @@ export function NovaPostSearch<T extends { ref: string }>({ label, url, optionLa
     }
   }, [request])
 
+  const close = () => {
+    setQuery(null)
+    setOpen(false)
+  }
+
   return (
     <div
       className={styles.search}
       // Список закривається, коли фокус виходить за межі поля й результатів.
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+        if (!event.currentTarget.contains(event.relatedTarget)) close()
       }}
     >
       <label className="field-label" htmlFor={id}>
         {label}
       </label>
-      <input
-        autoComplete="off"
-        className={styles.input}
-        id={id}
-        onChange={(event) => {
-          setQuery(event.target.value)
-          setOpen(true)
-        }}
-        onFocus={() => setOpen(true)}
-        onKeyDown={(event) => {
-          // Enter у цьому полі не має зберігати замовлення.
-          if (event.key === 'Enter') event.preventDefault()
-          if (event.key === 'Escape') setOpen(false)
-        }}
-        placeholder={tc('custom:addressPicker:placeholder')}
-        type="text"
-        value={query}
-      />
+      <div className={styles.control}>
+        <input
+          autoComplete="off"
+          className={styles.input}
+          id={id}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setOpen(true)
+          }}
+          onFocus={(event) => {
+            // Виділений текст замінюється першим же символом пошуку.
+            event.target.select()
+            setOpen(true)
+          }}
+          onKeyDown={(event) => {
+            // Enter у цьому полі не має зберігати замовлення.
+            if (event.key === 'Enter') event.preventDefault()
+            if (event.key === 'Escape') close()
+          }}
+          placeholder={tc('custom:addressPicker:placeholder')}
+          type="text"
+          value={query ?? value}
+        />
+        {value && (
+          <button
+            aria-label={tc('custom:addressPicker:clear')}
+            className={styles.clear}
+            onClick={() => {
+              onClear()
+              close()
+            }}
+            title={tc('custom:addressPicker:clear')}
+            type="button"
+          >
+            ×
+          </button>
+        )}
+      </div>
 
       {state.status === 'loading' && <p className={styles.muted}>{tc('custom:addressPicker:loading')}</p>}
       {state.status === 'failed' && <p className={styles.error}>{tc('custom:addressPicker:failed')}</p>}
@@ -98,8 +130,7 @@ export function NovaPostSearch<T extends { ref: string }>({ label, url, optionLa
                 className={styles.result}
                 onClick={() => {
                   onPick(item)
-                  setQuery('')
-                  setOpen(false)
+                  close()
                 }}
                 type="button"
               >

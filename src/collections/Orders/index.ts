@@ -95,6 +95,10 @@ const showSettlement = (siblingData: ShippingSiblings) => isNovaPost(siblingData
 
 const showDivision = (siblingData: ShippingSiblings) => isNovaPost(siblingData) && usesDivision(siblingData?.deliveryType)
 
+const settlementAdmin = { hidden: true, condition: (_: unknown, siblingData: ShippingSiblings) => showSettlement(siblingData) }
+
+const divisionAdmin = { hidden: true, condition: (_: unknown, siblingData: ShippingSiblings) => showDivision(siblingData) }
+
 const addressEmail =(value: string | null | undefined, options: Parameters<typeof email>[1]) =>
   email(value, { ...options, required: isWebOrder(options) })
 
@@ -391,42 +395,26 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
             },
           },
         },
+        // Населений пункт і пункт видачі заповнює лише пошук у `shippingFromCustomer`, він же їх і показує.
+        { name: 'settlementName', label: label('custom:field:settlement'), type: 'text', admin: settlementAdmin },
+        { name: 'settlementRegion', label: label('custom:field:region'), type: 'text', admin: settlementAdmin },
+        { name: 'settlementRef', label: label('custom:field:novaPostId'), type: 'text', admin: settlementAdmin },
+        { name: 'divisionName', label: label('custom:field:division'), type: 'text', admin: divisionAdmin },
+        { name: 'divisionNumber', label: label('custom:term:number'), type: 'text', admin: divisionAdmin },
         {
-          type: 'row',
-          admin: { condition: (_, siblingData) => showSettlement(siblingData) },
-          fields: [
-            { name: 'settlementName', label: label('custom:field:settlement'), type: 'text', admin: { width: '40%' } },
-            { name: 'settlementRegion', label: label('custom:field:region'), type: 'text', admin: { width: '30%' } },
-            { name: 'settlementRef', label: label('custom:field:novaPostId'), type: 'text', admin: { width: '30%' } },
+          name: 'divisionCategory',
+          label: label('custom:field:divisionCategory'),
+          type: 'select',
+          options: [
+            { label: label('custom:option:divisionPostBranch'), value: 'PostBranch' },
+            { label: label('custom:option:divisionCargoBranch'), value: 'CargoBranch' },
+            { label: label('custom:option:divisionPudo'), value: 'PUDO' },
+            { label: label('custom:option:deliveryPostomat'), value: 'Postomat' },
           ],
+          admin: divisionAdmin,
         },
-        {
-          type: 'row',
-          admin: { condition: (_, siblingData) => showDivision(siblingData) },
-          fields: [
-            { name: 'divisionName', label: label('custom:field:division'), type: 'text', admin: { width: '40%' } },
-            { name: 'divisionNumber', label: label('custom:term:number'), type: 'text', admin: { width: '20%' } },
-            {
-              name: 'divisionCategory',
-              label: label('custom:field:divisionCategory'),
-              type: 'select',
-              options: [
-                { label: label('custom:option:divisionPostBranch'), value: 'PostBranch' },
-                { label: label('custom:option:divisionCargoBranch'), value: 'CargoBranch' },
-                { label: label('custom:option:divisionPudo'), value: 'PUDO' },
-                { label: label('custom:option:deliveryPostomat'), value: 'Postomat' },
-              ],
-              admin: { width: '20%' },
-            },
-            { name: 'divisionRef', label: label('custom:field:novaPostId'), type: 'text', admin: { width: '20%' } },
-          ],
-        },
-        {
-          name: 'divisionAddress',
-          label: label('custom:field:divisionAddress'),
-          type: 'text',
-          admin: { condition: (_, siblingData) => showDivision(siblingData) },
-        },
+        { name: 'divisionRef', label: label('custom:field:novaPostId'), type: 'text', admin: divisionAdmin },
+        { name: 'divisionAddress', label: label('custom:field:divisionAddress'), type: 'text', admin: divisionAdmin },
         {
           type: 'row',
           admin: { condition: (_, siblingData) => isNovaPost(siblingData) && siblingData?.deliveryType === 'courier' },

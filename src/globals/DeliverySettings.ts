@@ -51,7 +51,7 @@ export const DeliverySettings: GlobalConfig = {
           ],
         },
         {
-          // Пошук міста й відділення відправки в довіднику N4 заповнює групи нижче.
+          // Пошук міста й відділення відправки в довіднику N4 заповнює приховані групи нижче й показує вибране.
           name: 'divisionPicker',
           type: 'ui',
           admin: { components: { Field: '@/globals/components/SenderDivisionPicker#SenderDivisionPicker' } },
@@ -60,6 +60,7 @@ export const DeliverySettings: GlobalConfig = {
           name: 'settlement',
           label: label('custom:field:settlement'),
           type: 'group',
+          admin: { hidden: true },
           fields: [
             {
               type: 'row',
@@ -79,6 +80,7 @@ export const DeliverySettings: GlobalConfig = {
           name: 'division',
           label: label('custom:field:division'),
           type: 'group',
+          admin: { hidden: true },
           fields: [
             {
               type: 'row',

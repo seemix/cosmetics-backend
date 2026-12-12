@@ -801,12 +801,13 @@ export const ru: CustomTranslationsObject = {
     },
     addressPicker: {
       saved: 'Сохранённые адреса клиента',
-      settlement: 'Найти населённый пункт в Nova Post',
-      division: 'Найти отделение или почтомат Nova Post',
-      placeholder: 'Начните вводить…',
+      settlement: 'Населённый пункт Nova Post',
+      division: 'Отделение или почтомат Nova Post',
+      placeholder: 'Начните вводить для поиска…',
+      clear: 'Очистить',
       loading: 'Поиск…',
       empty: 'Ничего не найдено',
-      failed: 'Nova Post не отвечает. Заполните поля вручную или попробуйте позже',
+      failed: 'Nova Post не отвечает. Попробуйте позже',
     },
     shipmentPanel: {
       refresh: 'Обновить статус',

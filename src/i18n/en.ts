@@ -804,12 +804,13 @@ export const en = {
     },
     addressPicker: {
       saved: 'Saved customer addresses',
-      settlement: 'Find a settlement in Nova Post',
-      division: 'Find a Nova Post branch or locker',
-      placeholder: 'Start typing…',
+      settlement: 'Nova Post settlement',
+      division: 'Nova Post branch or locker',
+      placeholder: 'Start typing to search…',
+      clear: 'Clear',
       loading: 'Searching…',
       empty: 'Nothing found',
-      failed: 'Nova Post is not responding. Fill in the fields manually or try again later',
+      failed: 'Nova Post is not responding. Try again later',
     },
     shipmentPanel: {
       refresh: 'Refresh status',

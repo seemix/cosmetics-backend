@@ -8,7 +8,8 @@ import { customT } from '@/i18n/labels'
 
 /**
  * Пошук міста й відділення відправника в довіднику Nova Post (В28, N10) у налаштуваннях доставки.
- * Заповнює групи `sender.settlement` і `sender.division`; вибір іншого міста стирає відділення.
+ * Заповнює приховані групи `sender.settlement` і `sender.division` й показує вибране в полях пошуку;
+ * вибір іншого міста стирає відділення.
  */
 export const SenderDivisionPicker = () => {
   const { config } = useConfig()
@@ -22,14 +23,22 @@ export const SenderDivisionPicker = () => {
   const divisionName = useField<string>({ path: 'sender.division.name' })
   const divisionNumber = useField<string>({ path: 'sender.division.number' })
 
+  const clearDivision = () => {
+    divisionRef.setValue('')
+    divisionName.setValue('')
+    divisionNumber.setValue('')
+  }
+
   const pickSettlement = (item: SettlementOption) => {
-    if (item.ref !== settlementRef.value) {
-      divisionRef.setValue('')
-      divisionName.setValue('')
-      divisionNumber.setValue('')
-    }
+    if (item.ref !== settlementRef.value) clearDivision()
     settlementRef.setValue(item.ref)
     settlementName.setValue(item.name)
+  }
+
+  const clearSettlement = () => {
+    clearDivision()
+    settlementRef.setValue('')
+    settlementName.setValue('')
   }
 
   const pickDivision = (item: DivisionOption) => {
@@ -39,19 +48,23 @@ export const SenderDivisionPicker = () => {
   }
 
   const currentSettlement = settlementRef.value || ''
+  const divisionText = [divisionName.value, divisionNumber.value && `№${divisionNumber.value}`].filter(Boolean).join(', ')
 
   return (
     <div className="field-type" style={{ marginBottom: 'var(--base)' }}>
       <NovaPostSearch<SettlementOption>
         label={tc('custom:addressPicker:settlement')}
+        onClear={clearSettlement}
         onPick={pickSettlement}
         optionLabel={(item) => [item.name, item.region].filter(Boolean).join(', ')}
         url={(q) => (q.length < 2 ? null : `${api}/novapost/settlements?${new URLSearchParams({ q })}`)}
+        value={settlementName.value || ''}
       />
       {currentSettlement && (
         <NovaPostSearch<DivisionOption>
           key={currentSettlement}
           label={tc('custom:addressPicker:division')}
+          onClear={clearDivision}
           onPick={pickDivision}
           optionLabel={(item) => [item.name, item.number && `№${item.number}`, item.address].filter(Boolean).join(', ')}
           url={(q) =>
@@ -59,6 +72,7 @@ export const SenderDivisionPicker = () => {
               ? null
               : `${api}/novapost/divisions?${new URLSearchParams({ settlementRef: currentSettlement, type: 'warehouse', q })}`
           }
+          value={divisionText}
         />
       )}
     </div>

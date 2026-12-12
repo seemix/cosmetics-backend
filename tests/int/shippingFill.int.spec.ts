@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { fromDivision, fromSavedAddress, fromSettlement, fromSnapshot } from '@/collections/Orders/components/shippingFill'
+import {
+  fromDivision,
+  fromSavedAddress,
+  fromSettlement,
+  fromSnapshot,
+  noDivision,
+  noSettlement,
+} from '@/collections/Orders/components/shippingFill'
 import { normalizeShippingMethod } from '@/services/addresses/shippingSnapshot'
 
 /** N9 (В28): які поля форма замовлення в адмінці заповнює адресою клієнта. */
@@ -99,5 +106,20 @@ describe('підстановка адреси в замовлення (N9)', () 
       'shippingAddress.divisionCategory': 'Postomat',
       'shippingAddress.address': 'Postomat, №3001, str. Unirii 5',
     })
+  })
+
+  it('очищене місто стирає і пункт видачі, очищений пункт — лише себе', () => {
+    expect(noSettlement()).toMatchObject({
+      sourceAddress: null,
+      'shippingAddress.settlementRef': null,
+      'shippingAddress.settlementName': null,
+      'shippingAddress.city': null,
+      'shippingAddress.address': null,
+      'shippingAddress.divisionRef': null,
+    })
+
+    const cleared = noDivision()
+    expect(cleared).toMatchObject({ 'shippingAddress.divisionRef': null, 'shippingAddress.address': null })
+    expect(cleared).not.toHaveProperty(['shippingAddress.settlementRef'])
   })
 })

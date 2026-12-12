@@ -801,12 +801,13 @@ export const ro: CustomTranslationsObject = {
     },
     addressPicker: {
       saved: 'Adresele salvate ale clientului',
-      settlement: 'Caută localitatea în Nova Post',
-      division: 'Caută oficiul sau poștomatul Nova Post',
-      placeholder: 'Începeți să scrieți…',
+      settlement: 'Localitatea Nova Post',
+      division: 'Oficiul sau poștomatul Nova Post',
+      placeholder: 'Începeți să scrieți pentru a căuta…',
+      clear: 'Golește',
       loading: 'Se caută…',
       empty: 'Nu s-a găsit nimic',
-      failed: 'Nova Post nu răspunde. Completați câmpurile manual sau încercați mai târziu',
+      failed: 'Nova Post nu răspunde. Încercați mai târziu',
     },
     shipmentPanel: {
       refresh: 'Actualizează statutul',

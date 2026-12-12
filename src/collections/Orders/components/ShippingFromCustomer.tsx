@@ -8,7 +8,15 @@ import type { DivisionOption, SettlementOption } from '@/endpoints/novapost'
 import { customT } from '@/i18n/labels'
 
 import { NovaPostSearch } from './NovaPostSearch'
-import { fromDivision, fromSavedAddress, fromSettlement, fromSnapshot, type FormValues } from './shippingFill'
+import {
+  fromDivision,
+  fromSavedAddress,
+  fromSettlement,
+  fromSnapshot,
+  noDivision,
+  noSettlement,
+  type FormValues,
+} from './shippingFill'
 import styles from './ShippingFromCustomer.module.css'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -29,7 +37,11 @@ const getJSON = async (url: string, signal?: AbortSignal): Promise<Record<string
   return isRecord(body) ? body : null
 }
 
-type Customer = { id: string; user: Record<string, unknown>; addresses: Record<string, unknown>[] }
+/** Непорожні частини назви пункту через кому. */
+const joinText = (parts: unknown[]): string =>
+  parts.filter((part): part is string => typeof part === 'string' && part.length > 0).join(', ')
+
+type Customer ={ id: string; user: Record<string, unknown>; addresses: Record<string, unknown>[] }
 
 const CATEGORY_LABELS = {
   PostBranch: 'custom:option:divisionPostBranch',
@@ -43,7 +55,8 @@ const CATEGORY_LABELS = {
  * - при зміні клієнта підставляє його адресу за замовчуванням (`GET /addresses/default?customer=`),
  *   а якщо її немає — дані акаунта;
  * - показує збережені адреси клієнта для швидкого вибору;
- * - для Nova Post (відділення й поштомат) шукає населений пункт і пункт видачі.
+ * - для Nova Post шукає населений пункт, а для відділення й поштомату ще й пункт видачі; поля знімка
+ *   з назвами й ідентифікаторами приховані, вибране видно в самих полях пошуку.
  * Лише заповнює поля форми: зберігає замовлення, як і раніше, кнопка «Зберегти».
  */
 export const ShippingFromCustomer = () => {
@@ -60,6 +73,18 @@ export const ShippingFromCustomer = () => {
   // Пошук пункту Nova Post — лише коли вибрано Nova Post (Q21); тип іншого способу прихований і не діє.
   const deliveryType = deliveryMethod === 'novapost' ? rawDeliveryType : null
   const settlementRef = String(useFormFields(([fields]) => fields['shippingAddress.settlementRef']?.value) ?? '')
+  // Вибрані пункти показуються в полях пошуку; самі поля знімка приховані.
+  const settlementText = useFormFields(([fields]) =>
+    joinText([fields['shippingAddress.settlementName']?.value, fields['shippingAddress.settlementRegion']?.value]),
+  )
+  const divisionCategory = useFormFields(([fields]) => fields['shippingAddress.divisionCategory']?.value)
+  const divisionText = useFormFields(([fields]) =>
+    joinText([
+      fields['shippingAddress.divisionName']?.value,
+      fields['shippingAddress.divisionNumber']?.value && `№${String(fields['shippingAddress.divisionNumber'].value)}`,
+      fields['shippingAddress.divisionAddress']?.value,
+    ]),
+  )
 
   const [customer, setCustomer] = useState<Customer | null>(null)
   // Клієнт, якому відповідає заповнена адреса: для відкритого замовлення нічого не перезаписується.
@@ -120,7 +145,10 @@ export const ShippingFromCustomer = () => {
 
   const addresses = customer && customer.id === customerID ? customer.addresses : []
 
-  if (addresses.length === 0 && !usesDivision(deliveryType)) return null
+  // Населений пункт потрібен будь-якому способу Nova Post, пункт видачі — лише відділенню й поштомату.
+  const showSettlement = Boolean(deliveryType)
+
+  if (addresses.length === 0 && !showSettlement) return null
 
   return (
     <div className={styles.picker}>
@@ -143,20 +171,29 @@ export const ShippingFromCustomer = () => {
         </div>
       )}
 
-      {usesDivision(deliveryType) && (
+      {showSettlement && (
         <>
           <NovaPostSearch<SettlementOption>
             label={tc('custom:addressPicker:settlement')}
+            onClear={() => pick(noSettlement())}
             onPick={(settlement) => pick(fromSettlement(settlement))}
             optionLabel={(item) => [item.name, item.region].filter(Boolean).join(', ')}
             url={(q) => (q.length < 2 ? null : `${api}/novapost/settlements?${new URLSearchParams({ q })}`)}
+            value={settlementText}
           />
-          {settlementRef && (
+          {settlementRef && usesDivision(deliveryType) && (
             <NovaPostSearch<DivisionOption>
               // Інше місто чи спосіб доставки — пошук починається заново.
               key={`${settlementRef}:${deliveryType}`}
               label={tc('custom:addressPicker:division')}
+              onClear={() => pick(noDivision())}
               onPick={(division) => pick(fromDivision(division, deliveryType))}
+              value={joinText([
+                typeof divisionCategory === 'string' && divisionCategory in CATEGORY_LABELS
+                  ? tc(CATEGORY_LABELS[divisionCategory as keyof typeof CATEGORY_LABELS])
+                  : '',
+                divisionText,
+              ])}
               optionLabel={(item) =>
                 [tc(CATEGORY_LABELS[item.category]), item.name, item.number && `№${item.number}`, item.address]
                   .filter(Boolean)

@@ -96,6 +96,25 @@ export const fromSettlement = (settlement: SettlementOption): FormValues => ({
   sourceAddress: null,
 })
 
+/** Очищений вибір населеного пункту: разом із ним стирається й пункт видачі. */
+export const noSettlement = (): FormValues => ({
+  ...inGroup({
+    settlementRef: null,
+    settlementName: null,
+    settlementRegion: null,
+    city: null,
+    address: null,
+    ...NO_DIVISION,
+  }),
+  sourceAddress: null,
+})
+
+/** Очищений вибір пункту видачі. */
+export const noDivision = (): FormValues => ({
+  ...inGroup({ ...NO_DIVISION, address: null }),
+  sourceAddress: null,
+})
+
 /** Вибране в пошуку відділення або поштомат; `address` — той самий читабельний рядок, що й для сайту. */
 export const fromDivision = (division: DivisionOption, deliveryType: 'warehouse' | 'postomat'): FormValues => ({
   ...inGroup({
