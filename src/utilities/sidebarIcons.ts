@@ -26,5 +26,6 @@ export const SIDEBAR_ICONS: Record<string, string> = {
   'salary-schemes': 'file-pen',
   payrolls: 'user-check',
   'accounting-settings': 'sliders-horizontal',
+  'delivery-settings': 'map-pin',
   'quick-sale': 'zap',
 }
