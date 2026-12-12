@@ -12,7 +12,7 @@ import { customT } from '@/i18n/labels'
 import styles from './styles.module.css'
 
 type Props = {
-  /** Шлях поля складу в документі (`warehouse` у замовленні). */
+  /** Шлях поля складу в документі: `warehouse` у замовленні, `fromWarehouse` у переміщенні. */
   warehousePath: string
   /** Масив власного резерву документа: його кількість додається до доступного, як у `StockAvailability`. */
   reservedPath?: string

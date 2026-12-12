@@ -172,12 +172,11 @@ export const StockTransfers: CollectionConfig = {
               required: true,
               admin: {
                 components: {
-                  afterInput: [
-                    {
-                      path: '@/components/StockAvailability#StockAvailability',
-                      clientProps: { warehousePath: 'fromWarehouse' },
-                    },
-                  ],
+                  // Пошук як у швидкій продажі: доступний залишок складу-джерела видно вже у випадаючому списку.
+                  Field: {
+                    path: '@/components/ProductPicker#ProductPicker',
+                    clientProps: { warehousePath: 'fromWarehouse' },
+                  },
                 },
               },
             },
