@@ -27,6 +27,7 @@ const fail = (status: number, code: string, message: string, extra: Record<strin
   Response.json({ code, message, ...extra }, { status })
 
 const MESSAGES = {
+  QUICK_SALE: 'A quick sale order is handed over on the spot: no waybill',
   NOT_NOVAPOST: 'The order delivery method is not Nova Post',
   SENDER_NOT_CONFIGURED: 'Fill in the sender in the delivery settings',
   COD_NOT_CONFIGURED: 'Fill in the cash on delivery payee in the delivery settings',
@@ -44,7 +45,7 @@ const loadOrder = async (req: PayloadRequest) => {
     disableErrors: true,
     overrideAccess: false,
     user: req.user,
-    select: { orderNumber: true, shippingAddress: true, shipment: true, total: true, paidBani: true },
+    select: { orderNumber: true, shippingAddress: true, shipment: true, total: true, paidBani: true, quickSale: true },
     req,
   })
 }
@@ -80,7 +81,7 @@ const positiveOr = (value: unknown, fallback: number) => (typeof value === 'numb
 /**
  * `GET /api/orders/:id/shipment` (В28, N10): дані для вікна «Створити декларацію».
  * `defaults` — типові параметри (налаштування доставки, оцінка = сума замовлення, накладений платіж = неоплачена
- * частина); `problem` — чому створити не вийде (`TTN_EXISTS`, `NOT_NOVAPOST`, `SENDER_NOT_CONFIGURED`,
+ * частина); `problem` — чому створити не вийде (`QUICK_SALE`, `TTN_EXISTS`, `NOT_NOVAPOST`, `SENDER_NOT_CONFIGURED`,
  * `ADDRESS_INCOMPLETE`) з `fields`, або `null`. `codConfigured: false` — накладений платіж недоступний.
  */
 export const shipmentPreview: Endpoint = {
@@ -110,7 +111,9 @@ export const shipmentPreview: Endpoint = {
     }
 
     let problem: { code: string; fields?: string[] } | null = null
-    if (order.shipment?.ttn) {
+    if (order.quickSale) {
+      problem = { code: 'QUICK_SALE' }
+    } else if (order.shipment?.ttn) {
       problem = { code: 'TTN_EXISTS' }
     } else {
       // Перевірка відправника й адреси тим самим кодом, що й при створенні; без накладеного платежу.
@@ -133,7 +136,7 @@ export const shipmentPreview: Endpoint = {
  * Тіло — параметри вікна: `payerType` (`Recipient` | `Sender`, Q12), `places`, `weightKg` (усього),
  * `lengthCm`/`widthCm`/`heightCm` (одного місця), `declaredValue`, `codAmount` (MDL або `null`), `description`.
  * 201 `{ shipment: { ttn, ttnRef, cost, scheduledDeliveryDate, codAmount } }`.
- * Помилки: 401; 403; 404 `ORDER_NOT_FOUND`; 400 `INVALID_PARAMS` з `fields`; 409 `TTN_EXISTS`, `NOT_NOVAPOST`,
+ * Помилки: 401; 403; 404 `ORDER_NOT_FOUND`; 400 `INVALID_PARAMS` з `fields`; 409 `QUICK_SALE`, `TTN_EXISTS`, `NOT_NOVAPOST`,
  * `SENDER_NOT_CONFIGURED`, `COD_NOT_CONFIGURED`, `ADDRESS_INCOMPLETE` (з `fields`); 422 `NOVA_POST_REJECTED`
  * з `errors` (поле → текст від Nova Post); 502 `NOVA_POST_UNAVAILABLE`.
  */
@@ -150,6 +153,7 @@ export const createShipmentEndpoint = ({ getClient = getNovaPostShipmentsClient 
 
     const order = await loadOrder(req)
     if (!order) return notFound()
+    if (order.quickSale) return fail(409, 'QUICK_SALE', MESSAGES.QUICK_SALE)
 
     try {
       const outcome = await createOrderShipment({

@@ -34,10 +34,12 @@ type Preview = {
 type Saved = {
   shipment?: { ttn?: string | null; createdVia?: string | null } | null
   shippingAddress?: { deliveryMethod?: string | null; deliveryType?: string | null } | null
+  quickSale?: boolean | null
 }
 
 /** Тексти причин, чому декларацію не створити, за кодом відповіді ендпоінта. */
 const PROBLEM_KEYS: Record<string, CustomTranslationsKeys> = {
+  QUICK_SALE: 'custom:validation:ttnQuickSale',
   TTN_EXISTS: 'custom:shipmentActions:ttnExists',
   NOT_NOVAPOST: 'custom:shipmentActions:notNovaPost',
   SENDER_NOT_CONFIGURED: 'custom:shipmentActions:senderNotConfigured',
@@ -188,7 +190,7 @@ const CreateDialog = ({
 
 /**
  * Дії з декларацією Nova Post у групі «Відправлення» (В28, N10), лише для admin і manager у збереженому замовленні:
- * - «Створити декларацію» — якщо номера немає й спосіб доставки Nova Post: вікно з платником (Q12), місцями,
+ * - «Створити декларацію» — якщо номера немає, спосіб доставки Nova Post і це не швидка продажа: вікно з платником (Q12), місцями,
  *   вагою, габаритами, оцінкою й накладеним платежем; `POST /orders/:id/shipment`;
  * - «Анулювати декларацію» — для створеної через API: підтвердження й `DELETE /orders/:id/shipment`.
  * Сервер змінює номер декларації, тож форма з незбереженими правками спершу має бути збережена,
@@ -210,7 +212,7 @@ export const ShipmentActions = () => {
   const roles = (user as { roles?: string[] } | null)?.roles
   if (!id || !(roles?.includes('admin') || roles?.includes('manager'))) return null
 
-  const canCreate = !ttn && deliveryMethodOf(saved.shippingAddress) === 'novapost'
+  const canCreate = !ttn && saved.quickSale !== true && deliveryMethodOf(saved.shippingAddress) === 'novapost'
   const canCancel = Boolean(ttn) && saved.shipment?.createdVia === 'api'
   if (!canCreate && !canCancel) return null
 

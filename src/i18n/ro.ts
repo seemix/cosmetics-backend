@@ -82,6 +82,7 @@ export const ro: CustomTranslationsObject = {
       divisionCategoryMismatch: 'Tipul punctului nu corespunde metodei de livrare',
       requiredForCourier: 'Obligatoriu pentru livrarea prin curier',
       ttnFormat: 'Numărul declarației: 4 litere latine și 10 cifre, de ex. SHMD7952188063',
+      ttnQuickSale: 'Vânzarea rapidă se predă pe loc: declarația nu este disponibilă',
       phoneMd: 'Telefon: număr din Moldova (069123456 sau +37369123456) sau internațional cu +',
       idnp: 'IDNP: 13 cifre',
       positive: 'Valoarea trebuie să fie mai mare decât zero',

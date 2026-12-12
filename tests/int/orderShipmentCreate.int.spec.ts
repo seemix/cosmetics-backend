@@ -429,6 +429,21 @@ describe('N10: POST/DELETE /orders/:id/shipment', () => {
     expect(api.calls).toHaveLength(0)
   })
 
+  it('швидка продажа: декларацію не створити й номер не ввести', async () => {
+    const api = setup()
+    const order = await createOrder()
+    // `quickSale` ставить лише система, тож позначаємо повз хуки.
+    await payload.db.updateOne({ collection: 'orders', id: order.id, data: { quickSale: true } })
+
+    expect(await api.create(manager, order.id)).toMatchObject({ status: 409, body: { code: 'QUICK_SALE' } })
+    expect((await api.preview(manager, order.id)).body.problem).toEqual({ code: 'QUICK_SALE' })
+    await expect(
+      payload.update({ collection: 'orders', id: order.id, data: { shipment: { ttn: 'SHMD7952188063' } } as never }),
+    ).rejects.toThrow()
+    expect((await stored(order.id)).shipment?.ttn ?? null).toBeNull()
+    expect(api.calls).toHaveLength(0)
+  })
+
   it('проведене замовлення: декларація створюється, статус, оплата й облік ті самі', async () => {
     const api = setup()
     const order = await createOrder()

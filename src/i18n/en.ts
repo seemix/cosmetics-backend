@@ -84,6 +84,7 @@ export const en = {
       divisionCategoryMismatch: 'The point type does not match the delivery method',
       requiredForCourier: 'Required for courier delivery',
       ttnFormat: 'Waybill number: 4 Latin letters and 10 digits, e.g. SHMD7952188063',
+      ttnQuickSale: 'A quick sale is handed over on the spot: a waybill is not available',
       phoneMd: 'Phone: Moldovan number (069123456 or +37369123456) or international with +',
       idnp: 'IDNP: 13 digits',
       positive: 'Value must be greater than zero',

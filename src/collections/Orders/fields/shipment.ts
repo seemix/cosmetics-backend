@@ -13,8 +13,14 @@ const staffSystemOnly = { ...systemOnly, read: adminOrManagerField }
 const filled = (name: string) => (_: unknown, siblingData: Record<string, unknown> | undefined) =>
   Boolean(siblingData?.[name])
 
-const validateTtn: TextFieldSingleValidation = (value, { req }) =>
-  !value || TTN_PATTERN.test(value) || customT(req.t)('custom:validation:ttnFormat')
+/** Швидка продажа видається на місці: номера декларації в неї немає. Уже записаний номер не блокує збереження. */
+const validateTtn: TextFieldSingleValidation = (value, { data, previousValue, req }) => {
+  if (!value) return true
+  if ((data as { quickSale?: unknown } | undefined)?.quickSale === true && value !== previousValue) {
+    return customT(req.t)('custom:validation:ttnQuickSale')
+  }
+  return TTN_PATTERN.test(value) || customT(req.t)('custom:validation:ttnFormat')
+}
 
 /**
  * Відправлення замовлення (В28, N7). Номер декларації вводять admin і manager (Q8), решту пише система:
@@ -27,7 +33,11 @@ export const shipmentField: Field = {
   name: 'shipment',
   label: label('custom:field:shipment'),
   type: 'group',
-  admin: { position: 'sidebar' },
+  admin: {
+    position: 'sidebar',
+    // У швидкій продажі групи немає; лишається, лише якщо номер уже записаний (щоб його можна було анулювати).
+    condition: (data) => data?.quickSale !== true || Boolean(data?.shipment?.ttn),
+  },
   fields: [
     {
       name: 'ttn',
