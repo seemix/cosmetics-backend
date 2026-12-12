@@ -592,6 +592,13 @@ export const ENDPOINTS: EndpointCase[] = [
     expect: everyone(200),
   },
   {
+    key: 'GET /products/action',
+    access: 'public',
+    why: 'публічний каталог',
+    request: () => ({ method: 'GET', path: '/products/action' }),
+    expect: everyone(200),
+  },
+  {
     key: 'GET /products/:identifier',
     access: 'public',
     why: 'публічна картка товару (за id або slug); перекриває стандартний GET /products/:id',
@@ -817,6 +824,7 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Posts/endpoints/getPosts.ts:find:posts#1': 'public',
   'collections/Posts/endpoints/getSinglePost.ts:find:posts#1': 'public',
   'collections/Products/endpoints/getBestSellers.ts:find:products#1': 'public',
+  'collections/Products/endpoints/getActionProducts.ts:find:products#1': 'public',
   'collections/Products/endpoints/getSingleProduct.ts:find:products#1': 'public',
   'collections/Products/endpoints/searchProducts.ts:find:brands#1': 'public',
   'collections/Products/endpoints/searchProducts.ts:find:products#1': 'public',

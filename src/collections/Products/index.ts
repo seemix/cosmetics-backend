@@ -15,6 +15,7 @@ import { getProductsByCategory } from '@/collections/Products/endpoints/getProdu
 import { getProductsByBrand } from '@/collections/Products/endpoints/getProductsByBrand'
 import { searchProducts } from '@/collections/Products/endpoints/searchProducts'
 import { getBestSellers } from '@/collections/Products/endpoints/getBestSellers'
+import { getActionProducts } from '@/collections/Products/endpoints/getActionProducts'
 import { autoTranslate } from '@/collections/Products/hooks/autoTranslate'
 import { getSingleProduct } from '@/collections/Products/endpoints/getSingleProduct'
 import { bulkUpdatePrices } from '@/collections/Products/endpoints/bulkUpdatePrices'
@@ -295,7 +296,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
     },
     localizedSlugField(),
   ],
-  endpoints: [getProductsByCategory, getProductsByBrand, searchProducts, getBestSellers, getSingleProduct, bulkUpdatePrices],
+  endpoints: [getProductsByCategory, getProductsByBrand, searchProducts, getBestSellers, getActionProducts, getSingleProduct, bulkUpdatePrices],
   hooks: {
    beforeOperation: [guardManagerPublish, guardSortFields],
    afterRead: [populateRelatedProducts],

@@ -1144,6 +1144,7 @@ describe('K. публічні відповіді не розкривають в�
     `/products/${f.pub}`,
     `/products/products-search?q=${tag}`,
     `/products/bestsellers`,
+    `/products/action`,
     `/products/products-brand/${fx.brandSlug}`,
     `/products/products-category/${fx.categorySlug}`,
   ]

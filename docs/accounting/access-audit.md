@@ -156,6 +156,7 @@
 | GET | /products/products-brand/:slug | custom | src/collections/Products/endpoints/getProductsByBrand.ts |
 | GET | /products/products-search | custom | src/collections/Products/endpoints/searchProducts.ts |
 | GET | /products/bestsellers | custom | src/collections/Products/endpoints/getBestSellers.ts |
+| GET | /products/action | custom | src/collections/Products/endpoints/getActionProducts.ts |
 | GET | /products/:identifier | custom | src/collections/Products/endpoints/getSingleProduct.ts |
 | GET | /carts/me | custom | src/collections/Carts/endpoints/getCartByUser.ts |
 | POST | /carts/add-item | custom | src/collections/Carts/endpoints/addCartItem.ts |
@@ -387,6 +388,7 @@
 | GET /products/products-brand/:slug | **публічний** | 200 | 200 | 200 | 200 | публічний каталог |
 | GET /products/products-search | **публічний** | 200 | 200 | 200 | 200 | публічний пошук |
 | GET /products/bestsellers | **публічний** | 200 | 200 | 200 | 200 | публічний каталог |
+| GET /products/action | **публічний** | 200 | 200 | 200 | 200 | публічний каталог |
 | GET /products/:identifier | **публічний** | 200 | 200 | 200 | 200 | публічна картка товару (за id або slug); перекриває стандартний GET /products/:id |
 | GET /carts/me | auth | 401 | 200 | 200 | 200 | кошик поточного користувача |
 | POST /carts/add-item | auth | 401 | 2xx/4xx (умова) | 2xx/4xx (умова) | 2xx/4xx (умова) | кошик поточного користувача |
