@@ -180,8 +180,28 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       access: adminOrManagerWarehouse,
       admin: { position: 'sidebar' },
     },
-    // Відправлення в бічній панелі одразу під складом.
+    // Відправлення в бічній панелі одразу під складом, під ним — стан оплати.
     shipmentField,
+    {
+      name: 'paymentState',
+      label: label('custom:field:paymentState'),
+      type: 'select',
+      defaultValue: 'unpaid',
+      options: [
+        { label: label('custom:option:paymentUnpaid'), value: 'unpaid' },
+        { label: label('custom:option:paymentPartial'), value: 'partial' },
+        { label: label('custom:option:paymentPaid'), value: 'paid' },
+      ],
+      access: { read: adminOrOwnerRead, create: adminOnlyFieldAccess, update: adminOnlyFieldAccess },
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        components: {
+          Cell: '@/collections/Orders/components/list/PaymentStateCell#OrderPaymentStateCell',
+          Field: '@/collections/Orders/components/PaymentStateField#PaymentStateField',
+        },
+      },
+    },
     {
       name: 'total',
       label: label('custom:term:total'),
@@ -501,26 +521,6 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       defaultValue: 0,
       access: { read: adminOrOwnerRead, create: adminOnlyFieldAccess, update: adminOnlyFieldAccess },
       admin: { readOnly: true, position: 'sidebar' },
-    },
-    {
-      name: 'paymentState',
-      label: label('custom:field:paymentState'),
-      type: 'select',
-      defaultValue: 'unpaid',
-      options: [
-        { label: label('custom:option:paymentUnpaid'), value: 'unpaid' },
-        { label: label('custom:option:paymentPartial'), value: 'partial' },
-        { label: label('custom:option:paymentPaid'), value: 'paid' },
-      ],
-      access: { read: adminOrOwnerRead, create: adminOnlyFieldAccess, update: adminOnlyFieldAccess },
-      admin: {
-        readOnly: true,
-        position: 'sidebar',
-        components: {
-          Cell: '@/collections/Orders/components/list/PaymentStateCell#OrderPaymentStateCell',
-          Field: '@/collections/Orders/components/PaymentStateField#PaymentStateField',
-        },
-      },
     },
     {
       name: 'accounting',
