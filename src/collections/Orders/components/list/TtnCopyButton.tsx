@@ -27,9 +27,13 @@ export const TtnCopyButton = ({ ttn }: { ttn: string }) => {
 
   return (
     <button type="button" className={styles.ttnButton} onClick={copy} title={ttn} aria-label={tc('custom:shipmentPanel:copy', { ttn })}>
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-        <rect width="24" height="24" rx="4" fill="#da291c" />
-        <path fill="#fff" d="M12 3l5 5h-3v3h-4V8H7zM12 21l-5-5h3v-3h4v3h3zM3 12l4-4v8zM21 12l-4 4V8z" />
+      <svg viewBox="40 40 400 400" width="24" height="24" aria-hidden="true">
+        {/* Білий фон: без нього літера «Н» зникає на темній темі. */}
+        <rect x="40" y="40" width="400" height="400" rx="64" fill="#fff" />
+        <path
+          fill="#da291c"
+          d="M205 213v-85h-42l65-65q12-11 24 0l65 65h-42v85zM205 267v85h-42l65 65q12 11 24 0l65-65h-42v-85zM128 173v134l-61-56q-11-11 0-22zM352 173v134l61-56q11-11 0-22z"
+        />
       </svg>
     </button>
   )
