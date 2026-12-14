@@ -1,3 +1,14 @@
+/* Кнопки друку маркування й накладної Nova Post: в рядок, над «Анулювати декларацію». */
+.print {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--base) * 0.5);
+}
+
+.print:not(:last-child) {
+  margin-bottom: calc(var(--base) * 0.5);
+}
+
 /* Вікно «Створити декларацію»: поля в рядок (місця й вага; три габарити). */
 .row {
   display: grid;

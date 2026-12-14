@@ -2,7 +2,7 @@ import { addDataAndFileToRequest, type Endpoint, type PayloadRequest } from 'pay
 
 import { checkRole } from '@/access/utilities'
 import { deliveryMethodOf } from '@/collections/Addresses/deliveryTypes'
-import { getNovaPostShipmentsClient, type NovaPostClient } from '@/services/novapost/client'
+import { getNovaPostShipmentsClient, type NovaPostClient, type NovaPostPrintDocument } from '@/services/novapost/client'
 import { NovaPostError } from '@/services/novapost/errors'
 import {
   buildShipmentRequest,
@@ -216,5 +216,48 @@ export const cancelShipmentEndpoint = ({ getClient = getNovaPostShipmentsClient 
   },
 })
 
+const PRINT_DOCUMENTS: readonly NovaPostPrintDocument[] = ['marking', 'waybill']
+
+/**
+ * `GET /api/orders/:id/shipment/print?document=marking|waybill`: PDF маркування або накладної Nova Post
+ * за збереженим номером ТТН (і створеним через API, і введеним вручну). Для admin і manager.
+ * 200 `application/pdf` (inline). Помилки: 400 `INVALID_PARAMS`; 401; 403; 404 `ORDER_NOT_FOUND`; 409 `NO_TTN`;
+ * 422 `NOVA_POST_REJECTED` з `errors`; 502 `NOVA_POST_UNAVAILABLE`.
+ * Після друку маркування Nova Post не дає змінювати відправлення (лише видалити й створити нове).
+ */
+export const printShipmentEndpoint = ({ getClient = getNovaPostShipmentsClient }: Options = {}): Endpoint => ({
+  path: `${PATH}/print`,
+  method: 'get',
+  handler: async (req) => {
+    const denied = guard(req)
+    if (denied) return denied
+
+    const document = req.query?.document as NovaPostPrintDocument | undefined
+    if (!document || !PRINT_DOCUMENTS.includes(document)) {
+      return fail(400, 'INVALID_PARAMS', 'Unknown document', { fields: ['document'] })
+    }
+    const order = await loadOrder(req)
+    if (!order) return notFound()
+    const ttn = order.shipment?.ttn
+    if (!ttn) return fail(409, 'NO_TTN', 'The order has no waybill number')
+
+    try {
+      const pdf = await getClient().printShipment(ttn, document)
+      return new Response(pdf, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `inline; filename="${ttn}-${document}.pdf"`,
+          'Cache-Control': 'no-store',
+        },
+      })
+    } catch (error) {
+      if (error instanceof NovaPostError) return novaPostFailure(req, error, 'print shipment')
+      throw error
+    }
+  },
+})
+
 export const createShipment = createShipmentEndpoint()
 export const cancelShipment = cancelShipmentEndpoint()
+export const printShipment = printShipmentEndpoint()

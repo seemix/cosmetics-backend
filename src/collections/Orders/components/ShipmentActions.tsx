@@ -287,7 +287,9 @@ const CreateDialog = ({
  *   відділенням відправки (типове з налаштувань, вибір — якщо їх кілька),
  *   розміром посилки (готовий 2/5/10 кг або свої вага й габарити), місцями, оцінкою й накладеним платежем;
  *   `POST /orders/:id/shipment`;
- * - «Анулювати декларацію» — для створеної через API: підтвердження й `DELETE /orders/:id/shipment`.
+ * - «Анулювати декларацію» — для створеної через API: підтвердження й `DELETE /orders/:id/shipment`;
+ * - «Друк маркування» і «Друк накладної Nova Post» — для будь-якого збереженого номера:
+ *   PDF з `GET /orders/:id/shipment/print` у новій вкладці.
  * Сервер змінює номер декларації, тож форма з незбереженими правками спершу має бути збережена,
  * а після успіху сторінка перезавантажується (інакше наступне «Зберегти» надіслало б старий номер).
  */
@@ -309,7 +311,8 @@ export const ShipmentActions = () => {
 
   const canCreate = !ttn && saved.quickSale !== true && deliveryMethodOf(saved.shippingAddress) === 'novapost'
   const canCancel = Boolean(ttn) && saved.shipment?.createdVia === 'api'
-  if (!canCreate && !canCancel) return null
+  const canPrint = Boolean(ttn)
+  if (!canCreate && !canCancel && !canPrint) return null
 
   const url = `${config.routes.api}/orders/${id}/shipment`
 
@@ -403,8 +406,56 @@ export const ShipmentActions = () => {
     }
   }
 
+  /**
+   * PDF від Nova Post відкривається в новій вкладці. Вкладку відкриваємо одразу на клік (після `await`
+   * браузер її заблокував би) і підставляємо PDF, коли він прийде; при помилці закриваємо й показуємо причину.
+   */
+  const print = async (document: 'marking' | 'waybill') => {
+    const tab = window.open('', '_blank')
+    setBusy(true)
+    try {
+      const response = await fetch(`${url}/print?document=${document}`, { credentials: 'same-origin' })
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as { code?: string; errors?: Record<string, string> }
+        tab?.close()
+        toast.error(
+          body.code === 'NOVA_POST_REJECTED'
+            ? tc('custom:shipmentActions:printRejected', { details: detailsOf(body) })
+            : tc('custom:shipmentActions:failed'),
+        )
+        return
+      }
+      const pdf = URL.createObjectURL(await response.blob())
+      if (tab) {
+        tab.opener = null
+        tab.location.href = pdf
+      } else {
+        const link = window.document.createElement('a')
+        link.href = pdf
+        link.download = `${ttn}-${document}.pdf`
+        link.click()
+      }
+      setTimeout(() => URL.revokeObjectURL(pdf), 60_000)
+    } catch {
+      tab?.close()
+      toast.error(tc('custom:shipmentActions:failed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="field-type" style={{ marginBottom: 'var(--base)' }}>
+      {canPrint && (
+        <div className={own.print}>
+          <Button buttonStyle="secondary" disabled={busy} margin={false} onClick={() => void print('marking')} size="small">
+            {tc('custom:shipmentActions:printMarking')}
+          </Button>
+          <Button buttonStyle="secondary" disabled={busy} margin={false} onClick={() => void print('waybill')} size="small">
+            {tc('custom:shipmentActions:printWaybill')}
+          </Button>
+        </div>
+      )}
       {canCreate && (
         <Button buttonStyle="secondary" disabled={busy} margin={false} onClick={openCreate} size="small">
           {tc('custom:shipmentActions:create')}

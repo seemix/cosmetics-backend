@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   cancelShipmentEndpoint,
   createShipmentEndpoint,
+  printShipmentEndpoint,
   shipmentPreview,
 } from '@/collections/Orders/endpoints/orderShipment'
 import config from '@/payload.config'
@@ -127,12 +128,14 @@ const setup = (handler: (call: Call) => Response = () => created()) => {
   })
   const createEndpoint = createShipmentEndpoint({ getClient: () => client })
   const cancelEndpoint = cancelShipmentEndpoint({ getClient: () => client })
+  const printEndpoint = printShipmentEndpoint({ getClient: () => client })
 
-  const request = async (user: AuthUser | null, id: string | number, body?: unknown) => {
+  const request = async (user: AuthUser | null, id: string | number, body?: unknown, query?: Record<string, string>) => {
     const req = (await createLocalReq({ user: (user ? { ...user, collection: 'users' } : undefined) as User }, payload)) as PayloadRequest
     if (!user) req.user = null
     req.routeParams = { id: String(id) }
     if (body !== undefined) req.data = body as Record<string, unknown>
+    if (query) req.query = query
     return req
   }
   const respond = async (response: Response) => ({ status: response.status, body: (await response.json()) as any })
@@ -145,6 +148,8 @@ const setup = (handler: (call: Call) => Response = () => created()) => {
       respond((await cancelEndpoint.handler(await request(user, id))) as Response),
     preview: async (user: AuthUser | null, id: string | number) =>
       respond((await shipmentPreview.handler(await request(user, id))) as Response),
+    print: async (user: AuthUser | null, id: string | number, document: string) =>
+      (await printEndpoint.handler(await request(user, id, undefined, { document }))) as Response,
   }
 }
 
@@ -613,6 +618,46 @@ describe('N10: POST/DELETE /orders/:id/shipment', () => {
     expect((await api.cancel(manager, manual.id)).body.code).toBe('MANUAL_TTN')
     expect((await api.cancel(manager, empty.id)).body.code).toBe('NO_TTN')
     expect(api.calls).toHaveLength(0)
+  })
+
+  it('друк: маркування й накладна (type=international) — PDF за номером ТТН', async () => {
+    const pdf = new TextEncoder().encode('%PDF-1.4 test')
+    const api = setup(() => new Response(pdf, { status: 200, headers: { 'Content-Type': 'application/pdf' } }))
+    const order = await createOrder({ shipment: { ttn: 'SHMD7952188063' } })
+
+    const marking = await api.print(manager, order.id, 'marking')
+    expect(marking.status).toBe(200)
+    expect(marking.headers.get('Content-Type')).toBe('application/pdf')
+    expect(await marking.text()).toBe('%PDF-1.4 test')
+    expect(api.calls[0].url.pathname).toBe('/v.1.0/shipments/print')
+    expect(api.calls[0].url.searchParams.getAll('numbers[]')).toEqual(['SHMD7952188063'])
+    expect(api.calls[0].url.searchParams.get('type')).toBe('marking')
+
+    expect((await api.print(admin, order.id, 'waybill')).status).toBe(200)
+    expect(api.calls[1].url.searchParams.get('type')).toBe('international')
+  })
+
+  it('друк: без номера — 409 NO_TTN, невідомий документ — 400, customer — 403; без запиту до API', async () => {
+    const api = setup()
+    const empty = await createOrder()
+    const withTtn = await createOrder({ shipment: { ttn: 'SHMD7952188063' } })
+
+    expect((await api.print(manager, empty.id, 'marking')).status).toBe(409)
+    expect((await api.print(manager, withTtn.id, 'label')).status).toBe(400)
+    expect((await api.print(customer, withTtn.id, 'marking')).status).toBe(403)
+    expect(api.calls).toHaveLength(0)
+  })
+
+  it('друк: Nova Post відмовляє — 422 з текстами; відповідь не PDF — 502', async () => {
+    const order = await createOrder({ shipment: { ttn: 'SHMD7952188063' } })
+
+    const rejected = setup(() => json(404, { errors: { numbers: 'Shipment not found' } }))
+    const response = await rejected.print(manager, order.id, 'marking')
+    expect(response.status).toBe(422)
+    expect(await response.json()).toMatchObject({ code: 'NOVA_POST_REJECTED', errors: { numbers: 'Shipment not found' } })
+
+    const notPdf = setup(() => json(200, { items: [] }))
+    expect((await notPdf.print(manager, order.id, 'marking')).status).toBe(502)
   })
 
   it('ручна зміна номера після створення через API: createdVia = manual, ttnRef і codAmount стерто', async () => {

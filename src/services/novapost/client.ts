@@ -48,7 +48,18 @@ export type NovaPostClient = {
   createShipment(body: NovaPostShipmentRequest): Promise<NovaPostCreatedShipment>
   /** Видалити відправлення за `id` з API (`DELETE /shipments/{id}`); можливо лише до прийняття Nova Post. */
   deleteShipment(id: string | number): Promise<void>
+  /** PDF маркування або накладної за номером ТТН (`GET /shipments/print`). */
+  printShipment(number: string, document: NovaPostPrintDocument): Promise<Uint8Array>
 }
+
+/**
+ * Що друкувати: `marking` — маркування (етикетка на посилку, розмір обирає Nova Post);
+ * `waybill` — накладна A4. Окремого типу для внутрішньої накладної Молдови в API немає:
+ * документація велить передавати `type=international`.
+ */
+export type NovaPostPrintDocument = 'marking' | 'waybill'
+
+const PRINT_TYPES: Record<NovaPostPrintDocument, string> = { marking: 'marking', waybill: 'international' }
 
 type Query = Record<string, string | number | boolean | Array<string | number> | undefined>
 
@@ -148,14 +159,15 @@ export function createNovaPostClient(options: NovaPostClientOptions = {}): NovaP
     return pendingToken
   }
 
-  const request = async <T>(method: Method, path: string, query: Query = {}, body?: unknown): Promise<T> => {
+  /** Запит з токеном; повертає відповідь як є (після повтору на 401). */
+  const requestRaw = async (method: Method, path: string, query: Query, body: unknown, accept: string) => {
     if (!apiKey) throw new NovaPostError('config')
     const search = toSearchParams(query).toString()
     const url = `${baseUrl}${path}${search ? `?${search}` : ''}`
 
     for (let attempt = 0; ; attempt++) {
       const jwt = await getToken()
-      const headers: Record<string, string> = { Authorization: jwt, Accept: 'application/json', 'Accept-language': LANGUAGE }
+      const headers: Record<string, string> = { Authorization: jwt, Accept: accept, 'Accept-language': LANGUAGE }
       if (body !== undefined) headers['Content-Type'] = 'application/json'
       const response = await send(
         url,
@@ -168,9 +180,12 @@ export function createNovaPostClient(options: NovaPostClientOptions = {}): NovaP
         if (token?.jwt === jwt) token = null
         continue
       }
-      return (await readJson(response, 'http')) as T
+      return response
     }
   }
+
+  const request = async <T>(method: Method, path: string, query: Query = {}, body?: unknown): Promise<T> =>
+    (await readJson(await requestRaw(method, path, query, body, 'application/json'), 'http')) as T
 
   return {
     searchSettlements: ({ textSearch, countryCodes = ['MD'], limit, page }) =>
@@ -195,6 +210,30 @@ export function createNovaPostClient(options: NovaPostClientOptions = {}): NovaP
 
     deleteShipment: async (id) => {
       await request('DELETE', `/shipments/${encodeURIComponent(String(id))}`)
+    },
+
+    printShipment: async (number, document) => {
+      const response = await requestRaw(
+        'GET',
+        '/shipments/print',
+        { numbers: [number], type: PRINT_TYPES[document] },
+        undefined,
+        'application/pdf, application/json',
+      )
+      // Помилка приходить JSON-ом `{ errors }`: `readJson` кидає `NovaPostError('http', ...)`.
+      if (!response.ok) await readJson(response, 'http')
+      let bytes: Uint8Array
+      try {
+        bytes = new Uint8Array(await response.arrayBuffer())
+      } catch (error) {
+        if (isTimeout(error)) throw new NovaPostError('timeout')
+        throw new NovaPostError('network', response.status)
+      }
+      // Не PDF (напр. порожня чи JSON-відповідь із 200) — віддавати браузеру нічого.
+      if (bytes.length < 4 || String.fromCharCode(...bytes.subarray(0, 4)) !== '%PDF') {
+        throw new NovaPostError('network', response.status)
+      }
+      return bytes
     },
   }
 }
