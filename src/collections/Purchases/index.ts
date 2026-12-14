@@ -33,7 +33,7 @@ export const Purchases: CollectionConfig = {
   admin: {
     hidden: hiddenUnlessAdmin,
     useAsTitle: 'number',
-    defaultColumns: ['number', 'status', 'supplier', 'warehouse', 'landedTotalBani', 'postedAt'],
+    defaultColumns: ['number', 'status', 'supplier', 'warehouse', 'landedTotalBani', 'postedAt', 'lines'],
     listSearchableFields: ['number', 'supplierInvoiceNo'],
     group: localized('custom:group:purchasing'),
   },
@@ -82,6 +82,7 @@ export const Purchases: CollectionConfig = {
       type: 'array',
       required: true,
       minRows: 1,
+      admin: { components: { Cell: '@/components/LinesCell#LinesCell' } },
       fields: [
         {
           name: 'product',

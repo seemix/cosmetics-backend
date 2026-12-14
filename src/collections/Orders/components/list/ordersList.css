@@ -1,5 +1,6 @@
 /* Список замовлень: позиції розгортаються рядком під замовленням. */
-.collection-list--orders .table td.cell-items {
+.collection-list--orders .table td.cell-items,
+:is(.collection-list--purchases, .collection-list--stock-transfers) .table td.cell-lines {
   width: 20%;
   white-space: nowrap;
 }
@@ -69,19 +70,19 @@
 }
 
 /* Рядок із позиціями замовлення: на всю ширину таблиці; згорнутий не займає місця. */
-.collection-list--orders .table tr.orders-list-items-row > td {
+:is(.collection-list--orders, .collection-list--purchases, .collection-list--stock-transfers) .table tr.orders-list-items-row > td {
   padding: 0;
   border: 0;
 }
 
 /* Смугастий фон рахується лише за рядками замовлень; рядок позицій повторює фон свого замовлення. */
-.collection-list--orders .table tbody tr:nth-child(odd of :not(.orders-list-items-row)),
-.collection-list--orders .table tbody tr:nth-child(odd of :not(.orders-list-items-row)) + .orders-list-items-row {
+:is(.collection-list--orders, .collection-list--purchases, .collection-list--stock-transfers) .table tbody tr:nth-child(odd of :not(.orders-list-items-row)),
+:is(.collection-list--orders, .collection-list--purchases, .collection-list--stock-transfers) .table tbody tr:nth-child(odd of :not(.orders-list-items-row)) + .orders-list-items-row {
   background: var(--theme-elevation-50);
 }
 
-.collection-list--orders .table tbody tr:nth-child(even of :not(.orders-list-items-row)),
-.collection-list--orders .table tbody tr:nth-child(even of :not(.orders-list-items-row)) + .orders-list-items-row {
+:is(.collection-list--orders, .collection-list--purchases, .collection-list--stock-transfers) .table tbody tr:nth-child(even of :not(.orders-list-items-row)),
+:is(.collection-list--orders, .collection-list--purchases, .collection-list--stock-transfers) .table tbody tr:nth-child(even of :not(.orders-list-items-row)) + .orders-list-items-row {
   background: transparent;
 }
 

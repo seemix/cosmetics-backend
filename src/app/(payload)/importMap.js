@@ -22,6 +22,7 @@ import { PrintInvoiceButton as PrintInvoiceButton_267586e3b8b56b485d65073bd16d71
 import { AcceptPaymentButton as AcceptPaymentButton_5d3e082bcdb974da74b1d8d5dddba180 } from '@/collections/Orders/components/AcceptPaymentButton'
 import { ShipOrderButton as ShipOrderButton_cdf630a3411c2f8075a6dae2834117e1 } from '@/collections/Orders/components/ShipOrderButton'
 import { QuickSalePage as QuickSalePage_b86c3052e9144b5582122e060931d70a } from '@/components/QuickSale'
+import { LinesCell as LinesCell_ea5a07ffde0fcaf45f014227d5a622e9 } from '@/components/LinesCell'
 import { FieldHintDescription as FieldHintDescription_27b539a0ca19b7bbc35948cf796a5b63 } from '@/components/FieldHint/Description'
 import { PostCashOperationButton as PostCashOperationButton_09c6f61693d7355c7f32b24679ea1d96 } from '@/collections/Finance/components/PostCashOperationButton'
 import { CustomerInMeta as CustomerInMeta_cab27409faf120b0829eb203c92c918e } from '@/collections/Finance/components/CustomerInMeta'
@@ -98,6 +99,7 @@ export const importMap = {
   "@/collections/Orders/components/AcceptPaymentButton#AcceptPaymentButton": AcceptPaymentButton_5d3e082bcdb974da74b1d8d5dddba180,
   "@/collections/Orders/components/ShipOrderButton#ShipOrderButton": ShipOrderButton_cdf630a3411c2f8075a6dae2834117e1,
   "@/components/QuickSale#QuickSalePage": QuickSalePage_b86c3052e9144b5582122e060931d70a,
+  "@/components/LinesCell#LinesCell": LinesCell_ea5a07ffde0fcaf45f014227d5a622e9,
   "@/components/FieldHint/Description#FieldHintDescription": FieldHintDescription_27b539a0ca19b7bbc35948cf796a5b63,
   "@/collections/Finance/components/PostCashOperationButton#PostCashOperationButton": PostCashOperationButton_09c6f61693d7355c7f32b24679ea1d96,
   "@/collections/Finance/components/CustomerInMeta#CustomerInMeta": CustomerInMeta_cab27409faf120b0829eb203c92c918e,

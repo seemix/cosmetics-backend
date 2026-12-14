@@ -120,7 +120,7 @@ export const StockTransfers: CollectionConfig = {
   admin: {
     hidden: hiddenUnlessAdminOrManager,
     useAsTitle: 'number',
-    defaultColumns: ['number', 'status', 'fromWarehouse', 'toWarehouse', 'postedAt'],
+    defaultColumns: ['number', 'status', 'fromWarehouse', 'toWarehouse', 'postedAt', 'lines'],
     listSearchableFields: ['number'],
     group: localized('custom:group:stock'),
   },
@@ -160,6 +160,7 @@ export const StockTransfers: CollectionConfig = {
       type: 'array',
       required: true,
       minRows: 1,
+      admin: { components: { Cell: '@/components/LinesCell#LinesCell' } },
       fields: [
         {
           type: 'row',
