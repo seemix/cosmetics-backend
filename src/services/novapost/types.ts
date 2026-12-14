@@ -96,7 +96,14 @@ export type NovaPostAddressParts = {
 
 /** Відправник або отримувач у `POST /shipments`: пункт Nova Post (`divisionId`) або адреса (`addressParts`). */
 export type NovaPostShipmentParty = {
+  /** Людина або контактна особа фірми. */
   name: string
+  /**
+   * Фірма-відправник: Nova Post шукає її за `companyTin` (IDNO) серед своїх клієнтів; невідомий код — 422
+   * `company: not_found`, а `companyName` без коду ігнорується (sandbox, 2026-12-14).
+   */
+  companyName?: string
+  companyTin?: string
   /** E.164, напр. `+37369123456`. */
   phone: string
   email?: string

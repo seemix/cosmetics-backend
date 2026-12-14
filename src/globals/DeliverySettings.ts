@@ -3,13 +3,16 @@ import type { GlobalConfig, NumberFieldSingleValidation, TextFieldSingleValidati
 import { adminOnly } from '@/access/adminOnly'
 import { hiddenUnlessAdmin } from '@/access/isAdmin'
 import { customT, description, label, localized } from '@/i18n'
-import { IDNP_PATTERN, toMoldovaPhone } from '@/services/novapost/shipments'
+import { IDNO_PATTERN, IDNP_PATTERN, toMoldovaPhone } from '@/services/novapost/shipments'
 
 const validatePhone: TextFieldSingleValidation = (value, { req }) =>
   !value || toMoldovaPhone(value) !== null || customT(req.t)('custom:validation:phoneMd')
 
 const validateIdnp: TextFieldSingleValidation = (value, { req }) =>
   !value || IDNP_PATTERN.test(value.trim()) || customT(req.t)('custom:validation:idnp')
+
+const validateIdno: TextFieldSingleValidation = (value, { req }) =>
+  !value || IDNO_PATTERN.test(value.trim()) || customT(req.t)('custom:validation:idno')
 
 const positive: NumberFieldSingleValidation = (value, { req }) =>
   value === null || value === undefined || (typeof value === 'number' && value > 0) || customT(req.t)('custom:validation:positive')
@@ -49,6 +52,13 @@ export const DeliverySettings: GlobalConfig = {
               admin: { width: '50%', description: description('custom:desc:phoneMd') },
             },
           ],
+        },
+        {
+          name: 'companyTin',
+          label: label('custom:field:taxId'),
+          type: 'text',
+          validate: validateIdno,
+          admin: { width: '50%', description: description('custom:desc:senderCompanyTin') },
         },
         {
           // Пошук міста й відділення відправки в довіднику N4 заповнює приховані групи нижче й показує вибране.

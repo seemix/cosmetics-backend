@@ -85,6 +85,7 @@ export const ro: CustomTranslationsObject = {
       ttnQuickSale: 'Vânzarea rapidă se predă pe loc: declarația nu este disponibilă',
       phoneMd: 'Telefon: număr din Moldova (069123456 sau +37369123456) sau internațional cu +',
       idnp: 'IDNP: 13 cifre',
+      idno: 'IDNO: 13 cifre',
       positive: 'Valoarea trebuie să fie mai mare decât zero',
     },
     error: {
@@ -580,6 +581,7 @@ export const ro: CustomTranslationsObject = {
       novaPostId: 'Identificatorul din nomenclatorul Nova Post, se completează la alegerea punctului',
       ttn: 'Numărul declarației Nova Post. Poate fi introdus și după expedierea comenzii',
       shipmentSender: 'Se folosește la crearea declarației din comandă: coletele se predau la această filială Nova Post',
+      senderCompanyTin: 'IDNO-ul companiei înregistrate la Nova Post: declarația se emite pe această companie, iar numele de mai sus este persoana de contact. Gol — expediere ca persoană fizică',
       codPayee: 'Cine primește banii rambursului de la Nova Post. Necesar doar pentru declarațiile cu ramburs',
       parcelDefaults: 'Se completează în fereastra declarației; pot fi modificați pentru fiecare declarație',
       phoneMd: 'De exemplu 069123456 sau +37369123456',

@@ -272,6 +272,24 @@ describe('N10: тіло запиту Nova Post', () => {
     ])
   })
 
+  it('фірма-відправник: з IDNO передаються companyName і companyTin, без нього — лише name', () => {
+    const withCompany = buildShipmentRequest(order, { sender: { ...SETTINGS.sender, companyTin: ' 1003600000000 ' } }, OPTIONS)
+    expect(withCompany.ok && withCompany.body.sender).toMatchObject({
+      name: 'SRL Test Cosmetics',
+      companyName: 'SRL Test Cosmetics',
+      companyTin: '1003600000000',
+    })
+
+    const without = buildShipmentRequest(order, SETTINGS, OPTIONS)
+    expect(without.ok && without.body.sender).not.toHaveProperty('companyTin')
+
+    expect(buildShipmentRequest(order, { sender: { ...SETTINGS.sender, companyTin: '123' } }, OPTIONS)).toEqual({
+      ok: false,
+      code: 'SENDER_NOT_CONFIGURED',
+      fields: ['sender.companyTin'],
+    })
+  })
+
   it('чого бракує: спосіб не Nova Post, відправник, отримувач грошей, адреса', () => {
     expect(buildShipmentRequest({ shippingAddress: { ...WAREHOUSE_ADDRESS, deliveryMethod: 'other' } } as never, SETTINGS, OPTIONS)).toEqual({
       ok: false,

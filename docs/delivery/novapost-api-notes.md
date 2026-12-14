@@ -113,6 +113,9 @@
   firstName, lastName, phone, taxPayerId, email }, card: null, bankAccount: null } } }]`. Дані в `cash` — того,
   хто отримує гроші (магазин); `phone` лише цифрами без `+` (`37369123456`), `taxPayerId` — IDNP.
   Без `cod` — `validation.incorrect_amount`. Невідомі `serviceCode` API мовчки ігнорує.
+- Фірма-відправник (2026-12-14): поля учасника `companyName`, `companyTin` (IDNO). Фірму API шукає за
+  `companyTin` серед своїх клієнтів: невідомий код — 422 `{ company: 'not_found' }`; `companyName` без коду
+  ігнорується, і відправник записується як `Private person`, а `name` стає контактною особою.
 - `DELETE /shipments/{id}` → 200 `{ deletedAt }`; повторно — 422 `shipment_was_deleted`; за номером
   (`SHMD…`) замість `id` — 404 `shipment_not_found`. Помилки — `{ errors: { <поле>: <текст англійською> } }`,
   напр. `{ errorMessage: "Division with id '…' not found" }`.

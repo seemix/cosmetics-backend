@@ -23,6 +23,9 @@ export const SHIPMENT_API_CONTEXT = 'shipmentApi'
 /** IDNP — 13 цифр (отримувач накладеного платежу, вимога Nova Post `CODTaxPayerID`). */
 export const IDNP_PATTERN = /^\d{13}$/
 
+/** IDNO фірми-відправника — теж 13 цифр. */
+export const IDNO_PATTERN = IDNP_PATTERN
+
 /** Межі вікна «Створити декларацію». */
 export const MAX_PLACES = 20
 const MAX_WEIGHT_KG = 1000
@@ -121,6 +124,7 @@ export type DeliverySettingsData = {
   sender?: {
     name?: string | null
     phone?: string | null
+    companyTin?: string | null
     settlement?: { ref?: string | null; name?: string | null } | null
     division?: { ref?: string | null } | null
   } | null
@@ -178,6 +182,8 @@ export const buildShipmentRequest = (
   if (senderSettlement === null) senderMissing.push('sender.settlement.ref')
   const senderDivision = idOf(settings?.sender?.division?.ref)
   if (senderDivision === null) senderMissing.push('sender.division.ref')
+  const companyTin = text(settings?.sender?.companyTin)
+  if (companyTin && !IDNO_PATTERN.test(companyTin)) senderMissing.push('sender.companyTin')
   if (senderMissing.length > 0) return { ok: false, code: 'SENDER_NOT_CONFIGURED', fields: senderMissing }
 
   // Отримувач.
@@ -286,6 +292,8 @@ export const buildShipmentRequest = (
         countryCode: 'MD',
         settlementId: senderSettlement as number,
         divisionId: senderDivision as number,
+        // Фірму Nova Post знаходить за IDNO серед своїх клієнтів; без коду відправник — «Private person».
+        ...(companyTin ? { companyName: senderName, companyTin } : {}),
       },
       recipient,
       parcels,

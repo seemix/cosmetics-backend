@@ -87,6 +87,7 @@ export const en = {
       ttnQuickSale: 'A quick sale is handed over on the spot: a waybill is not available',
       phoneMd: 'Phone: Moldovan number (069123456 or +37369123456) or international with +',
       idnp: 'IDNP: 13 digits',
+      idno: 'IDNO: 13 digits',
       positive: 'Value must be greater than zero',
     },
     error: {
@@ -582,6 +583,7 @@ export const en = {
       novaPostId: 'Identifier in the Nova Post directory, filled in when the point is selected',
       ttn: 'Nova Post waybill number. Can also be entered after the order is shipped',
       shipmentSender: 'Used when a waybill is created from an order: parcels are handed in at this Nova Post branch',
+      senderCompanyTin: 'Company IDNO registered with Nova Post: the waybill is issued to this company, and the name above is the contact person. Leave empty to send as a private person',
       codPayee: 'Who receives cash on delivery money from Nova Post. Needed only for waybills with cash on delivery',
       parcelDefaults: 'Prefilled in the waybill window; can be changed for each waybill',
       phoneMd: 'For example 069123456 or +37369123456',

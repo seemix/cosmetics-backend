@@ -2254,6 +2254,7 @@ export interface DeliverySetting {
   sender?: {
     name?: string | null;
     phone?: string | null;
+    companyTin?: string | null;
     settlement?: {
       name?: string | null;
       ref?: string | null;
@@ -2322,6 +2323,7 @@ export interface DeliverySettingsSelect<T extends boolean = true> {
     | {
         name?: T;
         phone?: T;
+        companyTin?: T;
         settlement?:
           | T
           | {
