@@ -8,20 +8,22 @@ import { customT } from '@/i18n/labels'
 
 /**
  * Пошук міста й відділення відправника в довіднику Nova Post (В28, N10) у налаштуваннях доставки.
- * Заповнює приховані групи `sender.settlement` і `sender.division` й показує вибране в полях пошуку;
- * вибір іншого міста стирає відділення.
+ * Стоїть у рядку масиву `sender.divisions`: заповнює приховані групи `settlement` і `division` цього рядка
+ * й показує вибране в полях пошуку; вибір іншого міста стирає відділення.
  */
-export const SenderDivisionPicker = () => {
+export const SenderDivisionPicker = ({ path }: { path: string }) => {
   const { config } = useConfig()
   const { t } = useTranslation()
   const tc = customT(t)
   const api = config.routes.api
+  // Шлях самого UI-поля — `sender.divisions.<n>.divisionPicker`; сусідні поля рядка — від його батька.
+  const row = path.slice(0, path.lastIndexOf('.'))
 
-  const settlementRef = useField<string>({ path: 'sender.settlement.ref' })
-  const settlementName = useField<string>({ path: 'sender.settlement.name' })
-  const divisionRef = useField<string>({ path: 'sender.division.ref' })
-  const divisionName = useField<string>({ path: 'sender.division.name' })
-  const divisionNumber = useField<string>({ path: 'sender.division.number' })
+  const settlementRef = useField<string>({ path: `${row}.settlement.ref` })
+  const settlementName = useField<string>({ path: `${row}.settlement.name` })
+  const divisionRef = useField<string>({ path: `${row}.division.ref` })
+  const divisionName = useField<string>({ path: `${row}.division.name` })
+  const divisionNumber = useField<string>({ path: `${row}.division.number` })
 
   const clearDivision = () => {
     divisionRef.setValue('')

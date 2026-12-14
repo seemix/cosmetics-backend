@@ -49,8 +49,20 @@ const SETTINGS = {
   sender: {
     name: 'SRL Test Cosmetics',
     phone: '069 123 456',
-    settlement: { ref: '175133', name: 'Chișinău' },
-    division: { ref: '1835788', name: 'Chișinău 5', number: '2075/5' },
+    divisions: [
+      {
+        id: 'a00000000000000000000001',
+        settlement: { ref: '175133', name: 'Chișinău' },
+        division: { ref: '1835788', name: 'Chișinău 5', number: '2075/5' },
+        isDefault: false,
+      },
+      {
+        id: 'a00000000000000000000002',
+        settlement: { ref: '175140', name: 'Bălți' },
+        division: { ref: '1835900', name: 'Bălți 1', number: '3100/1' },
+        isDefault: true,
+      },
+    ],
   },
   cod: {
     firstName: 'Ion',
@@ -90,6 +102,7 @@ const OPTIONS: ShipmentOptions = {
   declaredValue: 500,
   codAmount: null,
   description: 'Cosmetice',
+  senderDivisionId: null,
 }
 
 const created = (id = 5925693, number = TTN) =>
@@ -174,7 +187,7 @@ describe('N10: тіло запиту Nova Post', () => {
   })
 
   it('відділення: отримувач за divisionId, відправник з налаштувань, номер замовлення в clientOrder', () => {
-    const result = buildShipmentRequest(order, SETTINGS, OPTIONS)
+    const result = buildShipmentRequest(order, SETTINGS, { ...OPTIONS, senderDivisionId: 'a00000000000000000000001' })
 
     expect(result).toEqual({
       ok: true,
@@ -272,6 +285,22 @@ describe('N10: тіло запиту Nova Post', () => {
     ])
   })
 
+  it('відділення відправки: типове без вибору, вибране за id, перше — якщо типового немає', () => {
+    const senderOf = (settings: unknown, senderDivisionId: string | null = null) => {
+      const result = buildShipmentRequest(order, settings as never, { ...OPTIONS, senderDivisionId })
+      return result.ok ? result.body.sender : result
+    }
+
+    expect(senderOf(SETTINGS)).toMatchObject({ settlementId: 175140, divisionId: 1835900 })
+    expect(senderOf(SETTINGS, 'a00000000000000000000001')).toMatchObject({ settlementId: 175133, divisionId: 1835788 })
+    const noDefault = { sender: { ...SETTINGS.sender, divisions: SETTINGS.sender.divisions.map((row) => ({ ...row, isDefault: false })) } }
+    expect(senderOf(noDefault)).toMatchObject({ divisionId: 1835788 })
+
+    expect(senderOf(SETTINGS, 'gone')).toEqual({ ok: false, code: 'SENDER_NOT_CONFIGURED', fields: ['senderDivisionId'] })
+    const unpicked = { sender: { ...SETTINGS.sender, divisions: [{ id: 'x', settlement: { ref: '175133' }, division: null }] } }
+    expect(senderOf(unpicked)).toEqual({ ok: false, code: 'SENDER_NOT_CONFIGURED', fields: ['sender.divisions'] })
+  })
+
   it('фірма-відправник: з IDNO передаються companyName і companyTin, без нього — лише name', () => {
     const withCompany = buildShipmentRequest(order, { sender: { ...SETTINGS.sender, companyTin: ' 1003600000000 ' } }, OPTIONS)
     expect(withCompany.ok && withCompany.body.sender).toMatchObject({
@@ -298,7 +327,7 @@ describe('N10: тіло запиту Nova Post', () => {
     expect(buildShipmentRequest(order, { sender: { name: 'X' } }, OPTIONS)).toMatchObject({
       ok: false,
       code: 'SENDER_NOT_CONFIGURED',
-      fields: ['sender.phone', 'sender.settlement.ref', 'sender.division.ref'],
+      fields: ['sender.phone', 'sender.divisions'],
     })
     expect(buildShipmentRequest(order, { sender: SETTINGS.sender }, { ...OPTIONS, codAmount: 10 })).toMatchObject({
       ok: false,
@@ -379,6 +408,7 @@ describe('N10: POST/DELETE /orders/:id/shipment', () => {
     expect(api.calls[0].url.pathname).toBe('/v.1.0/shipments')
     expect(api.calls[0].body).toMatchObject({
       payerType: 'Sender',
+      sender: { divisionId: 1835900 },
       recipient: { divisionId: 1835696, phone: '+37360000002' },
       services: [{ serviceCode: 'COD', amount: 300 }],
     })
@@ -491,12 +521,45 @@ describe('N10: POST/DELETE /orders/:id/shipment', () => {
       problem: null,
       codConfigured: true,
       deliveryMethod: 'novapost',
-      defaults: { payerType: 'Recipient', places: 1, weightKg: 1, lengthCm: 30, description: 'Cosmetice' },
+      defaults: {
+        payerType: 'Recipient',
+        places: 1,
+        weightKg: 1,
+        lengthCm: 30,
+        description: 'Cosmetice',
+        senderDivisionId: 'a00000000000000000000002',
+      },
+      senderDivisions: [
+        { id: 'a00000000000000000000001', label: 'Chișinău 5, №2075/5', isDefault: false },
+        { id: 'a00000000000000000000002', label: 'Bălți 1, №3100/1', isDefault: true },
+      ],
     })
 
     const withTtn = await createOrder({ shipment: { ttn: 'SHMD7952188063' } })
     expect((await api.preview(manager, withTtn.id)).body.problem).toEqual({ code: 'TTN_EXISTS' })
     expect((await api.preview(customer, order.id)).status).toBe(403)
+  })
+
+  it('відділення з вікна йде у відправника; два типові відділення налаштування не приймають', async () => {
+    const api = setup()
+    const order = await createOrder()
+
+    const { status } = await api.create(manager, order.id, { ...OPTIONS, senderDivisionId: 'a00000000000000000000001' })
+
+    expect(status).toBe(201)
+    expect(api.calls[0].body.sender).toMatchObject({ settlementId: 175133, divisionId: 1835788 })
+
+    const twoDefaults = SETTINGS.sender.divisions.map((row) => ({ ...row, isDefault: true }))
+    await expect(
+      payload.updateGlobal({ slug: 'delivery-settings', data: { sender: { ...SETTINGS.sender, divisions: twoDefaults } } as never }),
+    ).rejects.toThrow()
+    const tooMany = [...SETTINGS.sender.divisions, { ...SETTINGS.sender.divisions[0], id: undefined }, { ...SETTINGS.sender.divisions[0], id: undefined }]
+    await expect(
+      payload.updateGlobal({
+        slug: 'delivery-settings',
+        data: { sender: { ...SETTINGS.sender, divisions: tooMany.map((row) => ({ ...row, isDefault: false })) } } as never,
+      }),
+    ).rejects.toThrow()
   })
 
   it('анулювання: DELETE за ttnRef, група shipment очищається', async () => {

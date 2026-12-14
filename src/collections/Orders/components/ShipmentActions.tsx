@@ -29,6 +29,8 @@ type Preview = {
   problem: { code: string; fields?: string[] } | null
   codConfigured: boolean
   defaults: ShipmentOptions
+  /** Відділення відправки з налаштувань; типове вже підставлене в `defaults.senderDivisionId`. */
+  senderDivisions?: Array<{ id: string; label: string; isDefault: boolean }>
 }
 
 type Saved = {
@@ -78,6 +80,7 @@ type Form = {
   cod: boolean
   codAmount: string
   description: string
+  senderDivisionId: string
 }
 
 const toForm = (defaults: ShipmentOptions, codConfigured: boolean): Form => ({
@@ -92,6 +95,7 @@ const toForm = (defaults: ShipmentOptions, codConfigured: boolean): Form => ({
   cod: codConfigured && defaults.codAmount !== null,
   codAmount: defaults.codAmount === null ? '' : String(defaults.codAmount),
   description: defaults.description,
+  senderDivisionId: defaults.senderDivisionId ?? '',
 })
 
 const positive = (value: string) => {
@@ -169,6 +173,19 @@ const CreateDialog = ({
           <option value="Sender">{tc('custom:option:payerSender')}</option>
         </select>
       </label>
+
+      {(preview.senderDivisions?.length ?? 0) > 1 && (
+        <label className={styles.field}>
+          <span>{tc('custom:shipmentActions:senderDivision')}</span>
+          <select value={form.senderDivisionId} onChange={(event) => set('senderDivisionId', event.target.value)}>
+            {preview.senderDivisions?.map((division) => (
+              <option key={division.id} value={division.id}>
+                {division.isDefault ? `${division.label} · ${tc('custom:field:defaultDivision')}` : division.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <div className={styles.field} role="radiogroup" aria-label={tc('custom:shipmentActions:parcelSize')}>
         <span>{tc('custom:shipmentActions:parcelSize')}</span>
@@ -267,6 +284,7 @@ const CreateDialog = ({
 /**
  * Дії з декларацією Nova Post у групі «Відправлення» (В28, N10), лише для admin і manager у збереженому замовленні:
  * - «Створити декларацію» — якщо номера немає, спосіб доставки Nova Post і це не швидка продажа: вікно з платником (Q12),
+ *   відділенням відправки (типове з налаштувань, вибір — якщо їх кілька),
  *   розміром посилки (готовий 2/5/10 кг або свої вага й габарити), місцями, оцінкою й накладеним платежем;
  *   `POST /orders/:id/shipment`;
  * - «Анулювати декларацію» — для створеної через API: підтвердження й `DELETE /orders/:id/shipment`.
@@ -335,6 +353,7 @@ export const ShipmentActions = () => {
           declaredValue: form.declaredValue,
           codAmount: form.cod ? form.codAmount : null,
           description: form.description,
+          senderDivisionId: form.senderDivisionId || null,
         }),
       })
       const body = (await response.json().catch(() => ({}))) as {

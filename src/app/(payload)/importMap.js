@@ -61,6 +61,7 @@ import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e0
 import { TableFeatureClient as TableFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BulkPrices as BulkPrices_e6af4e062f3ceecae9d4d8a7944e1bff } from '@/collections/Products/components/BulkPrices'
 import { SenderDivisionPicker as SenderDivisionPicker_bb8f05e052c12d35a8b21615160182c6 } from '@/globals/components/SenderDivisionPicker'
+import { SenderDivisionRowLabel as SenderDivisionRowLabel_69696140909af0e3cb8c56984462a839 } from '@/globals/components/SenderDivisionRowLabel'
 import { CustomNav as CustomNav_7a25bf58b9bf0789c79437d44273b9e5 } from 'payload-sidebar-plugin/rsc'
 import { default as default_d1bedd1c8ef921b4392dcdd8e2c30daf } from '@/assets/CustomLogo.tsx'
 import { ReportsNavLink as ReportsNavLink_1dadd44ed884203072469c985f618525 } from '@/components/ReportsView/ReportsNavLink'
@@ -136,6 +137,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#TableFeatureClient": TableFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@/collections/Products/components/BulkPrices#BulkPrices": BulkPrices_e6af4e062f3ceecae9d4d8a7944e1bff,
   "@/globals/components/SenderDivisionPicker#SenderDivisionPicker": SenderDivisionPicker_bb8f05e052c12d35a8b21615160182c6,
+  "@/globals/components/SenderDivisionRowLabel#SenderDivisionRowLabel": SenderDivisionRowLabel_69696140909af0e3cb8c56984462a839,
   "payload-sidebar-plugin/rsc#CustomNav": CustomNav_7a25bf58b9bf0789c79437d44273b9e5,
   "@/assets/CustomLogo.tsx#default": default_d1bedd1c8ef921b4392dcdd8e2c30daf,
   "@/components/ReportsView/ReportsNavLink#ReportsNavLink": ReportsNavLink_1dadd44ed884203072469c985f618525,

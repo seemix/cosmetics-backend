@@ -2255,15 +2255,21 @@ export interface DeliverySetting {
     name?: string | null;
     phone?: string | null;
     companyTin?: string | null;
-    settlement?: {
-      name?: string | null;
-      ref?: string | null;
-    };
-    division?: {
-      name?: string | null;
-      number?: string | null;
-      ref?: string | null;
-    };
+    divisions?:
+      | {
+          settlement?: {
+            name?: string | null;
+            ref?: string | null;
+          };
+          division?: {
+            name?: string | null;
+            number?: string | null;
+            ref?: string | null;
+          };
+          isDefault?: boolean | null;
+          id?: string | null;
+        }[]
+      | null;
   };
   cod?: {
     firstName?: string | null;
@@ -2324,18 +2330,24 @@ export interface DeliverySettingsSelect<T extends boolean = true> {
         name?: T;
         phone?: T;
         companyTin?: T;
-        settlement?:
+        divisions?:
           | T
           | {
-              name?: T;
-              ref?: T;
-            };
-        division?:
-          | T
-          | {
-              name?: T;
-              number?: T;
-              ref?: T;
+              settlement?:
+                | T
+                | {
+                    name?: T;
+                    ref?: T;
+                  };
+              division?:
+                | T
+                | {
+                    name?: T;
+                    number?: T;
+                    ref?: T;
+                  };
+              isDefault?: T;
+              id?: T;
             };
       };
   cod?:

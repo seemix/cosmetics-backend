@@ -28,6 +28,8 @@ export const IDNO_PATTERN = IDNP_PATTERN
 
 /** Межі вікна «Створити декларацію». */
 export const MAX_PLACES = 20
+/** Скільки відділень відправки можна задати в налаштуваннях доставки. */
+export const MAX_SENDER_DIVISIONS = 3
 const MAX_WEIGHT_KG = 1000
 const MAX_SIDE_CM = 1000
 const MAX_AMOUNT_MDL = 1_000_000
@@ -60,6 +62,8 @@ export type ShipmentOptions = {
   /** Сума накладеного платежу, MDL; `null` — без нього. */
   codAmount: number | null
   description: string
+  /** Відділення відправки — `id` рядка `sender.divisions`; `null` — типове з налаштувань. */
+  senderDivisionId: string | null
 }
 
 export type ParsedShipmentOptions = { ok: true; options: ShipmentOptions } | { ok: false; fields: string[] }
@@ -102,6 +106,8 @@ export const parseShipmentOptions = (raw: unknown): ParsedShipmentOptions => {
   const description = typeof source.description === 'string' ? source.description.replace(/\s+/g, ' ').trim() : ''
   if (!description || description.length > 255) invalid.push('description')
 
+  const senderDivisionId = typeof source.senderDivisionId === 'string' ? source.senderDivisionId.trim() : ''
+
   if (invalid.length > 0) return { ok: false, fields: invalid }
   return {
     ok: true,
@@ -115,9 +121,28 @@ export const parseShipmentOptions = (raw: unknown): ParsedShipmentOptions => {
       declaredValue: roundMdl(declaredValue),
       codAmount: codAmount === null ? null : roundMdl(codAmount),
       description,
+      senderDivisionId: senderDivisionId || null,
     },
   }
 }
+
+/** Рядок відділення відправки в налаштуваннях доставки. */
+export type SenderDivisionRow = {
+  id?: string | null
+  settlement?: { ref?: string | null; name?: string | null } | null
+  division?: { ref?: string | null; name?: string | null; number?: string | null } | null
+  isDefault?: boolean | null
+}
+
+/** Типове відділення відправки: позначене, інакше перше. */
+export const defaultSenderDivision = (rows: readonly SenderDivisionRow[] | null | undefined): SenderDivisionRow | null =>
+  rows?.find((row) => row.isDefault) ?? rows?.[0] ?? null
+
+/** Назва відділення відправки для вікна: назва й номер пункту, без них — назва міста. */
+export const senderDivisionLabel = (row: SenderDivisionRow): string =>
+  [row.division?.name, row.division?.number && `№${row.division.number}`].filter(Boolean).join(', ') ||
+  row.settlement?.name ||
+  ''
 
 /** Глобал `delivery-settings` (лише потрібні поля). */
 export type DeliverySettingsData = {
@@ -125,8 +150,7 @@ export type DeliverySettingsData = {
     name?: string | null
     phone?: string | null
     companyTin?: string | null
-    settlement?: { ref?: string | null; name?: string | null } | null
-    division?: { ref?: string | null } | null
+    divisions?: readonly SenderDivisionRow[] | null
   } | null
   cod?: {
     firstName?: string | null
@@ -162,7 +186,7 @@ type OrderForShipment = Pick<Order, 'orderNumber' | 'shippingAddress'>
 /**
  * Тіло `POST /shipments` з замовлення, налаштувань і параметрів вікна; без мережі.
  * Отримувач — зі знімка `shippingAddress` (пункт Nova Post за `divisionRef` або адреса кур'єра),
- * відправник — з налаштувань (відправка з відділення). Місця однакові: вага й оцінка діляться порівну.
+ * відправник — з налаштувань (відправка з вибраного або типового відділення). Місця однакові: вага й оцінка діляться порівну.
  */
 export const buildShipmentRequest = (
   order: OrderForShipment,
@@ -178,10 +202,15 @@ export const buildShipmentRequest = (
   if (!senderName) senderMissing.push('sender.name')
   const senderPhone = toMoldovaPhone(settings?.sender?.phone)
   if (!senderPhone) senderMissing.push('sender.phone')
-  const senderSettlement = idOf(settings?.sender?.settlement?.ref)
-  if (senderSettlement === null) senderMissing.push('sender.settlement.ref')
-  const senderDivision = idOf(settings?.sender?.division?.ref)
-  if (senderDivision === null) senderMissing.push('sender.division.ref')
+  // Відділення: вибране у вікні або типове; невідомий `id` (рядок видалили з налаштувань) — помилка.
+  const rows = settings?.sender?.divisions ?? []
+  const row = options.senderDivisionId
+    ? rows.find((item) => item.id === options.senderDivisionId)
+    : defaultSenderDivision(rows)
+  const senderSettlement = idOf(row?.settlement?.ref)
+  const senderDivision = idOf(row?.division?.ref)
+  if (!row) senderMissing.push(options.senderDivisionId ? 'senderDivisionId' : 'sender.divisions')
+  else if (senderSettlement === null || senderDivision === null) senderMissing.push('sender.divisions')
   const companyTin = text(settings?.sender?.companyTin)
   if (companyTin && !IDNO_PATTERN.test(companyTin)) senderMissing.push('sender.companyTin')
   if (senderMissing.length > 0) return { ok: false, code: 'SENDER_NOT_CONFIGURED', fields: senderMissing }

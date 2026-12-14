@@ -8,7 +8,9 @@ import {
   buildShipmentRequest,
   cancelOrderShipment,
   createOrderShipment,
+  defaultSenderDivision,
   parseShipmentOptions,
+  senderDivisionLabel,
   type DeliverySettingsData,
   type ShipmentOptions,
 } from '@/services/novapost/shipments'
@@ -81,7 +83,8 @@ const positiveOr = (value: unknown, fallback: number) => (typeof value === 'numb
 /**
  * `GET /api/orders/:id/shipment` (В28, N10): дані для вікна «Створити декларацію».
  * `defaults` — типові параметри (налаштування доставки, оцінка = сума замовлення, накладений платіж = неоплачена
- * частина); `problem` — чому створити не вийде (`QUICK_SALE`, `TTN_EXISTS`, `NOT_NOVAPOST`, `SENDER_NOT_CONFIGURED`,
+ * частина, відділення відправки — типове); `senderDivisions` — відділення відправки з налаштувань для вибору
+ * (`{ id, label, isDefault }`, типове позначене навіть без галочки); `problem` — чому створити не вийде (`QUICK_SALE`, `TTN_EXISTS`, `NOT_NOVAPOST`, `SENDER_NOT_CONFIGURED`,
  * `ADDRESS_INCOMPLETE`) з `fields`, або `null`. `codConfigured: false` — накладений платіж недоступний.
  */
 export const shipmentPreview: Endpoint = {
@@ -97,6 +100,8 @@ export const shipmentPreview: Endpoint = {
     const parcel = settings?.parcel ?? {}
     const totalBani = toBani(order.total ?? 0)
     const dueBani = Math.max(totalBani - (order.paidBani ?? 0), 0)
+    const rows = (settings?.sender?.divisions ?? []).filter((row) => row.id)
+    const defaultRow = defaultSenderDivision(rows)
 
     const defaults: ShipmentOptions = {
       payerType: 'Recipient',
@@ -108,6 +113,7 @@ export const shipmentPreview: Endpoint = {
       declaredValue: totalBani > 0 ? fromBani(totalBani) : 1,
       codAmount: dueBani > 0 ? fromBani(dueBani) : null,
       description: (typeof parcel.description === 'string' && parcel.description.trim()) || 'Cosmetice',
+      senderDivisionId: defaultRow?.id ?? null,
     }
 
     let problem: { code: string; fields?: string[] } | null = null
@@ -127,6 +133,11 @@ export const shipmentPreview: Endpoint = {
       codConfigured: codCheck.ok || codCheck.code !== 'COD_NOT_CONFIGURED',
       deliveryMethod: deliveryMethodOf(order.shippingAddress),
       defaults,
+      senderDivisions: rows.map((row) => ({
+        id: row.id,
+        label: senderDivisionLabel(row),
+        isDefault: row === defaultRow,
+      })),
     })
   },
 }
@@ -134,7 +145,8 @@ export const shipmentPreview: Endpoint = {
 /**
  * `POST /api/orders/:id/shipment` (В28, N10): створити декларацію Nova Post з даних замовлення.
  * Тіло — параметри вікна: `payerType` (`Recipient` | `Sender`, Q12), `places`, `weightKg` (усього),
- * `lengthCm`/`widthCm`/`heightCm` (одного місця), `declaredValue`, `codAmount` (MDL або `null`), `description`.
+ * `lengthCm`/`widthCm`/`heightCm` (одного місця), `declaredValue`, `codAmount` (MDL або `null`), `description`,
+ * `senderDivisionId` (рядок відділення відправки з налаштувань; без нього — типове).
  * 201 `{ shipment: { ttn, ttnRef, cost, scheduledDeliveryDate, codAmount } }`.
  * Помилки: 401; 403; 404 `ORDER_NOT_FOUND`; 400 `INVALID_PARAMS` з `fields`; 409 `QUICK_SALE`, `TTN_EXISTS`, `NOT_NOVAPOST`,
  * `SENDER_NOT_CONFIGURED`, `COD_NOT_CONFIGURED`, `ADDRESS_INCOMPLETE` (з `fields`); 422 `NOVA_POST_REJECTED`

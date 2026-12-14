@@ -1,9 +1,9 @@
-import type { GlobalConfig, NumberFieldSingleValidation, TextFieldSingleValidation } from 'payload'
+import type { ArrayFieldValidation, GlobalConfig, NumberFieldSingleValidation, TextFieldSingleValidation } from 'payload'
 
 import { adminOnly } from '@/access/adminOnly'
 import { hiddenUnlessAdmin } from '@/access/isAdmin'
-import { customT, description, label, localized } from '@/i18n'
-import { IDNO_PATTERN, IDNP_PATTERN, toMoldovaPhone } from '@/services/novapost/shipments'
+import { collectionLabels, customT, description, label, localized } from '@/i18n'
+import { IDNO_PATTERN, IDNP_PATTERN, MAX_SENDER_DIVISIONS, toMoldovaPhone } from '@/services/novapost/shipments'
 
 const validatePhone: TextFieldSingleValidation = (value, { req }) =>
   !value || toMoldovaPhone(value) !== null || customT(req.t)('custom:validation:phoneMd')
@@ -13,6 +13,18 @@ const validateIdnp: TextFieldSingleValidation = (value, { req }) =>
 
 const validateIdno: TextFieldSingleValidation = (value, { req }) =>
   !value || IDNO_PATTERN.test(value.trim()) || customT(req.t)('custom:validation:idno')
+
+/**
+ * Не більше `MAX_SENDER_DIVISIONS` відділень (власний `validate` заміняє вбудовану перевірку `maxRows`)
+ * і лише одне типове; якщо не позначено жодного, типове — перше.
+ */
+const validateDivisions: ArrayFieldValidation = (value, { req }) => {
+  const rows = Array.isArray(value) ? (value as Array<{ isDefault?: boolean | null }>) : []
+  if (rows.length > MAX_SENDER_DIVISIONS) {
+    return req.t('validation:requiresNoMoreThan', { count: MAX_SENDER_DIVISIONS, label: req.t('general:rows') })
+  }
+  return rows.filter((row) => row?.isDefault).length <= 1 || customT(req.t)('custom:validation:oneDefaultDivision')
+}
 
 const positive: NumberFieldSingleValidation = (value, { req }) =>
   value === null || value === undefined || (typeof value === 'number' && value > 0) || customT(req.t)('custom:validation:positive')
@@ -61,49 +73,50 @@ export const DeliverySettings: GlobalConfig = {
           admin: { width: '50%', description: description('custom:desc:senderCompanyTin') },
         },
         {
-          // Пошук міста й відділення відправки в довіднику N4 заповнює приховані групи нижче й показує вибране.
-          name: 'divisionPicker',
-          type: 'ui',
-          admin: { components: { Field: '@/globals/components/SenderDivisionPicker#SenderDivisionPicker' } },
-        },
-        {
-          name: 'settlement',
-          label: label('custom:field:settlement'),
-          type: 'group',
-          admin: { hidden: true },
+          // Відділення, де здаються посилки: до трьох, одне — типове для вікна «Створити декларацію».
+          name: 'divisions',
+          label: label('custom:field:senderDivisions'),
+          labels: collectionLabels('custom:field:senderDivision', 'custom:field:senderDivisions'),
+          type: 'array',
+          maxRows: MAX_SENDER_DIVISIONS,
+          validate: validateDivisions,
+          admin: {
+            description: description('custom:desc:senderDivisions'),
+            components: { RowLabel: '@/globals/components/SenderDivisionRowLabel#SenderDivisionRowLabel' },
+          },
           fields: [
             {
-              type: 'row',
+              // Пошук міста й відділення в довіднику N4 заповнює приховані групи нижче й показує вибране.
+              name: 'divisionPicker',
+              type: 'ui',
+              admin: { components: { Field: '@/globals/components/SenderDivisionPicker#SenderDivisionPicker' } },
+            },
+            {
+              name: 'settlement',
+              label: label('custom:field:settlement'),
+              type: 'group',
+              admin: { hidden: true },
               fields: [
-                { name: 'name', label: label('custom:term:name'), type: 'text', admin: { width: '60%' } },
-                {
-                  name: 'ref',
-                  label: label('custom:field:novaPostId'),
-                  type: 'text',
-                  admin: { width: '40%', description: description('custom:desc:novaPostId') },
-                },
+                { name: 'name', label: label('custom:term:name'), type: 'text' },
+                { name: 'ref', label: label('custom:field:novaPostId'), type: 'text' },
               ],
             },
-          ],
-        },
-        {
-          name: 'division',
-          label: label('custom:field:division'),
-          type: 'group',
-          admin: { hidden: true },
-          fields: [
             {
-              type: 'row',
+              name: 'division',
+              label: label('custom:field:division'),
+              type: 'group',
+              admin: { hidden: true },
               fields: [
-                { name: 'name', label: label('custom:term:name'), type: 'text', admin: { width: '40%' } },
-                { name: 'number', label: label('custom:term:number'), type: 'text', admin: { width: '20%' } },
-                {
-                  name: 'ref',
-                  label: label('custom:field:novaPostId'),
-                  type: 'text',
-                  admin: { width: '40%', description: description('custom:desc:novaPostId') },
-                },
+                { name: 'name', label: label('custom:term:name'), type: 'text' },
+                { name: 'number', label: label('custom:term:number'), type: 'text' },
+                { name: 'ref', label: label('custom:field:novaPostId'), type: 'text' },
               ],
+            },
+            {
+              name: 'isDefault',
+              label: label('custom:field:defaultDivision'),
+              type: 'checkbox',
+              defaultValue: false,
             },
           ],
         },
