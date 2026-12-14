@@ -58,7 +58,7 @@ const PRESETS = [
 
 type Size = (typeof PRESETS)[number]['id'] | 'custom'
 
-/** Готовий розмір, якому відповідають типові параметри, інакше «свої розміри». */
+/** Готовий розмір, якому відповідають типові параметри, інакше 2 кг. */
 const sizeOf = (defaults: ShipmentOptions): Size =>
   PRESETS.find(
     (preset) =>
@@ -66,7 +66,7 @@ const sizeOf = (defaults: ShipmentOptions): Size =>
       preset.widthCm === defaults.widthCm &&
       preset.heightCm === defaults.heightCm &&
       preset.kg * defaults.places === defaults.weightKg,
-  )?.id ?? 'custom'
+  )?.id ?? '2kg'
 
 type Form = {
   size: Size
