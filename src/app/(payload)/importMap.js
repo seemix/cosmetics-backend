@@ -3,7 +3,6 @@ import { OrderStatusCell as OrderStatusCell_a1566a1cd28a27f66f0524cfa16c0f63 } f
 import { StatusPostedMark as StatusPostedMark_b80b0f31568198486950b9f094f20a3b } from '@/collections/Orders/components/StatusPostedMark'
 import { ShipmentStatus as ShipmentStatus_805401d718f71ffa0a561b84e27d20b3 } from '@/collections/Orders/components/ShipmentStatus'
 import { ShipmentActions as ShipmentActions_cebd8e31d3bd4e1eae7615a6957a9192 } from '@/collections/Orders/components/ShipmentActions'
-import { CodStatus as CodStatus_1c5477774d1b9659b8f843b803126e1e } from '@/collections/Orders/components/CodStatus'
 import { OrderPaymentStateCell as OrderPaymentStateCell_f8e59e377c16012cc807ae4ac9bbd12e } from '@/collections/Orders/components/list/PaymentStateCell'
 import { PaymentStateField as PaymentStateField_94eb398b48c8ae80a02cfe842e2901b7 } from '@/collections/Orders/components/PaymentStateField'
 import { OrderTotalCell as OrderTotalCell_7177017e5facd2bd3c19a739aa5ba688 } from '@/collections/Orders/components/list/TotalCell'
@@ -82,7 +81,6 @@ export const importMap = {
   "@/collections/Orders/components/StatusPostedMark#StatusPostedMark": StatusPostedMark_b80b0f31568198486950b9f094f20a3b,
   "@/collections/Orders/components/ShipmentStatus#ShipmentStatus": ShipmentStatus_805401d718f71ffa0a561b84e27d20b3,
   "@/collections/Orders/components/ShipmentActions#ShipmentActions": ShipmentActions_cebd8e31d3bd4e1eae7615a6957a9192,
-  "@/collections/Orders/components/CodStatus#CodStatus": CodStatus_1c5477774d1b9659b8f843b803126e1e,
   "@/collections/Orders/components/list/PaymentStateCell#OrderPaymentStateCell": OrderPaymentStateCell_f8e59e377c16012cc807ae4ac9bbd12e,
   "@/collections/Orders/components/PaymentStateField#PaymentStateField": PaymentStateField_94eb398b48c8ae80a02cfe842e2901b7,
   "@/collections/Orders/components/list/TotalCell#OrderTotalCell": OrderTotalCell_7177017e5facd2bd3c19a739aa5ba688,

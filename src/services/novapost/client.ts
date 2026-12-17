@@ -5,7 +5,6 @@ import type {
   NovaPostDivision,
   NovaPostPage,
   NovaPostSettlement,
-  NovaPostShipmentDetails,
   NovaPostShipmentRequest,
   NovaPostTrackingHistory,
   SearchSettlementsParams,
@@ -45,11 +44,6 @@ export type NovaPostClient = {
   listDivisions(params: ListDivisionsParams): Promise<NovaPostPage<NovaPostDivision>>
   /** Історія статусів за номерами ТТН; без персональних даних отримувача. Порожній список — без запиту. */
   getTracking(numbers: string[]): Promise<NovaPostTrackingHistory[]>
-  /**
-   * Картка відправлення за номером ТТН (`GET /shipments?numbers[]=…`): послуги, зокрема накладений платіж,
-   * та історія статусів. Містить персональні дані учасників. `null` — Nova Post не знає номера.
-   */
-  getShipment(number: string): Promise<NovaPostShipmentDetails | null>
   /** Створити відправлення (`POST /shipments`, статус `ReadyToShip`). Без повтору: запит не ідемпотентний. */
   createShipment(body: NovaPostShipmentRequest): Promise<NovaPostCreatedShipment>
   /** Видалити відправлення за `id` з API (`DELETE /shipments/{id}`); можливо лише до прийняття Nova Post. */
@@ -204,11 +198,6 @@ export function createNovaPostClient(options: NovaPostClientOptions = {}): NovaP
       if (numbers.length === 0) return []
       const body = await request<{ items?: NovaPostTrackingHistory[] }>('GET', '/shipments/tracking/history', { numbers })
       return body.items ?? []
-    },
-
-    getShipment: async (number) => {
-      const body = await request<{ items?: NovaPostShipmentDetails[] }>('GET', '/shipments', { numbers: [number] })
-      return body.items?.find((item) => item.number === number) ?? null
     },
 
     createShipment: async (shipment) => {

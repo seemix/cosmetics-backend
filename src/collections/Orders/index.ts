@@ -8,7 +8,6 @@ import { getOrderPayments } from '@/collections/Orders/endpoints/getOrderPayment
 import { getOrderInvoice } from '@/collections/Orders/endpoints/getOrderInvoice'
 import { markOrderRead } from '@/collections/Orders/endpoints/markOrderRead'
 import { refreshShipment } from '@/collections/Orders/endpoints/refreshShipment'
-import { checkShipmentCod } from '@/collections/Orders/endpoints/checkShipmentCod'
 import { cancelShipment, createShipment, printShipment, shipmentPreview } from '@/collections/Orders/endpoints/orderShipment'
 import { quickSale, quickSaleConfig, quickSaleProducts } from '@/collections/Orders/endpoints/quickSale'
 import { shipExistingOrder, shipNewOrder, shipPreview } from '@/collections/Orders/endpoints/shipOrder'
@@ -577,7 +576,7 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
     },
   ],
   indexes: [{ fields: ['manager', 'createdAt'] }],
-  endpoints: [createOrder, getMyOrders, acceptPayment, acceptPaymentState, getOrderPayments, getOrderInvoice, reservationSummary, shipPreview, shipNewOrder, shipExistingOrder, quickSaleConfig, quickSaleProducts, quickSale, markOrderRead, refreshShipment, checkShipmentCod, shipmentPreview, createShipment, cancelShipment, printShipment],
+  endpoints: [createOrder, getMyOrders, acceptPayment, acceptPaymentState, getOrderPayments, getOrderInvoice, reservationSummary, shipPreview, shipNewOrder, shipExistingOrder, quickSaleConfig, quickSaleProducts, quickSale, markOrderRead, refreshShipment, shipmentPreview, createShipment, cancelShipment, printShipment],
   hooks: {
     beforeOperation: [guardSortFields],
     // Додаємо хук перед збереженням замовлення.

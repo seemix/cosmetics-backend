@@ -15,18 +15,6 @@ export const LABELLED_STATUS_CODES = ['1', '4', '5', '6', '7', '8', '9', '101', 
 
 export type LabelledStatusCode = (typeof LABELLED_STATUS_CODES)[number]
 
-/**
- * Стан накладеного платежу за декларацією (`shipment.codStatus`, пише `checkCodStatus`):
- * - `none` — у відправленні немає накладеного платежу;
- * - `awaiting` — отримувач ще не заплатив;
- * - `collected` — отримувач заплатив, переказ відправнику ще не надіслано;
- * - `sent` — статус 10: переказ відправнику надіслано;
- * - `received` — статус 11: відправник отримав переказ (кінцевий, далі Nova Post не питаємо).
- */
-export const COD_STATUSES = ['none', 'awaiting', 'collected', 'sent', 'received'] as const
-
-export type CodStatus = (typeof COD_STATUSES)[number]
-
 export const isFinalStatus = (code: unknown): boolean => code != null && FINAL_STATUS_CODES.has(String(code))
 
 /** Ключ словника для коду статусу або `null`, якщо назви в словнику немає. */

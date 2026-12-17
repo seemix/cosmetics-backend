@@ -367,15 +367,6 @@ export const ENDPOINTS: EndpointCase[] = [
     garbage: { method: 'POST', path: '/orders/x/shipment/refresh', body: { garbage: true } },
   },
   {
-    key: 'POST /orders/:id/shipment/cod',
-    access: 'staff',
-    why: 'Перевірка накладеного платежу за ТТН (статуси 10/11), admin і manager; роль перевіряється першою',
-    // Неіснуюче замовлення: 404 без звернення до Nova Post; успішний шлях покрито в orderShipmentCod.int.spec.ts.
-    request: () => ({ method: 'POST', path: '/orders/000000000000000000000000/shipment/cod', body: {} }),
-    expect: { guest: 401, customer: 403, manager: 404, admin: 404 },
-    garbage: { method: 'POST', path: '/orders/x/shipment/cod', body: { garbage: true } },
-  },
-  {
     key: 'GET /orders/:id/shipment',
     access: 'staff',
     why: 'N10 (В28): дані вікна «Створити декларацію», admin і manager; замовлення читається з overrideAccess: false',
@@ -771,9 +762,6 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Addresses/endpoints/getDefaultAddress.ts:find:addresses#2': 'checked',
   // N8: пише лише поля статусу замовлення, яке ендпоінт прочитав з `overrideAccess: false` і перевірив власника.
   'services/novapost/tracking.ts:update:orders#1': 'service',
-  // Накладений платіж: пише лише поля `shipment.cod*` замовлення, яке ендпоінт прочитав з `overrideAccess: false`
-  // після перевірки ролі (admin, manager); значення — з відповіді Nova Post.
-  'services/novapost/cod.ts:update:orders#1': 'service',
   // N10: налаштування доставки читаються після перевірки ролі admin/manager; у відповідь іде лише перевірка
   // відправника й типові параметри посилки, не самі налаштування.
   'collections/Orders/endpoints/orderShipment.ts:findGlobal:delivery-settings#1': 'staff',
