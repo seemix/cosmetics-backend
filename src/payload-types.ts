@@ -712,11 +712,13 @@ export interface CashOperation {
   account: string | CashAccount;
   toAccount?: (string | null) | CashAccount;
   order?: (string | null) | Order;
+  receivedBani?: number | null;
   supplier?: (string | null) | Supplier;
   purchase?: (string | null) | Purchase;
   category?: (string | null) | ExpenseCategory;
   manager?: (string | null) | User;
   payroll?: (string | null) | Payroll;
+  feeFor?: (string | null) | CashOperation;
   number?: string | null;
   status: 'draft' | 'posted' | 'reversed';
   postedAt?: string | null;
@@ -1522,11 +1524,13 @@ export interface CashOperationsSelect<T extends boolean = true> {
   account?: T;
   toAccount?: T;
   order?: T;
+  receivedBani?: T;
   supplier?: T;
   purchase?: T;
   category?: T;
   manager?: T;
   payroll?: T;
+  feeFor?: T;
   number?: T;
   status?: T;
   postedAt?: T;
@@ -2240,6 +2244,7 @@ export interface AccountingSetting {
     warehouse?: (string | null) | Warehouse;
     priceType?: ('retail' | 'wholesale') | null;
   };
+  deliveryFeeCategory?: (string | null) | ExpenseCategory;
   seller?: {
     name?: string | null;
     idno?: string | null;
@@ -2311,6 +2316,7 @@ export interface AccountingSettingsSelect<T extends boolean = true> {
         warehouse?: T;
         priceType?: T;
       };
+  deliveryFeeCategory?: T;
   seller?:
     | T
     | {

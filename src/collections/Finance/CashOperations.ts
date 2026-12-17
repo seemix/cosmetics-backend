@@ -23,6 +23,7 @@ import {
 } from '@/services/finance/customerBalance.service'
 import { assertCanAcceptPayment } from '@/services/finance/orderPayments.service'
 import { changePayrollPaid } from '@/services/salary/payrollPayments.service'
+import { formatMDL } from '@/utilities/money'
 
 type Relation = string | { id: string }
 
@@ -68,6 +69,19 @@ const FIELDS_BY_TYPE: Record<string, CashOperationType[]> = {
   payroll: ['expense'],
   order: ['customer_receipt', 'customer_refund'],
   customer: ['customer_receipt', 'customer_refund'],
+  receivedBani: ['customer_receipt'],
+  feeFor: ['expense'],
+}
+
+/**
+ * Ключ `req.context` зі значенням id надходження: лише з ним витрата отримує `feeFor` і сторнується.
+ * Значення — id, а не прапорець: `req.context` спільний для вкладених викликів і лишається після них.
+ */
+const FEE_EXPENSE_CONTEXT = 'cashOperationFeeFor'
+
+const feeContextOf = (req: PayloadRequest) => {
+  const value = req.context?.[FEE_EXPENSE_CONTEXT]
+  return typeof value === 'string' ? value : null
 }
 
 /** Розрахунки з покупцем (розд. 6.2, 6.4): надходження й повернення. */
@@ -155,6 +169,65 @@ const changeSalaryPayment = async ({ req, data, originalDoc }: DocumentTransitio
   })
 }
 
+/** Утримання перевізника: сума надходження мінус зараховане на рахунок; без `receivedBani` — 0. */
+const feeBaniOf = (amountBani: number, receivedBani: unknown) =>
+  typeof receivedBani === 'number' && receivedBani > 0 ? Math.max(amountBani - receivedBani, 0) : 0
+
+/**
+ * Надходження, з якого перевізник утримав комісію: різниця з тієї ж каси й тією ж датою — витрата
+ * статті доставки з налаштувань обліку, створена й проведена в транзакції надходження, пов'язана
+ * з ним (`feeFor`). Замовлення й аванс отримують повну суму надходження.
+ */
+const postDeliveryFee = async ({ req, id, data, originalDoc }: DocumentTransitionArgs, feeBani: number) => {
+  const value = (field: string) => (data[field] ?? originalDoc[field]) as Relation | null | undefined
+  const { deliveryFeeCategory } = await req.payload.findGlobal({ slug: 'accounting-settings', depth: 0, req })
+  const category = idOf(deliveryFeeCategory as Relation | null | undefined)
+  if (!category) fail(req, 'custom:error:deliveryFeeCategoryMissing', 409)
+
+  const number = String(data.number ?? originalDoc.number)
+  const comment = (data.comment ?? originalDoc.comment) as string | null | undefined
+  const context = { [FEE_EXPENSE_CONTEXT]: id }
+
+  const expense = await req.payload.create({
+    collection: 'cash-operations',
+    data: {
+      type: 'expense',
+      status: 'draft',
+      operationDate: String(value('operationDate')),
+      account: String(idOf(value('account'))),
+      amountBani: feeBani,
+      category: String(category),
+      feeFor: id,
+      comment: comment ? `${number} · ${comment}` : number,
+    },
+    depth: 0,
+    context,
+    req,
+  })
+  await req.payload.update({ collection: 'cash-operations', id: expense.id, data: { status: 'posted' }, depth: 0, context, req })
+}
+
+/** Сторно надходження сторнує й проведену витрату утримання з тією ж причиною. */
+const reverseDeliveryFee = async ({ req, id, data }: DocumentTransitionArgs) => {
+  const { docs } = await req.payload.find({
+    collection: 'cash-operations',
+    where: { feeFor: { equals: id }, status: { equals: 'posted' } },
+    pagination: false,
+    depth: 0,
+    req,
+  })
+  for (const expense of docs) {
+    await req.payload.update({
+      collection: 'cash-operations',
+      id: expense.id,
+      data: { status: 'reversed', reversalReason: String(data.reversalReason) },
+      depth: 0,
+      context: { [FEE_EXPENSE_CONTEXT]: id },
+      req,
+    })
+  }
+}
+
 /**
  * Проведення: рухи `cash-moves` датою `operationDate` і умовний `$inc` балансу; переказ змінює
  * обидві каси або жодну; оплата покупця змінює аванс клієнта й `paidBani` замовлень (розд. 6.2, 6.4).
@@ -176,6 +249,11 @@ const postOperation = async (args: DocumentTransitionArgs) => {
       amountBani: Number(data.amountBani ?? originalDoc.amountBani),
     }),
   })
+
+  if (value('type') === ('customer_receipt' as unknown)) {
+    const feeBani = feeBaniOf(Number(data.amountBani ?? originalDoc.amountBani), data.receivedBani ?? originalDoc.receivedBani)
+    if (feeBani > 0) await postDeliveryFee(args, feeBani)
+  }
 }
 
 /**
@@ -185,8 +263,17 @@ const postOperation = async (args: DocumentTransitionArgs) => {
  * замовлення: сторно надходження вимагає `paidBani ≥ amount`, сторно повернення не дає переплати.
  */
 const reverseOperation = async (args: DocumentTransitionArgs) => {
-  const { req, id, date } = args
+  const { req, id, date, originalDoc } = args
 
+  // Витрату утримання сторнують лише разом з її надходженням.
+  const feeFor = idOf(originalDoc.feeFor as Relation | null | undefined)
+  if (feeFor && feeContextOf(req) !== String(feeFor)) {
+    const receipt = await req.payload.findByID({ collection: 'cash-operations', id: String(feeFor), depth: 0, req })
+    fail(req, 'custom:error:feeExpenseLinked', 409, { number: String(receipt.number ?? feeFor) })
+  }
+
+  // Спершу витрата: вона повертає гроші в касу, тож сторно надходження не впирається в нестачу.
+  await reverseDeliveryFee(args)
   await changePayment(args, -1)
   await changeSalaryPayment(args, -1)
 
@@ -218,6 +305,13 @@ const lifecycle = documentLifecycle({
  */
 const validateOperation: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
   data.createdBy = operation === 'create' ? (req.user?.id ?? null) : (idOf(originalDoc?.createdBy) ?? null)
+  // Зв'язок з надходженням ставить лише його проведення (`postDeliveryFee`).
+  if (operation === 'create') {
+    const feeFor = idOf(data.feeFor as Relation | null | undefined)
+    data.feeFor = feeFor && feeContextOf(req) === String(feeFor) ? feeFor : null
+  } else {
+    data.feeFor = idOf(originalDoc?.feeFor as Relation | null | undefined) ?? null
+  }
 
   if ((originalDoc?.status ?? 'draft') !== 'draft') return data
 
@@ -252,6 +346,14 @@ const validateOperation: CollectionBeforeChangeHook = async ({ data, originalDoc
       // Без замовлення гроші йдуть на баланс клієнта, тож клієнт обов'язковий.
       data.customer = idOf(value('customer'))
       if (!data.customer) fail(req, 'custom:error:paymentCustomerRequired')
+    }
+  }
+
+  if (type === 'customer_receipt') {
+    const receivedBani = value('receivedBani') as unknown
+    const amountBani = Number(value('amountBani') as unknown)
+    if (typeof receivedBani === 'number' && receivedBani > amountBani) {
+      fail(req, 'custom:error:receivedExceedsAmount', 400, { amount: formatMDL(amountBani) })
     }
   }
 
@@ -418,6 +520,12 @@ export const CashOperations: CollectionConfig = {
       filterOptions: ({ data }) => (data?.customer ? { customer: { equals: idOf(data.customer as Relation) } } : true),
       admin: { condition: onlyForPayments, description: description('custom:desc:paymentOrder') },
     },
+    moneyField({
+      name: 'receivedBani',
+      label: label('custom:field:receivedAmount'),
+      min: 1,
+      admin: { condition: onlyFor('customer_receipt'), description: description('custom:desc:receivedAmount') },
+    }),
     {
       type: 'row',
       fields: [
@@ -482,6 +590,15 @@ export const CashOperations: CollectionConfig = {
         condition: (data) => data?.type === 'expense' && Boolean(data?.manager),
         description: description('custom:desc:salaryPayroll'),
       },
+    },
+    {
+      name: 'feeFor',
+      label: label('custom:field:feeFor'),
+      type: 'relationship',
+      relationTo: 'cash-operations',
+      index: true,
+      // Ставить проведення надходження з утриманням (`postDeliveryFee`).
+      admin: { readOnly: true, condition: (data) => Boolean(data?.feeFor) },
     },
     ...headerRest,
     {

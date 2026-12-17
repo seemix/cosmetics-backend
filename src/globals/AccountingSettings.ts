@@ -2,6 +2,7 @@ import type { GlobalBeforeChangeHook, GlobalConfig, NumberFieldValidation } from
 
 import { adminOnly } from '@/access/adminOnly'
 import { hiddenUnlessAdmin } from '@/access/isAdmin'
+import { activeExpenseCategoriesOnly } from '@/collections/Finance/ExpenseCategories'
 import { number } from 'payload/shared'
 
 import { description, label, localized } from '@/i18n'
@@ -126,6 +127,15 @@ export const AccountingSettings: GlobalConfig = {
           ],
         },
       ],
+    },
+    {
+      // Різниця між надходженням і сумою, зарахованою на рахунок (комісія перевізника), — витрата цієї статті.
+      name: 'deliveryFeeCategory',
+      label: label('custom:field:deliveryFeeCategory'),
+      type: 'relationship',
+      relationTo: 'expense-categories',
+      filterOptions: { and: [activeExpenseCategoriesOnly, { isSalary: { not_equals: true } }] },
+      admin: { description: description('custom:desc:deliveryFeeCategory') },
     },
     {
       // Шапка накладної замовлення; порожні поля в ній не виводяться.
