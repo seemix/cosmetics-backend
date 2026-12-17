@@ -403,6 +403,15 @@ export const ENDPOINTS: EndpointCase[] = [
     garbage: { method: 'DELETE', path: '/orders/x/shipment' },
   },
   {
+    key: 'GET /orders/:id/shipment/print',
+    access: 'staff',
+    why: 'N10 (В28): PDF маркування або накладної Nova Post за збереженою ТТН, admin і manager; роль перевіряється першою',
+    // Неіснуюче замовлення: 404 без звернення до Nova Post; успішний шлях покрито в orderShipmentCreate.int.spec.ts.
+    request: () => ({ method: 'GET', path: '/orders/000000000000000000000000/shipment/print?document=marking' }),
+    expect: { guest: 401, customer: 403, manager: 404, admin: 404 },
+    garbage: { method: 'GET', path: '/orders/x/shipment/print?document=x' },
+  },
+  {
     key: 'POST /cash-operations/post',
     access: 'staff',
     why: '«Зберегти і провести» нову касову операцію, admin і manager (типи manager перевіряють хуки, В19); дані йдуть Local API від імені користувача; роль перевіряється першою',
