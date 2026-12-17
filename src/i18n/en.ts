@@ -389,6 +389,8 @@ export const en = {
       shipmentStatusUpdatedAt: 'Status updated',
       ttnRef: 'Shipment ID in Nova Post',
       codAmount: 'Cash on delivery amount',
+      codStatus: 'Cash on delivery',
+      codCheckedAt: 'Cash on delivery checked',
       shipmentCreatedVia: 'Waybill created',
       shipmentSender: 'Sender',
       senderName: 'Sender name (person or company)',
@@ -819,6 +821,22 @@ export const en = {
       loading: 'Searching…',
       empty: 'Nothing found',
       failed: 'Nova Post is not responding. Try again later',
+    },
+    // Стан накладеного платежу за декларацією (`shipment.codStatus`).
+    codStatus: {
+      none: 'No cash on delivery',
+      awaiting: 'Not paid by the recipient yet',
+      collected: 'Paid by the recipient, transfer not sent yet',
+      sent: 'Transfer sent to the sender',
+      received: 'Transfer received by the sender',
+    },
+    codPanel: {
+      check: 'Check payout',
+      checking: 'Checking…',
+      notChecked: 'Not checked yet',
+      amount: '{{amount}} MDL',
+      checkedAt: 'Checked {{date}}',
+      failed: 'Could not get the cash on delivery status from Nova Post. Try again later',
     },
     shipmentPanel: {
       copy: 'Copy waybill number {{ttn}}',

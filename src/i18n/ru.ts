@@ -387,6 +387,8 @@ export const ru: CustomTranslationsObject = {
       shipmentStatusUpdatedAt: 'Статус обновлён',
       ttnRef: 'ID отправления в Nova Post',
       codAmount: 'Сумма наложенного платежа',
+      codStatus: 'Наложенный платёж',
+      codCheckedAt: 'Наложенный платёж проверен',
       shipmentCreatedVia: 'Декларация создана',
       shipmentSender: 'Отправитель',
       senderName: 'Имя отправителя (человек или компания)',
@@ -816,6 +818,22 @@ export const ru: CustomTranslationsObject = {
       loading: 'Поиск…',
       empty: 'Ничего не найдено',
       failed: 'Nova Post не отвечает. Попробуйте позже',
+    },
+    // Стан накладеного платежу за декларацією (`shipment.codStatus`).
+    codStatus: {
+      none: 'Без наложенного платежа',
+      awaiting: 'Получатель ещё не оплатил',
+      collected: 'Получатель оплатил, перевод ещё не отправлен',
+      sent: 'Перевод отправителю отправлен',
+      received: 'Отправитель получил перевод',
+    },
+    codPanel: {
+      check: 'Проверить зачисление',
+      checking: 'Проверка…',
+      notChecked: 'Ещё не проверялся',
+      amount: '{{amount}} MDL',
+      checkedAt: 'Проверено {{date}}',
+      failed: 'Не удалось получить состояние наложенного платежа от Nova Post. Попробуйте позже',
     },
     shipmentPanel: {
       copy: 'Скопировать номер ТТН {{ttn}}',

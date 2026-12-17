@@ -227,6 +227,8 @@ export interface Order {
     statusUpdatedAt?: string | null;
     ttnRef?: string | null;
     codAmount?: number | null;
+    codStatus?: ('none' | 'awaiting' | 'collected' | 'sent' | 'received') | null;
+    codCheckedAt?: string | null;
     createdVia?: ('manual' | 'api') | null;
   };
   paymentState?: ('unpaid' | 'partial' | 'paid') | null;
@@ -1371,6 +1373,8 @@ export interface OrdersSelect<T extends boolean = true> {
         statusUpdatedAt?: T;
         ttnRef?: T;
         codAmount?: T;
+        codStatus?: T;
+        codCheckedAt?: T;
         createdVia?: T;
       };
   paymentState?: T;

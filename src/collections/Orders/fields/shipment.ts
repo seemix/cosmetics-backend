@@ -2,6 +2,7 @@ import type { Field, TextFieldSingleValidation } from 'payload'
 
 import { adminOrManagerField } from '@/access/adminOrManagerField'
 import { customT, description, label } from '@/i18n'
+import { COD_STATUSES } from '@/services/novapost/statuses'
 import { normalizeTtn, TTN_PATTERN } from '@/services/novapost/ttn'
 
 /** Пише лише система (Local API без перевірки доступу): значення з тіла запиту ігноруються. */
@@ -117,6 +118,31 @@ export const shipmentField: Field = {
       type: 'number',
       access: staffSystemOnly,
       admin: { readOnly: true, disableListColumn: true, condition: filled('codAmount') },
+    },
+    {
+      // Стан накладеного платежу й перевірка зарахування (статуси 10/11) кнопкою в адмінці.
+      name: 'codPanel',
+      type: 'ui',
+      admin: {
+        disableListColumn: true,
+        components: { Field: '@/collections/Orders/components/CodStatus#CodStatus' },
+      },
+    },
+    {
+      // Стан накладеного платежу з Nova Post (`checkCodStatus`); в адмінці його показує панель `codPanel`.
+      name: 'codStatus',
+      label: label('custom:field:codStatus'),
+      type: 'select',
+      options: COD_STATUSES.map((value) => ({ label: label(`custom:codStatus:${value}`), value })),
+      access: staffSystemOnly,
+      admin: { readOnly: true, hidden: true },
+    },
+    {
+      name: 'codCheckedAt',
+      label: label('custom:field:codCheckedAt'),
+      type: 'date',
+      access: staffSystemOnly,
+      admin: { readOnly: true, hidden: true },
     },
     {
       name: 'createdVia',

@@ -82,6 +82,28 @@ export type NovaPostTrackingHistory = {
   related_numbers?: unknown
 }
 
+/** Послуга відправлення в `GET /shipments` (поля в snake_case, перевірено на проді 2026-12-17). */
+export type NovaPostShipmentService = {
+  service_code: string
+  amount?: number | null
+  /** Для `COD`: `Paid`, коли отримувач заплатив; для решти послуг — розрахунок за договором. */
+  payment_status?: string | null
+  currency_code?: string | null
+}
+
+/**
+ * Відправлення з `GET /shipments?numbers[]=…` (повна картка, разом з ПІБ і телефонами учасників).
+ * Описано лише поля для перевірки накладеного платежу.
+ */
+export type NovaPostShipmentDetails = {
+  id: number | string
+  number: string
+  status?: string | null
+  services?: NovaPostShipmentService[] | null
+  tracking?: Array<{ code?: string | number | null }> | null
+  onlineTracking?: { tracking_status_code?: string | number | null } | null
+}
+
 /** Хто платить за доставку (Q12: обирається вручну для кожної декларації). */
 export type NovaPostPayerType = 'Sender' | 'Recipient'
 

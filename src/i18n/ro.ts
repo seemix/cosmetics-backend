@@ -387,6 +387,8 @@ export const ro: CustomTranslationsObject = {
       shipmentStatusUpdatedAt: 'Stare actualizată',
       ttnRef: 'ID-ul expedierii în Nova Post',
       codAmount: 'Suma rambursului',
+      codStatus: 'Ramburs',
+      codCheckedAt: 'Ramburs verificat',
       shipmentCreatedVia: 'Declarație creată',
       shipmentSender: 'Expeditor',
       senderName: 'Numele expeditorului (persoană sau companie)',
@@ -816,6 +818,22 @@ export const ro: CustomTranslationsObject = {
       loading: 'Se caută…',
       empty: 'Nu s-a găsit nimic',
       failed: 'Nova Post nu răspunde. Încercați mai târziu',
+    },
+    // Стан накладеного платежу за декларацією (`shipment.codStatus`).
+    codStatus: {
+      none: 'Fără ramburs',
+      awaiting: 'Destinatarul încă nu a plătit',
+      collected: 'Destinatarul a plătit, transferul încă nu a fost trimis',
+      sent: 'Transferul către expeditor a fost trimis',
+      received: 'Expeditorul a primit transferul',
+    },
+    codPanel: {
+      check: 'Verifică încasarea',
+      checking: 'Se verifică…',
+      notChecked: 'Încă neverificat',
+      amount: '{{amount}} MDL',
+      checkedAt: 'Verificat {{date}}',
+      failed: 'Nu s-a putut obține starea rambursului de la Nova Post. Încercați mai târziu',
     },
     shipmentPanel: {
       copy: 'Copiază numărul AWB {{ttn}}',

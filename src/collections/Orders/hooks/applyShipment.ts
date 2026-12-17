@@ -4,7 +4,7 @@ import { SHIPMENT_API_CONTEXT } from '@/services/novapost/shipments'
 
 /**
  * Службові поля відправлення за номером декларації (В28, N7). Коли `shipment.ttn` з'явився, змінився
- * чи зник, статус, ідентифікатор і сума накладеного платежу попереднього номера стираються (інакше трекінг
+ * чи зник, статус, ідентифікатор, сума й стан накладеного платежу попереднього номера стираються (інакше трекінг
  * показував би чужий статус), а `carrier` і `createdVia` ставляться за наявністю номера. Якщо номер той самий,
  * нічого не змінюється. Декларацію, створену чи анульовану через API (N10, контекст `SHIPMENT_API_CONTEXT`),
  * сервіс записує сам, і хук її не змінює.
@@ -24,6 +24,8 @@ export const applyShipment: CollectionBeforeChangeHook = ({ context, data, origi
     createdVia: ttn ? 'manual' : null,
     ttnRef: null,
     codAmount: null,
+    codStatus: null,
+    codCheckedAt: null,
     statusCode: null,
     statusText: null,
     statusUpdatedAt: null,
