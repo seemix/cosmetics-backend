@@ -4,7 +4,7 @@ import type { Order } from '@/payload-types'
 import { isManager } from '@/access/isAdmin'
 import { checkRole } from '@/access/utilities'
 import { customT, type CustomTranslationsKeys } from '@/i18n'
-import { getOrderDueBani } from '@/services/finance/orderPayments.service'
+import { getCarrierFeeBp, getOrderDueBani } from '@/services/finance/orderPayments.service'
 import { formatMDL } from '@/utilities/money'
 
 const idOf = (value: unknown): string | null =>
@@ -127,7 +127,7 @@ export const acceptPayment: Endpoint = {
 /**
  * Стан кнопки «Прийняти оплату»: `{ available: true }` або `{ available: false, message }` з тією самою
  * причиною, з якою відмовив би POST (скасоване, нічого до сплати, залишок покриває аванс клієнта),
- * і `dueBani` — залишок до сплати (`getOrderDueBani`) для вікна надходження.
+ * і `dueBani` — залишок до сплати (`getOrderDueBani`) та `carrierFeeBp` — відсоток «Доставка %» для вікна надходження.
  * Касу не перевіряє: її відсутність кнопка покаже після натискання.
  */
 export const acceptPaymentState: Endpoint = {
@@ -140,12 +140,14 @@ export const acceptPaymentState: Endpoint = {
       // Залишок до сплати показує й вікно надходження (В29), тому він є й тоді, коли кнопка неактивна.
       const order = await req.payload.findByID({ collection: 'orders', id, depth: 0, req })
       const { dueBani } = await getOrderDueBani(req, order)
+      // Відсоток галочки «Доставка %»: manager налаштувань обліку не читає.
+      const carrierFeeBp = await getCarrierFeeBp(req)
       try {
         await planAcceptPayment(req, id)
-        return Response.json({ available: true, dueBani })
+        return Response.json({ available: true, dueBani, carrierFeeBp })
       } catch (error) {
         if (error instanceof APIError && error.status === 409) {
-          return Response.json({ available: false, message: error.message, dueBani })
+          return Response.json({ available: false, message: error.message, dueBani, carrierFeeBp })
         }
         throw error
       }

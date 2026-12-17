@@ -872,6 +872,7 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'services/reports/common.ts:findGlobal:accounting-settings#1': 'admin',
   'services/finance/customerBalance.service.ts:findByID:users#1': 'service',
   'services/finance/orderPayments.service.ts:find:customer-balances#1': 'service',
+  'services/finance/orderPayments.service.ts:findGlobal:accounting-settings#1': 'service',
   'services/finance/customerBalance.service.ts:create:customer-moves#1': 'service',
   // Журнал кас: рухи пише й шукає лише проведення/сторно документа, рядки з самого документа.
   'services/finance/cashLedger.service.ts:create:cash-moves#1': 'service',

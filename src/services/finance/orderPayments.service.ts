@@ -3,6 +3,7 @@ import { APIError, type PayloadRequest } from 'payload'
 import { customT, type CustomTranslationsKeys } from '@/i18n'
 import { isOrderAwaitingPosting, isOrderHistorical } from '@/services/orders/orderState'
 import { requireSession } from '@/services/stock/session'
+import { carrierFeeBpOf } from '@/utilities/carrierFee'
 import { formatMDL } from '@/utilities/money'
 
 /**
@@ -178,4 +179,10 @@ export const getOrderDueBani = async (
   const advanceBani = Math.max(balances[0]?.balanceBani ?? 0, 0)
 
   return { unpaidBani, advanceBani, dueBani: unpaidBani - advanceBani }
+}
+
+/** Відсоток утримання перевізника (галочка «Доставка %») з налаштувань обліку, у базисних пунктах. */
+export const getCarrierFeeBp = async (req: PayloadRequest): Promise<number> => {
+  const { carrierFeeBp } = await req.payload.findGlobal({ slug: 'accounting-settings', depth: 0, req })
+  return carrierFeeBpOf(carrierFeeBp)
 }

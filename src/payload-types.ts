@@ -2247,6 +2247,7 @@ export interface AccountingSetting {
     priceType?: ('retail' | 'wholesale') | null;
   };
   deliveryFeeCategory?: (string | null) | ExpenseCategory;
+  carrierFeeBp?: number | null;
   seller?: {
     name?: string | null;
     idno?: string | null;
@@ -2319,6 +2320,7 @@ export interface AccountingSettingsSelect<T extends boolean = true> {
         priceType?: T;
       };
   deliveryFeeCategory?: T;
+  carrierFeeBp?: T;
   seller?:
     | T
     | {

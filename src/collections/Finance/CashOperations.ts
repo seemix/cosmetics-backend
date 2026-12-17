@@ -21,7 +21,7 @@ import {
   refundCustomerAdvance,
   withdrawFromCustomer,
 } from '@/services/finance/customerBalance.service'
-import { assertCanAcceptPayment, getOrderDueBani } from '@/services/finance/orderPayments.service'
+import { assertCanAcceptPayment, getCarrierFeeBp, getOrderDueBani } from '@/services/finance/orderPayments.service'
 import { changePayrollPaid } from '@/services/salary/payrollPayments.service'
 import { carrierFeeBani } from '@/utilities/carrierFee'
 
@@ -178,8 +178,9 @@ const changeSalaryPayment = async ({ req, data, originalDoc }: DocumentTransitio
 }
 
 /**
- * Галочка «Доставка 3%»: сума надходження — залишок до сплати замовлення мінус утримання перевізника
- * (`carrierFeeBani`), рахується в момент проведення; утримання далі списує `writeOffBaniOf`.
+ * Галочка «Доставка %»: сума надходження — залишок до сплати замовлення мінус утримання перевізника
+ * (`carrierFeeBani`, відсоток `carrierFeeBp` з налаштувань обліку), рахується в момент проведення;
+ * утримання далі списує `writeOffBaniOf`.
  */
 const applyCarrierFee = async ({ req, data, originalDoc }: DocumentTransitionArgs) => {
   const value = (field: string) => (data[field] ?? originalDoc[field]) as unknown
@@ -188,7 +189,7 @@ const applyCarrierFee = async ({ req, data, originalDoc }: DocumentTransitionArg
 
   const doc = await req.payload.findByID({ collection: 'orders', id: String(order), depth: 0, req })
   const { dueBani } = await getOrderDueBani(req, doc)
-  const amountBani = dueBani - carrierFeeBani(dueBani)
+  const amountBani = dueBani - carrierFeeBani(dueBani, await getCarrierFeeBp(req))
   if (amountBani <= 0) fail(req, 'custom:error:paymentNothingDue', 409, { order: String(doc.orderNumber ?? order) })
   data.amountBani = amountBani
 }
@@ -393,7 +394,7 @@ const validateOperation: CollectionBeforeChangeHook = async ({ data, originalDoc
   if (type === 'customer_receipt') {
     // Списаний залишок ставить лише проведення (`writeOffBaniOf`).
     data.writeOffBani = null
-    // «Доставка 3%» списує утримання перевізника на витрати; без галочки — вибір користувача.
+    // «Доставка %» списує утримання перевізника на витрати; без галочки — вибір користувача.
     if ((value('carrierFee') as unknown) === true) data.remainder = 'expense'
     if (!REMAINDER_MODES.includes(value('remainder') as never)) data.remainder = 'credit'
     if (value('remainder') === 'expense' && !idOf(value('order'))) fail(req, 'custom:error:remainderNeedsOrder')
@@ -563,7 +564,7 @@ export const CashOperations: CollectionConfig = {
       admin: { condition: onlyForPayments, description: description('custom:desc:paymentOrder') },
     },
     {
-      // Утримання перевізника 3 % (`CarrierFeeField`): сума — залишок мінус 3 %, а 3 % — на витрати.
+      // Утримання перевізника (`CarrierFeeField`): сума — залишок мінус відсоток з налаштувань обліку, він — на витрати.
       name: 'carrierFee',
       label: label('custom:field:carrierFee'),
       type: 'checkbox',

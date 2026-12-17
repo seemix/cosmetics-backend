@@ -12,7 +12,7 @@ import { idOfFormValue, useOrderDue } from './useOrderDue'
 /**
  * Поле `remainder` надходження (В29): коли сума менша за залишок до сплати замовлення, показує цей
  * залишок і вибір — лишити боргом чи списати на витрати. Інакше нічого не показує й повертає `credit`.
- * З галочкою «Доставка 3%» (`carrierFee`) вибору немає: залишок списує вона.
+ * З галочкою «Доставка %» (`carrierFee`) вибору немає: залишок списує вона.
  */
 export const RemainderField: SelectFieldClientComponent = (props) => {
   const { path, value, setValue } = useField<string>({ potentiallyStalePath: props.path })
@@ -20,7 +20,7 @@ export const RemainderField: SelectFieldClientComponent = (props) => {
   const amountBani = Number(useFormFields(([fields]) => fields.amountBani?.value)) || 0
   const carrierFee = useFormFields(([fields]) => fields.carrierFee?.value) === true
   const { t } = useTranslation()
-  const dueBani = useOrderDue(order)
+  const dueBani = useOrderDue(order)?.dueBani ?? null
 
   const restBani = dueBani === null ? 0 : dueBani - amountBani
   const visible = restBani > 0 && amountBani > 0

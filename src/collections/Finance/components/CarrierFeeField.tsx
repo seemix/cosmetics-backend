@@ -5,15 +5,16 @@ import { CheckboxField, useForm, useFormFields, useTranslation } from '@payloadc
 import type { CheckboxFieldClientComponent } from 'payload'
 
 import { customT } from '@/i18n/labels'
-import { carrierFeeBani } from '@/utilities/carrierFee'
+import { carrierFeeBani, formatCarrierFeePercent } from '@/utilities/carrierFee'
 import { formatMDL } from '@/utilities/money'
 
 import { idOfFormValue, useOrderDue } from './useOrderDue'
 
 /**
- * Галочка «Доставка 3%» надходження по замовленню: сума стає залишком до сплати мінус 3 %, а ці 3 %
- * списуються на витрати (`remainder: expense`, стаття за замовчуванням — доставка з налаштувань).
- * Зняття повертає повний залишок і «лишити боргом». Остаточно суму рахує сервер при проведенні.
+ * Галочка «Доставка N%» надходження по замовленню (N — `carrierFeeBp` з налаштувань обліку): сума стає
+ * залишком до сплати мінус N %, а ці N % списуються на витрати (`remainder: expense`, стаття за
+ * замовчуванням — доставка з налаштувань). Зняття повертає повний залишок і «лишити боргом».
+ * Остаточно суму рахує сервер при проведенні. З нульовим відсотком галочки немає.
  */
 export const CarrierFeeField: CheckboxFieldClientComponent = (props) => {
   const { dispatchFields } = useForm()
@@ -21,33 +22,42 @@ export const CarrierFeeField: CheckboxFieldClientComponent = (props) => {
   const amountBani = Number(useFormFields(([fields]) => fields.amountBani?.value)) || 0
   const checked = useFormFields(([fields]) => fields[props.path]?.value) === true
   const { t } = useTranslation()
-  const dueBani = useOrderDue(order)
+  const due = useOrderDue(order)
 
-  const feeBani = dueBani === null ? 0 : carrierFeeBani(dueBani)
-  const netBani = dueBani === null ? 0 : dueBani - feeBani
+  const dueBani = due?.dueBani ?? 0
+  const bp = due?.carrierFeeBp ?? 0
+  const available = dueBani > 0 && bp > 0
+  const feeBani = carrierFeeBani(dueBani, bp)
+  const netBani = dueBani - feeBani
 
   const apply = useCallback(
     (on: boolean) => {
-      if (dueBani === null || dueBani <= 0) return
+      if (!available) return
       dispatchFields({ type: 'UPDATE', path: 'amountBani', value: on ? netBani : dueBani })
       dispatchFields({ type: 'UPDATE', path: 'remainder', value: on ? 'expense' : 'credit' })
     },
-    [dispatchFields, dueBani, netBani],
+    [available, dispatchFields, dueBani, netBani],
   )
 
   // Залишок підвантажується після відкриття вікна: сума підлаштовується під уже поставлену галочку.
   useEffect(() => {
-    if (checked && dueBani !== null && dueBani > 0 && amountBani !== netBani) apply(true)
-  }, [amountBani, apply, checked, dueBani, netBani])
+    if (checked && available && amountBani !== netBani) apply(true)
+  }, [amountBani, apply, available, checked, netBani])
 
-  if (dueBani === null || dueBani <= 0) return null
+  if (!available) return null
+
+  const tc = customT(t)
 
   return (
     <div>
-      <CheckboxField {...props} onChange={apply} />
+      <CheckboxField
+        {...props}
+        field={{ ...props.field, label: tc('custom:cashForm:carrierFeeLabel', { percent: formatCarrierFeePercent(bp) }) }}
+        onChange={apply}
+      />
       {checked && (
         <p style={{ margin: '4px 0 0' }}>
-          {customT(t)('custom:cashForm:carrierFee', { fee: formatMDL(feeBani), amount: formatMDL(netBani) })}
+          {tc('custom:cashForm:carrierFee', { fee: formatMDL(feeBani), amount: formatMDL(netBani) })}
         </p>
       )}
     </div>

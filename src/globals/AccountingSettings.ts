@@ -3,6 +3,8 @@ import type { GlobalBeforeChangeHook, GlobalConfig, NumberFieldValidation } from
 import { adminOnly } from '@/access/adminOnly'
 import { hiddenUnlessAdmin } from '@/access/isAdmin'
 import { activeExpenseCategoriesOnly } from '@/collections/Finance/ExpenseCategories'
+import { percentBpField } from '@/fields/percentBp'
+import { DEFAULT_CARRIER_FEE_BP } from '@/utilities/carrierFee'
 import { number } from 'payload/shared'
 
 import { description, label, localized } from '@/i18n'
@@ -137,6 +139,13 @@ export const AccountingSettings: GlobalConfig = {
       filterOptions: { and: [activeExpenseCategoriesOnly, { isSalary: { not_equals: true } }] },
       admin: { description: description('custom:desc:deliveryFeeCategory') },
     },
+    // Відсоток галочки «Доставка %» у надходженні: стільки від залишку до сплати утримує перевізник.
+    percentBpField({
+      name: 'carrierFeeBp',
+      label: label('custom:field:carrierFeeBp'),
+      defaultValue: DEFAULT_CARRIER_FEE_BP,
+      admin: { description: description('custom:desc:carrierFeeBp') },
+    }),
     {
       // Шапка накладної замовлення; порожні поля в ній не виводяться.
       name: 'seller',

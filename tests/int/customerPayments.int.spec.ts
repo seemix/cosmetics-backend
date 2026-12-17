@@ -779,7 +779,7 @@ describe('C3: надходження й повернення від покупц
       }
 
       // Аванс покриває лише частину: кнопка активна.
-      expect(await state()).toEqual({ status: 200, body: { available: true, dueBani: 7000 } })
+      expect(await state()).toEqual({ status: 200, body: { available: true, dueBani: 7000, carrierFeeBp: 300 } })
 
       const first = await accept()
       expect(first.status).toBe(201)
@@ -862,7 +862,7 @@ describe('C3: надходження й повернення від покупц
     }
 
     beforeEach(async () => {
-      await settings({ deliveryFeeCategory: delivery })
+      await settings({ deliveryFeeCategory: delivery, carrierFeeBp: null })
     })
 
     it('на витрати: замовлення оплачене повністю, в касі фактична сума, залишок — витрата статті з налаштувань без руху каси', async () => {
@@ -975,7 +975,7 @@ describe('C3: надходження й повернення від покупц
       expect(draftReceipt.writeOffBani ?? null).toBeNull()
     })
 
-    it('«Доставка 3%»: сума — залишок мінус 3 %, 3 % — витрата статті доставки без руху каси', async () => {
+    it('«Доставка %» без відсотка в налаштуваннях: 3 % — витрата статті доставки без руху каси', async () => {
       const account = await newAccount('wo-carrier')
       const order = await newOrder()
       // Сума з форми не важлива: при проведенні її рахує сервер від залишку до сплати.
@@ -992,7 +992,22 @@ describe('C3: надходження й повернення від покупц
       expect(await movesOf(expense.id)).toHaveLength(0)
     })
 
-    it('«Доставка 3%» без замовлення — відмова; галочка знята — стара логіка', async () => {
+    it('«Доставка %» з відсотком з налаштувань обліку; його ж віддає GET «Прийняти оплату»', async () => {
+      await settings({ carrierFeeBp: 250 })
+      const account = await newAccount('wo-carrier-bp')
+      const order = await newOrder()
+
+      const req = await createLocalReq({ user: { ...admin, collection: 'users' } as never }, payload)
+      req.routeParams = { id: order.id }
+      const state = (await (await acceptPaymentState.handler(req)).json()) as { carrierFeeBp?: number }
+      expect(state.carrierFeeBp).toBe(250)
+
+      const doc = await post((await receipt(order, account, 10000, { carrierFee: true })).id)
+      expect(doc).toMatchObject({ amountBani: 9750, writeOffBani: 250 })
+      expect(await paymentOf(order)).toMatchObject({ paidBani: 10000, paymentState: 'paid' })
+    })
+
+    it('«Доставка %» без замовлення — відмова; галочка знята — стара логіка', async () => {
       const account = await newAccount('wo-carrier-off')
       await expect(receipt(null, account, 9700, { carrierFee: true, customer: await newCustomer() })).rejects.toThrow(
         /only for a receipt with an order/,
