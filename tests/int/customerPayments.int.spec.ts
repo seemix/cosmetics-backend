@@ -841,7 +841,7 @@ describe('C3: надходження й повернення від покупц
       order: Order | null,
       account: string,
       amountBani: number,
-      extra: { remainder?: 'credit' | 'expense'; remainderCategory?: string; customer?: string } = {},
+      extra: { remainder?: 'credit' | 'expense'; remainderCategory?: string; customer?: string; carrierFee?: boolean } = {},
     ) => {
       const doc = await payload.create({
         collection: 'cash-operations',
@@ -973,6 +973,36 @@ describe('C3: надходження й повернення від покупц
 
       expect(expense.feeFor ?? null).toBeNull()
       expect(draftReceipt.writeOffBani ?? null).toBeNull()
+    })
+
+    it('«Доставка 3%»: сума — залишок мінус 3 %, 3 % — витрата статті доставки без руху каси', async () => {
+      const account = await newAccount('wo-carrier')
+      const order = await newOrder()
+      // Сума з форми не важлива: при проведенні її рахує сервер від залишку до сплати.
+      const draftDoc = await receipt(order, account, 5000, { carrierFee: true })
+      expect(draftDoc.remainder).toBe('expense')
+      const doc = await post(draftDoc.id)
+
+      expect(doc).toMatchObject({ status: 'posted', amountBani: 9700, writeOffBani: 300 })
+      expect(await paymentOf(order)).toMatchObject({ paidBani: 10000, paymentState: 'paid' })
+      expect(await balanceOf(account)).toBe(9700)
+      const [expense] = await writeOffOf(doc.id)
+      expect(expense).toMatchObject({ amountBani: 300 })
+      expect(idOf(expense.category)).toBe(delivery)
+      expect(await movesOf(expense.id)).toHaveLength(0)
+    })
+
+    it('«Доставка 3%» без замовлення — відмова; галочка знята — стара логіка', async () => {
+      const account = await newAccount('wo-carrier-off')
+      await expect(receipt(null, account, 9700, { carrierFee: true, customer: await newCustomer() })).rejects.toThrow(
+        /only for a receipt with an order/,
+      )
+
+      const order = await newOrder()
+      const doc = await post((await receipt(order, account, 9700, { carrierFee: false })).id)
+      expect(doc).toMatchObject({ amountBani: 9700, remainder: 'credit' })
+      expect(doc.writeOffBani ?? null).toBeNull()
+      expect(await paymentOf(order)).toMatchObject({ paidBani: 9700, paymentState: 'partial' })
     })
 
     it('«Прийняти оплату» підставляє статтю з налаштувань', async () => {

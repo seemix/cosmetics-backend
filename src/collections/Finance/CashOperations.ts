@@ -23,6 +23,7 @@ import {
 } from '@/services/finance/customerBalance.service'
 import { assertCanAcceptPayment, getOrderDueBani } from '@/services/finance/orderPayments.service'
 import { changePayrollPaid } from '@/services/salary/payrollPayments.service'
+import { carrierFeeBani } from '@/utilities/carrierFee'
 
 type Relation = string | { id: string }
 
@@ -70,6 +71,7 @@ const FIELDS_BY_TYPE: Record<string, CashOperationType[]> = {
   customer: ['customer_receipt', 'customer_refund'],
   remainder: ['customer_receipt'],
   remainderCategory: ['customer_receipt'],
+  carrierFee: ['customer_receipt'],
   writeOffBani: ['customer_receipt'],
   feeFor: ['expense'],
 }
@@ -176,6 +178,22 @@ const changeSalaryPayment = async ({ req, data, originalDoc }: DocumentTransitio
 }
 
 /**
+ * Галочка «Доставка 3%»: сума надходження — залишок до сплати замовлення мінус утримання перевізника
+ * (`carrierFeeBani`), рахується в момент проведення; утримання далі списує `writeOffBaniOf`.
+ */
+const applyCarrierFee = async ({ req, data, originalDoc }: DocumentTransitionArgs) => {
+  const value = (field: string) => (data[field] ?? originalDoc[field]) as unknown
+  const order = idOf(value('order') as Relation | null | undefined)
+  if (value('type') !== 'customer_receipt' || value('carrierFee') !== true || !order) return
+
+  const doc = await req.payload.findByID({ collection: 'orders', id: String(order), depth: 0, req })
+  const { dueBani } = await getOrderDueBani(req, doc)
+  const amountBani = dueBani - carrierFeeBani(dueBani)
+  if (amountBani <= 0) fail(req, 'custom:error:paymentNothingDue', 409, { order: String(doc.orderNumber ?? order) })
+  data.amountBani = amountBani
+}
+
+/**
  * Залишок, який надходження списує на витрати (В29): у режимі `expense` — залишок до сплати замовлення
  * (`getOrderDueBani`) мінус сума надходження, інакше 0. Рахується в момент проведення.
  */
@@ -257,6 +275,7 @@ const postOperation = async (args: DocumentTransitionArgs) => {
   const value = (field: string) => (data[field] ?? originalDoc[field]) as Relation | null | undefined
 
   // Залишок рахується до оплати: вона змінює `paidBani` замовлення.
+  await applyCarrierFee(args)
   const writeOffBani = await writeOffBaniOf(args)
   data.writeOffBani = writeOffBani > 0 ? writeOffBani : null
 
@@ -374,6 +393,8 @@ const validateOperation: CollectionBeforeChangeHook = async ({ data, originalDoc
   if (type === 'customer_receipt') {
     // Списаний залишок ставить лише проведення (`writeOffBaniOf`).
     data.writeOffBani = null
+    // «Доставка 3%» списує утримання перевізника на витрати; без галочки — вибір користувача.
+    if ((value('carrierFee') as unknown) === true) data.remainder = 'expense'
     if (!REMAINDER_MODES.includes(value('remainder') as never)) data.remainder = 'credit'
     if (value('remainder') === 'expense' && !idOf(value('order'))) fail(req, 'custom:error:remainderNeedsOrder')
   }
@@ -540,6 +561,17 @@ export const CashOperations: CollectionConfig = {
       // Обраний клієнт звужує список до його замовлень; гостьові без клієнта.
       filterOptions: ({ data }) => (data?.customer ? { customer: { equals: idOf(data.customer as Relation) } } : true),
       admin: { condition: onlyForPayments, description: description('custom:desc:paymentOrder') },
+    },
+    {
+      // Утримання перевізника 3 % (`CarrierFeeField`): сума — залишок мінус 3 %, а 3 % — на витрати.
+      name: 'carrierFee',
+      label: label('custom:field:carrierFee'),
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        condition: (data) => data?.type === 'customer_receipt' && Boolean(data?.order) && data?.status === 'draft',
+        components: { Field: '@/collections/Finance/components/CarrierFeeField#CarrierFeeField' },
+      },
     },
     {
       // Показує вікно лише тоді, коли сума менша за залишок до сплати замовлення (`RemainderField`).

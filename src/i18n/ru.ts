@@ -347,6 +347,7 @@ export const ru: CustomTranslationsObject = {
       expenseCategory: 'Статья расходов',
       remainder: 'Остаток к оплате',
       remainderCategory: 'Статья списания',
+      carrierFee: 'Доставка 3%',
       writeOff: 'Списанный остаток',
       deliveryFeeCategory: 'Статья расходов на доставку',
       feeFor: 'Удержано из поступления',
@@ -702,6 +703,7 @@ export const ru: CustomTranslationsObject = {
     },
     cashForm: {
       remainderDue: 'К оплате по заказу: {{due}}. Остаётся после этой оплаты: {{rest}}',
+      carrierFee: 'Доставка 3%: {{fee}} списывается на расходы, в кассу: {{amount}}',
       saveAndPost: 'Сохранить и провести',
       postHeading: 'Сохранить и провести операцию',
       postConfirm: 'Проведённую операцию нельзя изменить, только сторнировать. Провести?',

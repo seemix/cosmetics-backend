@@ -347,6 +347,7 @@ export const ro: CustomTranslationsObject = {
       expenseCategory: 'Categorie de cheltuieli',
       remainder: 'Restul de plată',
       remainderCategory: 'Categoria de trecere pe cheltuieli',
+      carrierFee: 'Livrare 3%',
       writeOff: 'Rest trecut pe cheltuieli',
       deliveryFeeCategory: 'Categoria cheltuielilor de livrare',
       feeFor: 'Reținut din încasarea',
@@ -702,6 +703,7 @@ export const ro: CustomTranslationsObject = {
     },
     cashForm: {
       remainderDue: 'De plată pentru comandă: {{due}}. Rămâne după această plată: {{rest}}',
+      carrierFee: 'Livrare 3%: {{fee}} se trece pe cheltuieli, în casă: {{amount}}',
       saveAndPost: 'Salvează și validează',
       postHeading: 'Salvează și validează operațiunea',
       postConfirm: 'O operațiune validată nu poate fi modificată, doar stornată. O validați?',

@@ -24,6 +24,7 @@ import { ShipOrderButton as ShipOrderButton_cdf630a3411c2f8075a6dae2834117e1 } f
 import { QuickSalePage as QuickSalePage_b86c3052e9144b5582122e060931d70a } from '@/components/QuickSale'
 import { LinesCell as LinesCell_ea5a07ffde0fcaf45f014227d5a622e9 } from '@/components/LinesCell'
 import { FieldHintDescription as FieldHintDescription_27b539a0ca19b7bbc35948cf796a5b63 } from '@/components/FieldHint/Description'
+import { CarrierFeeField as CarrierFeeField_311db8b1243b757dc59afe8909b59c02 } from '@/collections/Finance/components/CarrierFeeField'
 import { RemainderField as RemainderField_f4c80518a7484e7a45a954fbb7133370 } from '@/collections/Finance/components/RemainderField'
 import { PostCashOperationButton as PostCashOperationButton_09c6f61693d7355c7f32b24679ea1d96 } from '@/collections/Finance/components/PostCashOperationButton'
 import { CustomerInMeta as CustomerInMeta_cab27409faf120b0829eb203c92c918e } from '@/collections/Finance/components/CustomerInMeta'
@@ -102,6 +103,7 @@ export const importMap = {
   "@/components/QuickSale#QuickSalePage": QuickSalePage_b86c3052e9144b5582122e060931d70a,
   "@/components/LinesCell#LinesCell": LinesCell_ea5a07ffde0fcaf45f014227d5a622e9,
   "@/components/FieldHint/Description#FieldHintDescription": FieldHintDescription_27b539a0ca19b7bbc35948cf796a5b63,
+  "@/collections/Finance/components/CarrierFeeField#CarrierFeeField": CarrierFeeField_311db8b1243b757dc59afe8909b59c02,
   "@/collections/Finance/components/RemainderField#RemainderField": RemainderField_f4c80518a7484e7a45a954fbb7133370,
   "@/collections/Finance/components/PostCashOperationButton#PostCashOperationButton": PostCashOperationButton_09c6f61693d7355c7f32b24679ea1d96,
   "@/collections/Finance/components/CustomerInMeta#CustomerInMeta": CustomerInMeta_cab27409faf120b0829eb203c92c918e,

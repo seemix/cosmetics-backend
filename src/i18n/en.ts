@@ -349,6 +349,7 @@ export const en = {
       expenseCategory: 'Expense category',
       remainder: 'Remainder of the amount due',
       remainderCategory: 'Write-off category',
+      carrierFee: 'Delivery 3%',
       writeOff: 'Remainder written off',
       deliveryFeeCategory: 'Delivery expense category',
       feeFor: 'Withheld from receipt',
@@ -704,6 +705,7 @@ export const en = {
     },
     cashForm: {
       remainderDue: 'Due for the order: {{due}}. Left after this payment: {{rest}}',
+      carrierFee: 'Delivery 3%: {{fee}} is written off as an expense, to the cash account: {{amount}}',
       saveAndPost: 'Save and post',
       postHeading: 'Save and post operation',
       postConfirm: 'A posted operation cannot be edited, only reversed. Post it?',
