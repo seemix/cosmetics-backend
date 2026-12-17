@@ -712,7 +712,9 @@ export interface CashOperation {
   account: string | CashAccount;
   toAccount?: (string | null) | CashAccount;
   order?: (string | null) | Order;
-  receivedBani?: number | null;
+  remainder?: ('credit' | 'expense') | null;
+  remainderCategory?: (string | null) | ExpenseCategory;
+  writeOffBani?: number | null;
   supplier?: (string | null) | Supplier;
   purchase?: (string | null) | Purchase;
   category?: (string | null) | ExpenseCategory;
@@ -1524,7 +1526,9 @@ export interface CashOperationsSelect<T extends boolean = true> {
   account?: T;
   toAccount?: T;
   order?: T;
-  receivedBani?: T;
+  remainder?: T;
+  remainderCategory?: T;
+  writeOffBani?: T;
   supplier?: T;
   purchase?: T;
   category?: T;

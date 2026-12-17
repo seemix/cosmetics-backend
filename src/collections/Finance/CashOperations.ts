@@ -21,9 +21,8 @@ import {
   refundCustomerAdvance,
   withdrawFromCustomer,
 } from '@/services/finance/customerBalance.service'
-import { assertCanAcceptPayment } from '@/services/finance/orderPayments.service'
+import { assertCanAcceptPayment, getOrderDueBani } from '@/services/finance/orderPayments.service'
 import { changePayrollPaid } from '@/services/salary/payrollPayments.service'
-import { formatMDL } from '@/utilities/money'
 
 type Relation = string | { id: string }
 
@@ -69,9 +68,14 @@ const FIELDS_BY_TYPE: Record<string, CashOperationType[]> = {
   payroll: ['expense'],
   order: ['customer_receipt', 'customer_refund'],
   customer: ['customer_receipt', 'customer_refund'],
-  receivedBani: ['customer_receipt'],
+  remainder: ['customer_receipt'],
+  remainderCategory: ['customer_receipt'],
+  writeOffBani: ['customer_receipt'],
   feeFor: ['expense'],
 }
+
+/** Що зробити з залишком до сплати, коли надходження менше за нього (В29). */
+const REMAINDER_MODES = ['credit', 'expense'] as const
 
 /**
  * Ключ `req.context` зі значенням id надходження: лише з ним витрата отримує `feeFor` і сторнується.
@@ -123,7 +127,9 @@ const changePayment = async (args: DocumentTransitionArgs, direction: 1 | -1) =>
 
   const order = idOf((data.order ?? originalDoc.order) as Relation)
   const customer = idOf((data.customer ?? originalDoc.customer) as Relation)
-  const amountBani = Number(data.amountBani ?? originalDoc.amountBani)
+  // Списаний залишок (В29) клієнт теж заплатив: перевізник утримав його з переказу.
+  const writeOffBani = type === 'customer_receipt' ? Number(data.writeOffBani ?? originalDoc.writeOffBani ?? 0) : 0
+  const amountBani = Number(data.amountBani ?? originalDoc.amountBani) + writeOffBani
   const move = {
     doc: docRef(args),
     // Проведення датується операцією, сторно своїм моментом, як і рухи каси.
@@ -169,19 +175,32 @@ const changeSalaryPayment = async ({ req, data, originalDoc }: DocumentTransitio
   })
 }
 
-/** Утримання перевізника: сума надходження мінус зараховане на рахунок; без `receivedBani` — 0. */
-const feeBaniOf = (amountBani: number, receivedBani: unknown) =>
-  typeof receivedBani === 'number' && receivedBani > 0 ? Math.max(amountBani - receivedBani, 0) : 0
+/**
+ * Залишок, який надходження списує на витрати (В29): у режимі `expense` — залишок до сплати замовлення
+ * (`getOrderDueBani`) мінус сума надходження, інакше 0. Рахується в момент проведення.
+ */
+const writeOffBaniOf = async ({ req, data, originalDoc }: DocumentTransitionArgs) => {
+  const value = (field: string) => (data[field] ?? originalDoc[field]) as unknown
+  const order = idOf(value('order') as Relation | null | undefined)
+  if (value('type') !== 'customer_receipt' || value('remainder') !== 'expense' || !order) return 0
+
+  const doc = await req.payload.findByID({ collection: 'orders', id: String(order), depth: 0, req })
+  const { dueBani } = await getOrderDueBani(req, doc)
+  return Math.max(dueBani - Number(value('amountBani')), 0)
+}
 
 /**
- * Надходження, з якого перевізник утримав комісію: різниця з тієї ж каси й тією ж датою — витрата
- * статті доставки з налаштувань обліку, створена й проведена в транзакції надходження, пов'язана
- * з ним (`feeFor`). Замовлення й аванс отримують повну суму надходження.
+ * Списання залишку надходження (В29): витрата обраної статті (або статті доставки з налаштувань обліку)
+ * тією ж датою й касою, створена й проведена в транзакції надходження й пов'язана з ним (`feeFor`).
+ * Рухів каси вона не має: гроші в касу не надходили, їх утримав перевізник.
  */
-const postDeliveryFee = async ({ req, id, data, originalDoc }: DocumentTransitionArgs, feeBani: number) => {
+const postWriteOff = async ({ req, id, data, originalDoc }: DocumentTransitionArgs, writeOffBani: number) => {
   const value = (field: string) => (data[field] ?? originalDoc[field]) as Relation | null | undefined
-  const { deliveryFeeCategory } = await req.payload.findGlobal({ slug: 'accounting-settings', depth: 0, req })
-  const category = idOf(deliveryFeeCategory as Relation | null | undefined)
+  let category = idOf(value('remainderCategory'))
+  if (!category) {
+    const { deliveryFeeCategory } = await req.payload.findGlobal({ slug: 'accounting-settings', depth: 0, req })
+    category = idOf(deliveryFeeCategory as Relation | null | undefined)
+  }
   if (!category) fail(req, 'custom:error:deliveryFeeCategoryMissing', 409)
 
   const number = String(data.number ?? originalDoc.number)
@@ -195,7 +214,7 @@ const postDeliveryFee = async ({ req, id, data, originalDoc }: DocumentTransitio
       status: 'draft',
       operationDate: String(value('operationDate')),
       account: String(idOf(value('account'))),
-      amountBani: feeBani,
+      amountBani: writeOffBani,
       category: String(category),
       feeFor: id,
       comment: comment ? `${number} · ${comment}` : number,
@@ -207,8 +226,8 @@ const postDeliveryFee = async ({ req, id, data, originalDoc }: DocumentTransitio
   await req.payload.update({ collection: 'cash-operations', id: expense.id, data: { status: 'posted' }, depth: 0, context, req })
 }
 
-/** Сторно надходження сторнує й проведену витрату утримання з тією ж причиною. */
-const reverseDeliveryFee = async ({ req, id, data }: DocumentTransitionArgs) => {
+/** Сторно надходження сторнує й витрату списання його залишку з тією ж причиною. */
+const reverseWriteOff = async ({ req, id, data }: DocumentTransitionArgs) => {
   const { docs } = await req.payload.find({
     collection: 'cash-operations',
     where: { feeFor: { equals: id }, status: { equals: 'posted' } },
@@ -237,8 +256,14 @@ const postOperation = async (args: DocumentTransitionArgs) => {
   const { req, data, originalDoc } = args
   const value = (field: string) => (data[field] ?? originalDoc[field]) as Relation | null | undefined
 
+  // Залишок рахується до оплати: вона змінює `paidBani` замовлення.
+  const writeOffBani = await writeOffBaniOf(args)
+  data.writeOffBani = writeOffBani > 0 ? writeOffBani : null
+
   await changePayment(args, 1)
   await changeSalaryPayment(args, 1)
+  // Витрата списання (`feeFor`) грошей з каси не бере.
+  if (value('feeFor')) return
   await applyCashMoves(req, {
     doc: docRef(args),
     date: new Date(String(data.operationDate ?? originalDoc.operationDate)),
@@ -250,10 +275,7 @@ const postOperation = async (args: DocumentTransitionArgs) => {
     }),
   })
 
-  if (value('type') === ('customer_receipt' as unknown)) {
-    const feeBani = feeBaniOf(Number(data.amountBani ?? originalDoc.amountBani), data.receivedBani ?? originalDoc.receivedBani)
-    if (feeBani > 0) await postDeliveryFee(args, feeBani)
-  }
+  if (writeOffBani > 0) await postWriteOff(args, writeOffBani)
 }
 
 /**
@@ -273,7 +295,7 @@ const reverseOperation = async (args: DocumentTransitionArgs) => {
   }
 
   // Спершу витрата: вона повертає гроші в касу, тож сторно надходження не впирається в нестачу.
-  await reverseDeliveryFee(args)
+  await reverseWriteOff(args)
   await changePayment(args, -1)
   await changeSalaryPayment(args, -1)
 
@@ -305,7 +327,7 @@ const lifecycle = documentLifecycle({
  */
 const validateOperation: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
   data.createdBy = operation === 'create' ? (req.user?.id ?? null) : (idOf(originalDoc?.createdBy) ?? null)
-  // Зв'язок з надходженням ставить лише його проведення (`postDeliveryFee`).
+  // Зв'язок з надходженням ставить лише його проведення (`postWriteOff`).
   if (operation === 'create') {
     const feeFor = idOf(data.feeFor as Relation | null | undefined)
     data.feeFor = feeFor && feeContextOf(req) === String(feeFor) ? feeFor : null
@@ -350,11 +372,10 @@ const validateOperation: CollectionBeforeChangeHook = async ({ data, originalDoc
   }
 
   if (type === 'customer_receipt') {
-    const receivedBani = value('receivedBani') as unknown
-    const amountBani = Number(value('amountBani') as unknown)
-    if (typeof receivedBani === 'number' && receivedBani > amountBani) {
-      fail(req, 'custom:error:receivedExceedsAmount', 400, { amount: formatMDL(amountBani) })
-    }
+    // Списаний залишок ставить лише проведення (`writeOffBaniOf`).
+    data.writeOffBani = null
+    if (!REMAINDER_MODES.includes(value('remainder') as never)) data.remainder = 'credit'
+    if (value('remainder') === 'expense' && !idOf(value('order'))) fail(req, 'custom:error:remainderNeedsOrder')
   }
 
   if (type === 'expense') {
@@ -520,11 +541,40 @@ export const CashOperations: CollectionConfig = {
       filterOptions: ({ data }) => (data?.customer ? { customer: { equals: idOf(data.customer as Relation) } } : true),
       admin: { condition: onlyForPayments, description: description('custom:desc:paymentOrder') },
     },
+    {
+      // Показує вікно лише тоді, коли сума менша за залишок до сплати замовлення (`RemainderField`).
+      name: 'remainder',
+      label: label('custom:field:remainder'),
+      type: 'select',
+      defaultValue: 'credit',
+      options: [
+        { label: label('custom:option:remainderCredit'), value: 'credit' },
+        { label: label('custom:option:remainderExpense'), value: 'expense' },
+      ],
+      admin: {
+        condition: (data) => data?.type === 'customer_receipt' && Boolean(data?.order) && data?.status === 'draft',
+        components: { Field: '@/collections/Finance/components/RemainderField#RemainderField' },
+      },
+    },
+    {
+      name: 'remainderCategory',
+      label: label('custom:field:remainderCategory'),
+      type: 'relationship',
+      relationTo: 'expense-categories',
+      filterOptions: { and: [activeExpenseCategoriesOnly, { isSalary: { not_equals: true } }] },
+      admin: {
+        condition: (data) => data?.type === 'customer_receipt' && data?.remainder === 'expense' && data?.status === 'draft',
+        description: description('custom:desc:remainderCategory'),
+      },
+    },
     moneyField({
-      name: 'receivedBani',
-      label: label('custom:field:receivedAmount'),
-      min: 1,
-      admin: { condition: onlyFor('customer_receipt'), description: description('custom:desc:receivedAmount') },
+      name: 'writeOffBani',
+      label: label('custom:field:writeOff'),
+      admin: {
+        readOnly: true,
+        condition: (data) => data?.type === 'customer_receipt' && Number(data?.writeOffBani) > 0,
+        description: description('custom:desc:writeOff'),
+      },
     }),
     {
       type: 'row',
@@ -597,7 +647,7 @@ export const CashOperations: CollectionConfig = {
       type: 'relationship',
       relationTo: 'cash-operations',
       index: true,
-      // Ставить проведення надходження з утриманням (`postDeliveryFee`).
+      // Ставить проведення надходження з утриманням (`postWriteOff`).
       admin: { readOnly: true, condition: (data) => Boolean(data?.feeFor) },
     },
     ...headerRest,

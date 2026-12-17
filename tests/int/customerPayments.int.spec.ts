@@ -779,7 +779,7 @@ describe('C3: надходження й повернення від покупц
       }
 
       // Аванс покриває лише частину: кнопка активна.
-      expect(await state()).toEqual({ status: 200, body: { available: true } })
+      expect(await state()).toEqual({ status: 200, body: { available: true, dueBani: 7000 } })
 
       const first = await accept()
       expect(first.status).toBe(201)
@@ -830,14 +830,19 @@ describe('C3: надходження й повернення від покупц
     })
   })
 
-  describe('утримання перевізника (receivedBani)', () => {
-    const feeOf = async (receipt: number | string) => {
+  describe('В29: залишок надходження — боргом або на витрати', () => {
+    const writeOffOf = async (receipt: number | string) => {
       const { docs } = await payload.find({ collection: 'cash-operations', where: { feeFor: { equals: receipt } }, depth: 0 })
       operations.push(...docs.map((doc) => doc.id))
       return docs
     }
 
-    const receiptWithFee = async (order: Order, account: string, amountBani: number, receivedBani: number) => {
+    const receipt = async (
+      order: Order | null,
+      account: string,
+      amountBani: number,
+      extra: { remainder?: 'credit' | 'expense'; remainderCategory?: string; customer?: string } = {},
+    ) => {
       const doc = await payload.create({
         collection: 'cash-operations',
         data: {
@@ -846,9 +851,9 @@ describe('C3: надходження й повернення від покупц
           type: 'customer_receipt',
           account,
           amountBani,
-          receivedBani,
-          order: order.id,
+          ...(order ? { order: order.id } : {}),
           comment: 'COD',
+          ...extra,
         },
         ...asAdmin,
       })
@@ -860,83 +865,128 @@ describe('C3: надходження й повернення від покупц
       await settings({ deliveryFeeCategory: delivery })
     })
 
-    it('замовлення оплачене повністю, різниця — проведена витрата статті доставки з тієї ж каси', async () => {
-      const account = await newAccount('fee')
+    it('на витрати: замовлення оплачене повністю, в касі фактична сума, залишок — витрата статті з налаштувань без руху каси', async () => {
+      const account = await newAccount('wo')
       const order = await newOrder()
-      const receipt = await post((await receiptWithFee(order, account, 10000, 9700)).id)
+      const doc = await post((await receipt(order, account, 9700, { remainder: 'expense' })).id)
 
-      expect(receipt.status).toBe('posted')
+      expect(doc).toMatchObject({ status: 'posted', amountBani: 9700, writeOffBani: 300 })
       expect(await paymentOf(order)).toMatchObject({ paidBani: 10000, paymentState: 'paid' })
       expect(await balanceOf(account)).toBe(9700)
+      expect((await movesOf(doc.id)).map((move) => move.deltaBani)).toEqual([9700])
 
-      const [fee, ...rest] = await feeOf(receipt.id)
+      const [expense, ...rest] = await writeOffOf(doc.id)
       expect(rest).toHaveLength(0)
-      expect(fee).toMatchObject({ type: 'expense', status: 'posted', amountBani: 300, operationDate: receipt.operationDate })
-      expect([idOf(fee.account), idOf(fee.category), idOf(fee.createdBy)]).toEqual([account, delivery, String(admin.id)])
-      expect(fee.comment).toBe(`${receipt.number} · COD`)
-      expect((await movesOf(fee.id)).map((move) => move.deltaBani)).toEqual([-300])
+      expect(expense).toMatchObject({ type: 'expense', status: 'posted', amountBani: 300, operationDate: doc.operationDate })
+      expect([idOf(expense.account), idOf(expense.category), idOf(expense.createdBy)]).toEqual([account, delivery, String(admin.id)])
+      expect(expense.comment).toBe(`${doc.number} · COD`)
+      expect(await movesOf(expense.id)).toHaveLength(0)
     })
 
-    it('зараховано всю суму або поле порожнє — витрати немає', async () => {
-      const account = await newAccount('fee-none')
-      const full = await post((await receiptWithFee(await newOrder(), account, 10000, 10000)).id)
-      const empty = await pay('customer_receipt', await newOrder(), account, 10000)
+    it('на витрати з обраною статтею', async () => {
+      const account = await newAccount('wo-category')
+      const doc = await post((await receipt(await newOrder(), account, 9000, { remainder: 'expense', remainderCategory: rent })).id)
 
-      expect(await feeOf(full.id)).toHaveLength(0)
-      expect(await feeOf(empty.id)).toHaveLength(0)
-      expect(await balanceOf(account)).toBe(20000)
+      const [expense] = await writeOffOf(doc.id)
+      expect(expense).toMatchObject({ amountBani: 1000 })
+      expect(idOf(expense.category)).toBe(rent)
     })
 
-    it('зараховано більше за надходження — відмова', async () => {
-      const account = await newAccount('fee-over')
-      await expect(receiptWithFee(await newOrder(), account, 10000, 10001)).rejects.toThrow(/cannot exceed the receipt amount \(100\.00/)
-    })
-
-    it('без статті доставки в налаштуваннях надходження не проводиться', async () => {
-      await settings({ deliveryFeeCategory: null })
-      const account = await newAccount('fee-no-category')
+    it('боргом (типово): часткова оплата, витрати немає', async () => {
+      const account = await newAccount('wo-credit')
       const order = await newOrder()
-      const doc = await receiptWithFee(order, account, 10000, 9700)
+      const doc = await post((await receipt(order, account, 9700)).id)
 
-      await expect(post(doc.id)).rejects.toThrow(/delivery expense category/)
+      expect(doc.remainder).toBe('credit')
+      expect(doc.writeOffBani ?? null).toBeNull()
+      expect(await writeOffOf(doc.id)).toHaveLength(0)
+      expect(await paymentOf(order)).toMatchObject({ paidBani: 9700, paymentState: 'partial' })
+    })
+
+    it('на витрати, але сума покриває залишок — витрати немає', async () => {
+      const account = await newAccount('wo-full')
+      const order = await newOrder()
+      const doc = await post((await receipt(order, account, 10000, { remainder: 'expense' })).id)
+
+      expect(doc.writeOffBani ?? null).toBeNull()
+      expect(await writeOffOf(doc.id)).toHaveLength(0)
+      expect(await paymentOf(order)).toMatchObject({ paidBani: 10000, paymentState: 'paid' })
+    })
+
+    it('на витрати без замовлення — відмова', async () => {
+      const account = await newAccount('wo-no-order')
+      await expect(receipt(null, account, 9700, { remainder: 'expense', customer: await newCustomer() })).rejects.toThrow(
+        /only for a receipt with an order/,
+      )
+    })
+
+    it('без статті ні у формі, ні в налаштуваннях надходження не проводиться', async () => {
+      await settings({ deliveryFeeCategory: null })
+      const account = await newAccount('wo-no-category')
+      const order = await newOrder()
+      const doc = await receipt(order, account, 9700, { remainder: 'expense' })
+
+      await expect(post(doc.id)).rejects.toThrow(/write-off category/)
 
       expect(await statusOf(doc.id)).toBe('draft')
-      expect(await feeOf(doc.id)).toHaveLength(0)
+      expect(await writeOffOf(doc.id)).toHaveLength(0)
       expect(await balanceOf(account)).toBe(0)
       expect(await paymentOf(order)).toMatchObject({ paidBani: 0, paymentState: 'unpaid' })
     })
 
     it('сторно надходження сторнує й витрату; саму витрату окремо не сторнують', async () => {
-      const account = await newAccount('fee-reverse')
+      const account = await newAccount('wo-reverse')
       const order = await newOrder()
-      const receipt = await post((await receiptWithFee(order, account, 10000, 9700)).id)
-      const [fee] = await feeOf(receipt.id)
+      const doc = await post((await receipt(order, account, 9700, { remainder: 'expense' })).id)
+      const [expense] = await writeOffOf(doc.id)
 
-      await expect(reverse(fee.id)).rejects.toThrow(new RegExp(`receipt ${receipt.number}`))
-      expect(await statusOf(fee.id)).toBe('posted')
+      await expect(reverse(expense.id)).rejects.toThrow(new RegExp(`receipt ${doc.number}`))
+      expect(await statusOf(expense.id)).toBe('posted')
 
-      await reverse(receipt.id)
+      await reverse(doc.id)
 
-      expect(await statusOf(receipt.id)).toBe('reversed')
-      expect(await payload.findByID({ collection: 'cash-operations', id: fee.id })).toMatchObject({
+      expect(await statusOf(doc.id)).toBe('reversed')
+      expect(await payload.findByID({ collection: 'cash-operations', id: expense.id })).toMatchObject({
         status: 'reversed',
         reversalReason: 'entered by mistake',
       })
       expect(await balanceOf(account)).toBe(0)
       expect(await paymentOf(order)).toMatchObject({ paidBani: 0, paymentState: 'unpaid' })
+      expect(await advanceOf(order)).toBe(0)
     })
 
-    it('feeFor вручну не ставиться', async () => {
-      const account = await newAccount('fee-manual')
-      const receipt = await pay('customer_receipt', await newOrder(), account, 10000)
-      const doc = await payload.create({
+    it('feeFor і writeOffBani вручну не ставляться', async () => {
+      const account = await newAccount('wo-manual')
+      const first = await pay('customer_receipt', await newOrder(), account, 10000)
+      const expense = await payload.create({
         collection: 'cash-operations',
-        data: { status: 'draft', operationDate: '2026-10-25T00:00:00.000Z', type: 'expense', account, amountBani: 100, category: rent, feeFor: receipt.id },
+        data: { status: 'draft', operationDate: '2026-10-25T00:00:00.000Z', type: 'expense', account, amountBani: 100, category: rent, feeFor: first.id },
         ...asAdmin,
       })
-      operations.push(doc.id)
+      operations.push(expense.id)
+      const draftReceipt = await payload.create({
+        collection: 'cash-operations',
+        data: { status: 'draft', operationDate: '2026-10-25T00:00:00.000Z', type: 'customer_receipt', account, amountBani: 100, order: (await newOrder()).id, writeOffBani: 500 },
+        ...asAdmin,
+      })
+      operations.push(draftReceipt.id)
 
-      expect(doc.feeFor ?? null).toBeNull()
+      expect(expense.feeFor ?? null).toBeNull()
+      expect(draftReceipt.writeOffBani ?? null).toBeNull()
+    })
+
+    it('«Прийняти оплату» підставляє статтю з налаштувань', async () => {
+      const order = await newOrder()
+      await newAccount('wo-accept')
+      const req = await createLocalReq({ user: { ...admin, collection: 'users' } as never }, payload)
+      req.routeParams = { id: order.id }
+      const response = await acceptPayment.handler(req)
+      const { id } = (await response.json()) as { id: string }
+      operations.push(id)
+
+      const draftDoc = await payload.findByID({ collection: 'cash-operations', id, depth: 0 })
+      expect(draftDoc).toMatchObject({ remainder: 'credit', amountBani: 10000 })
+      expect(idOf(draftDoc.remainderCategory)).toBe(delivery)
     })
   })
 })

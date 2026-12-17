@@ -4,8 +4,7 @@ import type { Order } from '@/payload-types'
 import { isManager } from '@/access/isAdmin'
 import { checkRole } from '@/access/utilities'
 import { customT, type CustomTranslationsKeys } from '@/i18n'
-import { getOrderRevenueBani } from '@/services/finance/orderPayments.service'
-import { isOrderAwaitingPosting } from '@/services/orders/orderState'
+import { getOrderDueBani } from '@/services/finance/orderPayments.service'
 import { formatMDL } from '@/utilities/money'
 
 const idOf = (value: unknown): string | null =>
@@ -46,17 +45,10 @@ const planAcceptPayment = async (req: PayloadRequest, id: string): Promise<Accep
   })
   if (existing.docs[0]) return { order, number, draftId: String(existing.docs[0].id) }
 
-  const unpaidBani = getOrderRevenueBani(order) - (order.paidBani ?? 0)
-  if (unpaidBani <= 0) fail(req, 'custom:error:paymentNothingDue', 409, { order: number })
-
   // Невідвантажене замовлення аванс клієнта погасить при відвантаженні (В14, В25), тож до оплати
   // лише те, чого аванс не покриває. Проведене аванс гасить одразу, тож аванс поруч із боргом не стоїть.
-  const customer = isOrderAwaitingPosting(order) ? idOf(order.customer) : null
-  const { docs: balances } = customer
-    ? await req.payload.find({ collection: 'customer-balances', where: { customer: { equals: customer } }, limit: 1, depth: 0, req })
-    : { docs: [] }
-  const advanceBani = Math.max(balances[0]?.balanceBani ?? 0, 0)
-  const dueBani = unpaidBani - advanceBani
+  const { unpaidBani, advanceBani, dueBani } = await getOrderDueBani(req, order)
+  if (unpaidBani <= 0) fail(req, 'custom:error:paymentNothingDue', 409, { order: number })
   if (dueBani <= 0) fail(req, 'custom:error:paymentCoveredByAdvance', 409, { order: number, advance: formatMDL(advanceBani) })
 
   return { order, number, dueBani }
@@ -108,6 +100,9 @@ export const acceptPayment: Endpoint = {
         fail(req, 'custom:error:paymentNoCashAccount', 409, { kind: kindLabel, order: number })
       }
 
+      // Стаття списання залишку (В29) — з налаштувань обліку; її можна змінити у вікні.
+      const { deliveryFeeCategory } = await req.payload.findGlobal({ slug: 'accounting-settings', depth: 0, req })
+
       const operation = await req.payload.create({
         collection: 'cash-operations',
         data: {
@@ -118,6 +113,7 @@ export const acceptPayment: Endpoint = {
           order: id,
           customer: idOf(order.customer),
           amountBani: dueBani,
+          remainderCategory: idOf(deliveryFeeCategory),
           comment: `${number}: ${formatMDL(dueBani)}`,
         },
         depth: 0,
@@ -130,7 +126,8 @@ export const acceptPayment: Endpoint = {
 
 /**
  * Стан кнопки «Прийняти оплату»: `{ available: true }` або `{ available: false, message }` з тією самою
- * причиною, з якою відмовив би POST (скасоване, нічого до сплати, залишок покриває аванс клієнта).
+ * причиною, з якою відмовив би POST (скасоване, нічого до сплати, залишок покриває аванс клієнта),
+ * і `dueBani` — залишок до сплати (`getOrderDueBani`) для вікна надходження.
  * Касу не перевіряє: її відсутність кнопка покаже після натискання.
  */
 export const acceptPaymentState: Endpoint = {
@@ -139,12 +136,16 @@ export const acceptPaymentState: Endpoint = {
 
   handler: (req: PayloadRequest): Promise<Response> =>
     handleErrors(req, async () => {
+      const id = String(req.routeParams?.id ?? '')
+      // Залишок до сплати показує й вікно надходження (В29), тому він є й тоді, коли кнопка неактивна.
+      const order = await req.payload.findByID({ collection: 'orders', id, depth: 0, req })
+      const { dueBani } = await getOrderDueBani(req, order)
       try {
-        await planAcceptPayment(req, String(req.routeParams?.id ?? ''))
-        return Response.json({ available: true })
+        await planAcceptPayment(req, id)
+        return Response.json({ available: true, dueBani })
       } catch (error) {
         if (error instanceof APIError && error.status === 409) {
-          return Response.json({ available: false, message: error.message })
+          return Response.json({ available: false, message: error.message, dueBani })
         }
         throw error
       }

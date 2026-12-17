@@ -98,6 +98,8 @@ type DocumentDoc = {
 type CashDoc = DocumentDoc & {
   type: 'customer_receipt' | 'customer_refund'
   amountBani: number
+  /** Залишок, списаний на витрати (В29): клієнт його заплатив, перевізник утримав. */
+  writeOffBani?: number | null
   operationDate: Date
   order?: ObjectIdLike | null
 }
@@ -184,10 +186,11 @@ export const getCustomerStatement = async (
     const orderId = doc.order ? String(doc.order) : null
     const base = { document: doc.number ?? null, orderId, orderNumber: orderId ? (numbers.get(orderId) ?? null) : null, chargedBani: 0 }
     const sign = receipt ? 1 : -1
+    const paid = doc.amountBani + (receipt ? (doc.writeOffBani ?? 0) : 0)
 
-    add(doc.operationDate, { ...base, kind: receipt ? 'receipt' : 'refund', paidBani: sign * doc.amountBani })
+    add(doc.operationDate, { ...base, kind: receipt ? 'receipt' : 'refund', paidBani: sign * paid })
     if (doc.status === 'reversed') {
-      add(doc.reversedAt, { ...base, kind: receipt ? 'receiptReversal' : 'refundReversal', paidBani: -sign * doc.amountBani })
+      add(doc.reversedAt, { ...base, kind: receipt ? 'receiptReversal' : 'refundReversal', paidBani: -sign * paid })
     }
   }
 

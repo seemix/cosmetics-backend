@@ -1,7 +1,7 @@
 import { APIError, type PayloadRequest } from 'payload'
 
 import { customT, type CustomTranslationsKeys } from '@/i18n'
-import { isOrderHistorical } from '@/services/orders/orderState'
+import { isOrderAwaitingPosting, isOrderHistorical } from '@/services/orders/orderState'
 import { requireSession } from '@/services/stock/session'
 import { formatMDL } from '@/utilities/money'
 
@@ -158,4 +158,24 @@ export const changeOrderPaid = async (req: PayloadRequest, { order, deltaBani }:
     requested: formatMDL(-deltaBani),
     paid: formatMDL(paid),
   })
+}
+
+/**
+ * Скільки лишилось сплатити за замовленням: залишок до виручки, а в невідвантаженого замовлення
+ * клієнта ще й за вирахуванням його авансу, бо аванс погасить замовлення при відвантаженні (В14, В25).
+ * Може бути нулем або від'ємним. Це рахують «Прийняти оплату» і списання залишку надходження (В29).
+ */
+export const getOrderDueBani = async (
+  req: PayloadRequest,
+  order: PaymentOrder & { customer?: unknown },
+): Promise<{ unpaidBani: number; advanceBani: number; dueBani: number }> => {
+  const unpaidBani = getOrderRevenueBani(order) - (order.paidBani ?? 0)
+  const raw = order.customer
+  const customer = isOrderAwaitingPosting(order as never) && raw ? String(typeof raw === 'object' && 'id' in raw ? raw.id : raw) : null
+  const { docs: balances } = customer
+    ? await req.payload.find({ collection: 'customer-balances', where: { customer: { equals: customer } }, limit: 1, depth: 0, req })
+    : { docs: [] }
+  const advanceBani = Math.max(balances[0]?.balanceBani ?? 0, 0)
+
+  return { unpaidBani, advanceBani, dueBani: unpaidBani - advanceBani }
 }

@@ -801,7 +801,8 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Orders/endpoints/acceptPayment.ts:findByID:orders#1': 'staff',
   'collections/Orders/endpoints/acceptPayment.ts:find:cash-operations#1': 'staff',
   'collections/Orders/endpoints/acceptPayment.ts:find:cash-accounts#1': 'staff',
-  'collections/Orders/endpoints/acceptPayment.ts:find:customer-balances#1': 'staff',
+  'collections/Orders/endpoints/acceptPayment.ts:findByID:orders#2': 'staff',
+  'collections/Orders/endpoints/acceptPayment.ts:findGlobal:accounting-settings#1': 'staff',
   'collections/Orders/endpoints/acceptPayment.ts:create:cash-operations#1': 'staff',
   // N5: адреса за id з тіла, але лише власна (customer = req.user.id), інакше 404.
   'collections/Orders/endpoints/createOrder.ts:find:addresses#1': 'checked',
@@ -882,6 +883,7 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'services/documents/documentLifecycle.ts:findByID:(змінна)#1': 'service',
   'services/reports/common.ts:findGlobal:accounting-settings#1': 'admin',
   'services/finance/customerBalance.service.ts:findByID:users#1': 'service',
+  'services/finance/orderPayments.service.ts:find:customer-balances#1': 'service',
   'services/finance/customerBalance.service.ts:create:customer-moves#1': 'service',
   // Журнал кас: рухи пише й шукає лише проведення/сторно документа, рядки з самого документа.
   'services/finance/cashLedger.service.ts:create:cash-moves#1': 'service',
