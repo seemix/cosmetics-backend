@@ -45,6 +45,7 @@ export const createOrder: Endpoint = {
       }
 
       const orderItems = []
+      const unavailableItems: Array<{ product: string; title: string; article: string }> = []
       let rawTotal = 0
       let totalDiscountAmount = 0
 
@@ -66,6 +67,12 @@ export const createOrder: Endpoint = {
 
         if (!product) {
           return Response.json({ message: `Product not found: ${item.product}` }, { status: 404 })
+        }
+
+        // Недоступний товар замовити не можна: збираємо всі такі позиції й відхиляємо замовлення після циклу.
+        if (product.unavailable) {
+          unavailableItems.push({ product: product.id, title: product.title, article: product.article })
+          continue
         }
 
         const { price, discountPrice } = calculateProductPrice({
@@ -103,6 +110,13 @@ export const createOrder: Endpoint = {
           quantity,
           price: finalUnitPrice,
         })
+      }
+
+      if (unavailableItems.length > 0) {
+        return Response.json(
+          { error: 'Some products are unavailable', code: 'PRODUCT_UNAVAILABLE', items: unavailableItems },
+          { status: 409 },
+        )
       }
 
       // 🎯 Округлюємо підсумкові суми
