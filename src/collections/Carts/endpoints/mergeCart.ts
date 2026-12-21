@@ -3,6 +3,7 @@ import { Endpoint } from 'payload'
 import { getOrCreateCart } from '@/collections/Carts/services/getOrCreateCart'
 import { addOrUpdateCartItem } from '@/collections/Carts/services/addOrUpdateCartItem'
 import { normalizeCartResponse } from '@/collections/Carts/services/normalizedCart'
+import { findUnavailableProductIds } from '@/collections/Products/services/unavailableProducts'
 
 type MergeCartBody = {
   items: {
@@ -30,8 +31,14 @@ export const mergeCart: Endpoint = {
 
     let cart = await getOrCreateCart(req, user.id)
 
+    // Позиції гостьового кошика з міткою `unavailable` не переносимо: злиття при вході не має падати.
+    const unavailable = await findUnavailableProductIds(
+      req,
+      items.map((item) => item?.product?.id),
+    )
 
     for (const item of items) {
+      if (unavailable.has(String(item?.product?.id))) continue
       cart = addOrUpdateCartItem(cart, item)
     }
 

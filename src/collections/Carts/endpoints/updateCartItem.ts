@@ -2,6 +2,7 @@ import { Endpoint } from 'payload'
 import { normalizeCartResponse } from '@/collections/Carts/services/normalizedCart'
 import { cartPromoHelper } from '@/collections/Carts/services/cartPromoHelper'
 import { getCartItemProductId, isCartOwnedBy } from '@/collections/Carts/utilities/cartItem'
+import { findUnavailableProductIds, productUnavailableResponse } from '@/collections/Products/services/unavailableProducts'
 
 export const updateCartItem: Endpoint = {
   path: '/update-item',
@@ -33,6 +34,16 @@ export const updateCartItem: Endpoint = {
 
     if (!cart || !isCartOwnedBy(cart, user.id)) {
       return Response.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    // Збільшити кількість недоступного товару (мітка `unavailable`) не можна; зменшити — можна.
+    const current = (cart.items ?? []).find((item: any) => getCartItemProductId(item) === productId)
+    if (
+      current &&
+      quantity > (current.quantity ?? 0) &&
+      (await findUnavailableProductIds(req, [productId])).size > 0
+    ) {
+      return productUnavailableResponse(req, [productId])
     }
 
     const items = (cart.items ?? []).map((item: any) => {

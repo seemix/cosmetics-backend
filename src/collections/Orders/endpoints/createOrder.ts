@@ -7,6 +7,7 @@ import { checkPromoCode } from '@/collections/Carts/services/checkPromoCode'
 import { flushAfterCommit, openAfterCommitQueue } from '@/services/notifications/afterCommit'
 import { runInTransaction } from '@/services/documents/documentLifecycle'
 import { customT } from '@/i18n'
+import { findUnavailableProductIds, productUnavailableResponse } from '@/collections/Products/services/unavailableProducts'
 import { InsufficientStockError } from '@/services/stock/errors'
 import {
   addressCreateData,
@@ -147,6 +148,15 @@ export const createOrder: Endpoint = {
         }
 
         promoData = promoResult.promo
+      }
+
+      // Товари з ручною міткою `unavailable` не продаються: відповідь перелічує всі такі позиції.
+      const unavailable = await findUnavailableProductIds(
+        req,
+        items.map((item: { product?: unknown }) => item?.product),
+      )
+      if (unavailable.size > 0) {
+        return productUnavailableResponse(req, [...unavailable])
       }
 
       const orderItems: Array<{ product: string; quantity: number; price: number }> = []

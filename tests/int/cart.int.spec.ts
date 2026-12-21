@@ -1,8 +1,11 @@
-import { getPayload, type Payload, type PayloadRequest } from 'payload'
+import { getPayload, type Endpoint, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
 import { addCartItem } from '@/collections/Carts/endpoints/addCartItem'
+import { mergeCart } from '@/collections/Carts/endpoints/mergeCart'
+import { updateCartItem } from '@/collections/Carts/endpoints/updateCartItem'
+import { findUnavailableProductIds } from '@/collections/Products/services/unavailableProducts'
 import { fetchGuestCart } from '@/collections/Carts/services/fetchGuestCart.service'
 import { buildProductsMap, normalizeCartResponse } from '@/collections/Carts/services/normalizedCart'
 
@@ -156,39 +159,82 @@ describe('кошик', () => {
     })
   })
 
-  describe('add-item', () => {
-    async function callAddItem(user: unknown, productId: string) {
-      const request = makeRequest(payload, { user, body: { item: { productId, quantity: 1 } } })
-      const response = (await addCartItem.handler(request)) as Response
+  describe('товар з міткою unavailable', () => {
+    async function call(endpoint: Endpoint, user: unknown, body: unknown) {
+      const response = (await endpoint.handler(makeRequest(payload, { user, body }))) as Response
       return { status: response.status, body: (await response.json()) as any }
     }
 
-    it('недоступний товар не додається: 409 PRODUCT_UNAVAILABLE, кошик не змінюється', async () => {
+    async function setup() {
       const brand = await data.brand()
-      const product = await data.product({ brand: brand.id, retailPrice: 100 })
-      await payload.update({ collection: 'products', id: product.id, data: { unavailable: true } })
+      const available = await data.product({ brand: brand.id, retailPrice: 100 })
+      const blocked = await data.product({ brand: brand.id, retailPrice: 100 })
+      await payload.update({ collection: 'products', id: blocked.id, data: { unavailable: true } })
       const user = await data.user()
-      const cart = await data.cart({ customer: user.id, items: [] })
+      return { available, blocked, user }
+    }
 
-      const { status, body } = await callAddItem(user, product.id)
+    const savedItems = async (cartId: string) =>
+      (await payload.findByID({ collection: 'carts', id: cartId, depth: 0 })).items ?? []
 
-      expect(status).toBe(409)
-      expect(body).toEqual({ code: 'PRODUCT_UNAVAILABLE', message: expect.any(String) })
-      const saved = await payload.findByID({ collection: 'carts', id: cart.id, depth: 0 })
-      expect(saved.items ?? []).toHaveLength(0)
+    it('findUnavailableProductIds повертає лише позначені товари й ігнорує невідомі та некоректні id', async () => {
+      const { available, blocked } = await setup()
+
+      const ids = await findUnavailableProductIds(req, [available.id, blocked.id, '000000000000000000000000', 'not-an-id', null, {}])
+
+      expect([...ids]).toEqual([String(blocked.id)])
     })
 
-    it('доступний товар додається', async () => {
-      const brand = await data.brand()
-      const product = await data.product({ brand: brand.id, retailPrice: 100 })
-      const user = await data.user()
+    it('add-item: 409 PRODUCT_UNAVAILABLE, кошик не змінюється', async () => {
+      const { blocked, user } = await setup()
+      const cart = await data.cart({ customer: user.id, items: [] })
+
+      const { status, body } = await call(addCartItem, user, { item: { productId: blocked.id, quantity: 1 } })
+
+      expect(status).toBe(409)
+      expect(body).toMatchObject({ success: false, code: 'PRODUCT_UNAVAILABLE', items: [{ product: String(blocked.id) }] })
+      expect(typeof body.message).toBe('string')
+      expect(await savedItems(cart.id)).toHaveLength(0)
+    })
+
+    it('add-item: доступний товар додається', async () => {
+      const { available, user } = await setup()
       await data.cart({ customer: user.id, items: [] })
 
-      const { status, body } = await callAddItem(user, product.id)
+      const { status, body } = await call(addCartItem, user, { item: { productId: available.id, quantity: 1 } })
 
       expect(status).toBe(200)
-      expect(body.success).toBe(true)
       expect(body.cart.items).toHaveLength(1)
+    })
+
+    it('update-item: збільшити кількість не можна, зменшити можна', async () => {
+      const { blocked, user } = await setup()
+      const cart = await data.cart({ customer: user.id, items: [{ product: blocked.id, quantity: 2 }] })
+
+      const increase = await call(updateCartItem, user, { item: { productId: blocked.id, quantity: 3 } })
+      expect(increase.status).toBe(409)
+      expect(increase.body.code).toBe('PRODUCT_UNAVAILABLE')
+      expect((await savedItems(cart.id))[0]?.quantity).toBe(2)
+
+      const decrease = await call(updateCartItem, user, { item: { productId: blocked.id, quantity: 1 } })
+      expect(decrease.status).toBe(200)
+      expect((await savedItems(cart.id))[0]?.quantity).toBe(1)
+    })
+
+    it('merge: недоступні позиції гостьового кошика не переносяться', async () => {
+      const { available, blocked, user } = await setup()
+      const cart = await data.cart({ customer: user.id, items: [] })
+
+      const { status } = await call(mergeCart, user, {
+        items: [
+          { product: { id: available.id }, quantity: 1 },
+          { product: { id: blocked.id }, quantity: 1 },
+        ],
+      })
+
+      expect(status).toBe(200)
+      const items = await savedItems(cart.id)
+      expect(items.map((item) => (typeof item.product === 'object' ? item.product?.id : item.product))).toEqual([available.id])
     })
   })
 })

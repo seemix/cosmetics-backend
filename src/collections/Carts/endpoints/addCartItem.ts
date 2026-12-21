@@ -3,7 +3,7 @@ import { normalizeCartResponse } from '@/collections/Carts/services/normalizedCa
 import { getOrCreateCart } from '@/collections/Carts/services/getOrCreateCart'
 import { cartPromoHelper } from '@/collections/Carts/services/cartPromoHelper'
 import { getCartItemProductId, isCartOwnedBy } from '@/collections/Carts/utilities/cartItem'
-import { customT } from '@/i18n'
+import { findUnavailableProductIds, productUnavailableResponse } from '@/collections/Products/services/unavailableProducts'
 
 export const addCartItem: Endpoint = {
   path: '/add-item',
@@ -27,21 +27,9 @@ export const addCartItem: Endpoint = {
       )
     }
 
-    // Недоступний товар (ручний прапорець `unavailable`) у кошик не додаємо.
-    const product = await req.payload.findByID({
-      collection: 'products',
-      id: productId,
-      depth: 0,
-      select: { unavailable: true },
-      disableErrors: true,
-      req,
-    })
-
-    if (product?.unavailable) {
-      return Response.json(
-        { code: 'PRODUCT_UNAVAILABLE', message: customT(req.t)('custom:error:productUnavailable') },
-        { status: 409 },
-      )
+    // Недоступний товар (ручна мітка `unavailable`) у кошик не додаємо.
+    if ((await findUnavailableProductIds(req, [productId])).size > 0) {
+      return productUnavailableResponse(req, [productId])
     }
 
     // 1️⃣ Отримуємо кошик

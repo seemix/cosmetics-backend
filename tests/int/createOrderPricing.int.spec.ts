@@ -166,4 +166,29 @@ describe('createOrder: промокод і оптовий покупець', () 
       expect(order.total).toBe(1800)
     })
   })
+
+  describe('товар з міткою unavailable', () => {
+    it('замовлення не створюється: 409 PRODUCT_UNAVAILABLE з переліком недоступних позицій', async () => {
+      const brand = await data.brand()
+      const available = await data.product({ brand: brand.id, retailPrice: 100 })
+      const blocked = await data.product({ brand: brand.id, retailPrice: 100 })
+      await payload.update({ collection: 'products', id: blocked.id, data: { unavailable: true } })
+      const before = await payload.count({ collection: 'orders' })
+
+      const { status, body } = await callCreateOrder(payload, {
+        body: {
+          items: [
+            { product: available.id, quantity: 1 },
+            { product: blocked.id, quantity: 1 },
+          ],
+          shippingAddress,
+        },
+      })
+
+      expect(status).toBe(409)
+      expect(body).toMatchObject({ success: false, code: 'PRODUCT_UNAVAILABLE', items: [{ product: String(blocked.id) }] })
+      expect(typeof body.message).toBe('string')
+      expect((await payload.count({ collection: 'orders' })).totalDocs).toBe(before.totalDocs)
+    })
+  })
 })
