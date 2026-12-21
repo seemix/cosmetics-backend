@@ -3,6 +3,7 @@ import { normalizeCartResponse } from '@/collections/Carts/services/normalizedCa
 import { getOrCreateCart } from '@/collections/Carts/services/getOrCreateCart'
 import { cartPromoHelper } from '@/collections/Carts/services/cartPromoHelper'
 import { getCartItemProductId, isCartOwnedBy } from '@/collections/Carts/utilities/cartItem'
+import { customT } from '@/i18n'
 
 export const addCartItem: Endpoint = {
   path: '/add-item',
@@ -23,6 +24,23 @@ export const addCartItem: Endpoint = {
       return Response.json(
         { message: 'Invalid request body' },
         { status: 400 },
+      )
+    }
+
+    // Недоступний товар (ручний прапорець `unavailable`) у кошик не додаємо.
+    const product = await req.payload.findByID({
+      collection: 'products',
+      id: productId,
+      depth: 0,
+      select: { unavailable: true },
+      disableErrors: true,
+      req,
+    })
+
+    if (product?.unavailable) {
+      return Response.json(
+        { code: 'PRODUCT_UNAVAILABLE', message: customT(req.t)('custom:error:productUnavailable') },
+        { status: 409 },
       )
     }
 

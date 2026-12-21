@@ -2,6 +2,7 @@ import { getPayload, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
+import { addCartItem } from '@/collections/Carts/endpoints/addCartItem'
 import { fetchGuestCart } from '@/collections/Carts/services/fetchGuestCart.service'
 import { buildProductsMap, normalizeCartResponse } from '@/collections/Carts/services/normalizedCart'
 
@@ -152,6 +153,42 @@ describe('кошик', () => {
       expect(cart).toMatchObject({ id: 'preview', subtotal: 600 })
       expect(cart?.items).toHaveLength(1)
       expect(cart?.items[0]).toMatchObject({ id: product.id, price: 200, quantity: 3, brandId: brand.id })
+    })
+  })
+
+  describe('add-item', () => {
+    async function callAddItem(user: unknown, productId: string) {
+      const request = makeRequest(payload, { user, body: { item: { productId, quantity: 1 } } })
+      const response = (await addCartItem.handler(request)) as Response
+      return { status: response.status, body: (await response.json()) as any }
+    }
+
+    it('недоступний товар не додається: 409 PRODUCT_UNAVAILABLE, кошик не змінюється', async () => {
+      const brand = await data.brand()
+      const product = await data.product({ brand: brand.id, retailPrice: 100 })
+      await payload.update({ collection: 'products', id: product.id, data: { unavailable: true } })
+      const user = await data.user()
+      const cart = await data.cart({ customer: user.id, items: [] })
+
+      const { status, body } = await callAddItem(user, product.id)
+
+      expect(status).toBe(409)
+      expect(body).toEqual({ code: 'PRODUCT_UNAVAILABLE', message: expect.any(String) })
+      const saved = await payload.findByID({ collection: 'carts', id: cart.id, depth: 0 })
+      expect(saved.items ?? []).toHaveLength(0)
+    })
+
+    it('доступний товар додається', async () => {
+      const brand = await data.brand()
+      const product = await data.product({ brand: brand.id, retailPrice: 100 })
+      const user = await data.user()
+      await data.cart({ customer: user.id, items: [] })
+
+      const { status, body } = await callAddItem(user, product.id)
+
+      expect(status).toBe(200)
+      expect(body.success).toBe(true)
+      expect(body.cart.items).toHaveLength(1)
     })
   })
 })

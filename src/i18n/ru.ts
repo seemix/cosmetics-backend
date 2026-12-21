@@ -95,6 +95,7 @@ export const ru: CustomTranslationsObject = {
       addressLimit: 'Достигнут лимит адресов: у клиента может быть не больше {{max}} сохранённых адресов. Удалите одну, чтобы добавить новую.',
       insufficientStock: 'Недостаточно товара на складе: {{product}} ({{warehouse}}), запрошено {{requested}}, доступно {{available}}',
       insufficientStockPublic: 'Некоторых товаров нет в нужном количестве',
+      productUnavailable: 'Этот товар сейчас недоступен',
       emailChangeForbidden: 'Изменение email недоступно, обратитесь в поддержку',
       orderWarehouseRequired: 'Учёт склада включён, но у заказа нет склада: укажите склад по умолчанию в настройках учёта',
       postedOrderLocked: 'Проведённый заказ нельзя редактировать: позиции, сумма, скидка, клиент и склад зафиксированы',

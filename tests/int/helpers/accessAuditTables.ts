@@ -770,6 +770,8 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'services/novapost/shipments.ts:update:orders#1': 'service',
   'services/novapost/shipments.ts:update:orders#2': 'service',
   'collections/Brands/endpoints/getBrandInfo.ts:find:brands#1': 'public',
+  // Читає лише прапорець `unavailable` товару з тіла запиту; у відповідь іде тільки код помилки.
+  'collections/Carts/endpoints/addCartItem.ts:findByID:products#1': 'public',
   'collections/Carts/endpoints/addCartItem.ts:update:carts#1': 'own',
   'collections/Carts/endpoints/clearCart.ts:find:carts#1': 'own',
   'collections/Carts/endpoints/clearCart.ts:update:carts#1': 'own',

@@ -97,6 +97,7 @@ export const en = {
       addressLimit: 'Addresses limit reached: a customer can save at most {{max}} addresses. Delete one to add a new one.',
       insufficientStock: 'Insufficient stock: {{product}} in {{warehouse}}, requested {{requested}}, available {{available}}',
       insufficientStockPublic: 'Some items are not available in the requested quantity',
+      productUnavailable: 'This product is currently unavailable',
       emailChangeForbidden: 'Changing the email address is not available; contact support',
       orderWarehouseRequired: 'Stock control is on, but the order has no warehouse: set the default warehouse in the accounting settings',
       postedOrderLocked: 'A posted order cannot be edited: items, total, discount, customer and warehouse are frozen',

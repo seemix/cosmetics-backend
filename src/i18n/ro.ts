@@ -95,6 +95,7 @@ export const ro: CustomTranslationsObject = {
       addressLimit: 'Limita de adrese atinsă: un client poate salva cel mult {{max}} adrese. Ștergeți una pentru a adăuga una nouă.',
       insufficientStock: 'Stoc insuficient: {{product}} în depozitul {{warehouse}}, solicitat {{requested}}, disponibil {{available}}',
       insufficientStockPublic: 'Unele produse nu sunt disponibile în cantitatea solicitată',
+      productUnavailable: 'Acest produs este momentan indisponibil',
       emailChangeForbidden: 'Schimbarea adresei de email nu este disponibilă; contactați suportul',
       orderWarehouseRequired: 'Evidența stocului este activă, dar comanda nu are depozit: setați depozitul implicit în setările contabile',
       postedOrderLocked: 'Comanda operată nu poate fi editată: pozițiile, suma, reducerea, clientul și depozitul sunt fixate',
