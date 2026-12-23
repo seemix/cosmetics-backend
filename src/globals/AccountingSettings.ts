@@ -4,6 +4,7 @@ import { adminOnly } from '@/access/adminOnly'
 import { hiddenUnlessAdmin } from '@/access/isAdmin'
 import { activeExpenseCategoriesOnly } from '@/collections/Finance/ExpenseCategories'
 import { percentBpField } from '@/fields/percentBp'
+import { validateRelationshipIgnoringAccess } from '@/fields/relationshipValidate'
 import { DEFAULT_CARRIER_FEE_BP } from '@/utilities/carrierFee'
 import { number } from 'payload/shared'
 
@@ -63,6 +64,7 @@ export const AccountingSettings: GlobalConfig = {
       relationTo: 'warehouses',
       required: true,
       filterOptions: activeWarehouse,
+      validate: validateRelationshipIgnoringAccess,
     },
     {
       name: 'defaultAdminWarehouse',
@@ -70,6 +72,7 @@ export const AccountingSettings: GlobalConfig = {
       type: 'relationship',
       relationTo: 'warehouses',
       filterOptions: activeWarehouse,
+      validate: validateRelationshipIgnoringAccess,
     },
     {
       name: 'lockedUntil',
@@ -113,6 +116,7 @@ export const AccountingSettings: GlobalConfig = {
               type: 'relationship',
               relationTo: 'warehouses',
               filterOptions: activeWarehouse,
+              validate: validateRelationshipIgnoringAccess,
               admin: { width: '50%' },
             },
             {
@@ -137,6 +141,7 @@ export const AccountingSettings: GlobalConfig = {
       type: 'relationship',
       relationTo: 'expense-categories',
       filterOptions: { and: [activeExpenseCategoriesOnly, { isSalary: { not_equals: true } }] },
+      validate: validateRelationshipIgnoringAccess,
       admin: { description: description('custom:desc:deliveryFeeCategory') },
     },
     // Відсоток галочки «Доставка %» у надходженні: стільки від залишку до сплати утримує перевізник.

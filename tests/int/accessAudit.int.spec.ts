@@ -8,6 +8,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { createLocalReq } from 'payload'
+import { applyUserReadAccess } from 'payload/internal'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -126,6 +128,11 @@ beforeAll(async () => {
 
   const category = await payload.create({ collection: 'categories', data: { title: `${tag} cat`, slug: `${tag}-cat` } as never })
   const page = await payload.create({ collection: 'pages', data: { title: `${tag} page`, slug: `${tag}-page` } as never })
+  const variantType = await payload.create({ collection: 'variantTypes', data: { label: `${tag} type`, name: `${tag}-type` } as never })
+  const variantOption = await payload.create({
+    collection: 'variantOptions',
+    data: { variantType: variantType.id, label: `${tag} option`, value: `${tag}-option` } as never,
+  })
   const brandDoc = await payload.findByID({ collection: 'brands', id: f.brand, depth: 0 })
   fx = {
     productId: f.pub,
@@ -133,8 +140,11 @@ beforeAll(async () => {
     brandSlug: String(brandDoc.slug),
     categorySlug: String(category.slug),
     pageSlug: String(page.slug),
+    variantOptionId: String(variantOption.id),
   }
   cleanups.push(
+    () => payload.delete({ collection: 'variantOptions', id: variantOption.id }),
+    () => payload.delete({ collection: 'variantTypes', id: variantType.id }),
     () => payload.delete({ collection: 'categories', id: category.id }),
     () => payload.delete({ collection: 'pages', id: page.id }),
   )
@@ -414,6 +424,21 @@ describe('C. поля: читання', () => {
     }
     const list = await ctx.http('GET', '/orders?depth=3&limit=50', 'customer')
     expect(forbiddenKeysIn(list.body, CUSTOMER_FORBIDDEN)).toEqual([])
+  })
+
+  it('manager: REST не віддає навіть власних roles, а рендер адмінки їх отримує (кнопки й фільтри залежать від ролі)', async () => {
+    expect((await ctx.http('GET', '/users/me', 'manager')).body.user).not.toHaveProperty('roles')
+
+    const { payload } = ctx
+    const rendered = async (who: Who) => {
+      const user = { ...ctx.userOf(who)!, collection: 'users', _strategy: 'local-jwt' } as never
+      const req = await createLocalReq({ user }, payload)
+      return applyUserReadAccess({
+        collection: payload.collections.users.config, depth: 0, overrideAccess: false, req, showHiddenFields: false, user,
+      } as never) as Promise<{ roles?: string[] }>
+    }
+    expect((await rendered('manager')).roles).toEqual(['manager'])
+    expect(await rendered('customer')).not.toHaveProperty('roles')
   })
 
   it('customer: свій профіль без roles і manager; підвантаження join «orders» не повертає accounting', async () => {

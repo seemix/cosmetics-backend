@@ -1,13 +1,14 @@
 import type { PayloadRequest } from 'payload'
 
 import { customT } from '@/i18n'
+import { filterObjectIds } from '@/utilities/filterObjectIds'
 
 /**
  * Id товарів із ручною міткою `unavailable` серед переданих. Значення з тіла запиту:
- * невідомі id й не рядки/числа ігноруються, формат позицій перевіряє сам ендпоінт.
+ * невідомі й некоректні id ігноруються, формат позицій перевіряє сам ендпоінт.
  */
 export async function findUnavailableProductIds(req: PayloadRequest, productIds: unknown[]): Promise<Set<string>> {
-  const ids = productIds.filter((id): id is string | number => typeof id === 'string' || typeof id === 'number')
+  const ids = filterObjectIds(productIds)
   if (ids.length === 0) return new Set()
 
   const res = await req.payload.find({

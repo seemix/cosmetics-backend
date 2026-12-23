@@ -1,6 +1,7 @@
 import { withPublishedProducts } from '@/access/publishedProducts'
 import type { PayloadRequest } from 'payload'
 import { getCartItemProductId, getCartProductIds } from '@/collections/Carts/utilities/cartItem'
+import { filterObjectIds } from '@/utilities/filterObjectIds'
 
 
 export function normalizeCart(cart: any, productsMap: Map<string, any>, locale: 'ro' | 'ru' = 'ru') {
@@ -59,7 +60,7 @@ export async function buildProductsMap(
 ): Promise<Map<string, any>> {
   const products = await req.payload.find({
     collection: 'products',
-    where: withPublishedProducts({ id: { in: productIds } }, req.user),
+    where: withPublishedProducts({ id: { in: filterObjectIds(productIds) } }, req.user),
     locale: options.locale,
     depth: options.depth,
     limit: productIds.length,

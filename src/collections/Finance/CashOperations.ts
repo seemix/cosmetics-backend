@@ -6,6 +6,7 @@ import { activeCashAccountsOnly } from '@/collections/Finance/CashAccounts'
 import { postNewCashOperation } from '@/collections/Finance/endpoints/postCashOperation'
 import { activeExpenseCategoriesOnly } from '@/collections/Finance/ExpenseCategories'
 import { activeSuppliersOnly } from '@/collections/Suppliers'
+import { validateRelationshipIgnoringAccess } from '@/fields/relationshipValidate'
 import { moneyField } from '@/fields/money'
 import { collectionLabels, customT, description, label, localized, type CustomTranslationsKeys } from '@/i18n'
 import { documentLifecycle, type DocumentTransitionArgs } from '@/services/documents/documentLifecycle'
@@ -505,6 +506,7 @@ export const CashOperations: CollectionConfig = {
           type: 'relationship',
           relationTo: 'users',
           filterOptions: { roles: { in: ['customer'] } },
+          validate: validateRelationshipIgnoringAccess,
           admin: {
             condition: onlyForPayments,
             description: description('custom:desc:paymentCustomer'),
@@ -650,6 +652,7 @@ export const CashOperations: CollectionConfig = {
           type: 'relationship',
           relationTo: 'users',
           filterOptions: { roles: { in: ['manager'] } },
+          validate: validateRelationshipIgnoringAccess,
           admin: {
             condition: (data, _siblingData, { user }) => onlyFor('expense')(data) && !isManager(user),
             description: description('custom:desc:salaryCategory'),

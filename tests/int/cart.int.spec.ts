@@ -149,6 +149,7 @@ describe('кошик', () => {
         items: [
           { productId: product.id, quantity: 3 },
           { productId: '000000000000000000000000', quantity: 1 },
+          { productId: 'not-an-id', quantity: 1 },
         ],
         locale: 'ru',
       })

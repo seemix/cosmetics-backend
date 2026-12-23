@@ -137,8 +137,8 @@ export default buildConfig({
     // Картки колекцій на головній з іконками, як у бічному меню (стандартний віджет `collections` без іконок).
     dashboard: {
       widgets: [
-        { slug: 'reservations', ComponentPath: '@/components/ReservationWidget#ReservationWidget', minWidth: 'full' },
-        { slug: 'collection-icons', ComponentPath: '@/components/CollectionIconCards#CollectionIconCards', minWidth: 'full' },
+        { slug: 'reservations', Component: '@/components/ReservationWidget#ReservationWidget', minWidth: 'full' },
+        { slug: 'collection-icons', Component: '@/components/CollectionIconCards#CollectionIconCards', minWidth: 'full' },
       ],
       defaultLayout: [
         { widgetSlug: 'reservations', width: 'full' },

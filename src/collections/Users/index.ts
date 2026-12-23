@@ -1,4 +1,4 @@
-import type { Access, CollectionConfig } from 'payload'
+import type { Access, CollectionConfig, FieldAccess } from 'payload'
 
 import { adminOnly } from '@/access/adminOnly'
 import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
@@ -35,6 +35,19 @@ const readUsers: Access = (args) => {
       { and: [{ roles: { equals: 'customer' } }, { roles: { not_in: ['admin', 'manager'] } }] },
     ],
   }
+}
+
+/**
+ * Ролі через API читає лише admin (розд. 11). Виняток — рендер адмінки: Payload >= 3.76 віддає компонентам
+ * автентифікованого користувача без полів, які той не може читати, і без власної ролі manager втратив би
+ * кнопки замовлення, фільтри й «Швидку продажу». Такий запит локальний, а `_strategy` має лише сам
+ * автентифікований користувач, не документ із БД, тож REST і вибірки ролей і далі не показують.
+ */
+const readRoles: FieldAccess = (args) => {
+  const { payloadAPI, user } = args.req
+  if (isManager(user)) return payloadAPI === 'local' && Boolean(args.doc?._strategy) && String(args.doc?.id) === String(user?.id)
+
+  return adminOnlyFieldAccess(args)
 }
 
 export const Users: CollectionConfig = {
@@ -183,7 +196,7 @@ export const Users: CollectionConfig = {
       type: 'select',
       access: {
         create: adminOnlyFieldAccess,
-        read: adminOnlyFieldAccess,
+        read: readRoles,
         update: adminOnlyFieldAccess,
       },
       defaultValue: ['customer'],

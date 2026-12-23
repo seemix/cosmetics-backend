@@ -126,7 +126,7 @@ export const RESOURCES: Record<string, ResourceRule> = {
   'payload-preferences': {
     create: 'AMC',
     read: 'AMC',
-    update: 'AMC',
+    update: 'amc',
     delete: 'AMC',
     why: 'системна: налаштування інтерфейсу користувача; доступ лише до своїх записів (preferenceAccess)',
   },
@@ -159,7 +159,6 @@ export const DEFAULT_ACCESS_ALLOWLIST: Record<string, string> = {
   'payload-locked-documents.update': 'системна колекція Payload (блокування документів в адмінці), hidden, керується ядром',
   'payload-locked-documents.delete': 'системна колекція Payload (блокування документів в адмінці), hidden, керується ядром',
   'payload-preferences.create': 'системна колекція Payload: ядро саме прив’язує запис до користувача',
-  'payload-preferences.update': 'системна колекція Payload: ядро саме прив’язує запис до користувача',
   'payload-migrations.create': 'системна колекція Payload: REST і graphQL вимкнено ядром (відповідь 501)',
   'payload-migrations.read': 'системна колекція Payload: REST і graphQL вимкнено ядром (відповідь 501)',
   'payload-migrations.update': 'системна колекція Payload: REST і graphQL вимкнено ядром (відповідь 501)',
@@ -180,6 +179,7 @@ export type Fx = {
   brandSlug: string
   categorySlug: string
   pageSlug: string
+  variantOptionId: string
 }
 
 type Check = number | ((status: number) => boolean)
@@ -696,42 +696,50 @@ export const ENDPOINTS: EndpointCase[] = [
     request: () => ({ method: 'GET', path: '/orders/my' }),
     expect: authed(200),
   },
+  // Payload >= 3.76: ядро плагіна приймає лише колекції з полями SEO, а їх у проєкті немає, тож 403 отримують усі.
   {
     key: 'POST /plugin-seo/generate-title',
     access: 'staff',
     why: 'плагін seo: чиста функція над тілом запиту (generateTitle), даних із БД не читає; плагін не перевіряє автентифікацію, тож доступ звужено до admin і manager (restrictSeoEndpoints)',
     request: () => ({ method: 'POST', path: '/plugin-seo/generate-title', body: { doc: { title: 'T' }, collectionSlug: 'products' } }),
-    expect: { guest: 401, customer: 403, manager: 200, admin: 200 },
+    expect: { guest: 401, customer: 403, manager: 403, admin: 403 },
   },
   {
     key: 'POST /plugin-seo/generate-description',
     access: 'staff',
     why: 'плагін seo: generateDescription не налаштовано, повертає порожній рядок',
     request: () => ({ method: 'POST', path: '/plugin-seo/generate-description', body: { doc: {}, collectionSlug: 'products' } }),
-    expect: { guest: 401, customer: 403, manager: 200, admin: 200 },
+    expect: { guest: 401, customer: 403, manager: 403, admin: 403 },
   },
   {
     key: 'POST /plugin-seo/generate-url',
     access: 'staff',
     why: 'плагін seo: чиста функція над тілом запиту (generateURL)',
     request: () => ({ method: 'POST', path: '/plugin-seo/generate-url', body: { doc: { slug: 's' }, collectionSlug: 'products' } }),
-    expect: { guest: 401, customer: 403, manager: 200, admin: 200 },
+    expect: { guest: 401, customer: 403, manager: 403, admin: 403 },
   },
   {
     key: 'POST /plugin-seo/generate-image',
     access: 'staff',
     why: 'плагін seo: generateImage не налаштовано, повертає порожній рядок',
     request: () => ({ method: 'POST', path: '/plugin-seo/generate-image', body: { doc: {}, collectionSlug: 'products' } }),
-    expect: { guest: 401, customer: 403, manager: 200, admin: 200 },
+    expect: { guest: 401, customer: 403, manager: 403, admin: 403 },
   },
   {
     key: 'POST /reorder',
     access: 'core',
-    why: 'ядро Payload (orderable у variantTypes): перед зміною виконує access.update колекції (adminOnly)',
-    request: () => ({
+    why: 'ядро Payload (orderable join `options` у variantTypes): перед зміною виконує access.update колекції (adminOnly)',
+    // Справжній документ: з неіснуючим ядро відповідає 404 ще до перевірки доступу.
+    request: (fx) => ({
       method: 'POST',
       path: '/reorder',
-      body: { collectionSlug: 'variantTypes', docsToMove: [MISSING], newKeyWillBe: 'greater', orderableFieldName: '_order', target: { id: MISSING, key: 'a0' } },
+      body: {
+        collectionSlug: 'variantOptions',
+        docsToMove: [fx.variantOptionId],
+        newKeyWillBe: 'greater',
+        orderableFieldName: '_variantOptions_options_order',
+        target: { id: fx.variantOptionId, key: 'a0' },
+      },
     }),
     expect: { guest: 403, customer: 403, manager: 403, admin: notAuthError },
   },
