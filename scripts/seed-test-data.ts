@@ -7,7 +7,6 @@
  * Повторний запуск безпечний: бренд шукається за назвою, категорія за назвою, товар за артикулом,
  * наявні записи не змінюються. Картинки завантажуються з сайту; якщо картинка недоступна,
  * товар створюється чернеткою (галерея обов'язкова лише для публікації).
- * DeepL-переклад вимкнено на час сідування, щоб не витрачати ліміт ключа на тестові дані.
  */
 import type { Payload } from 'payload'
 
@@ -269,7 +268,6 @@ const seedOpeningStock = async (payload: Payload, productIds: Map<string, string
 const main = async () => {
   const { loadEnv } = await import('payload/node')
   loadEnv()
-  delete process.env.DEEPL_KEY
 
   const [{ getPayload }, { default: config }] = await Promise.all([import('payload'), import('../src/payload.config')])
   const payload = await getPayload({ config })

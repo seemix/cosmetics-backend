@@ -16,7 +16,6 @@ import { getProductsByBrand } from '@/collections/Products/endpoints/getProducts
 import { searchProducts } from '@/collections/Products/endpoints/searchProducts'
 import { getBestSellers } from '@/collections/Products/endpoints/getBestSellers'
 import { getActionProducts } from '@/collections/Products/endpoints/getActionProducts'
-import { autoTranslate } from '@/collections/Products/hooks/autoTranslate'
 import { getSingleProduct } from '@/collections/Products/endpoints/getSingleProduct'
 import { bulkUpdatePrices } from '@/collections/Products/endpoints/bulkUpdatePrices'
 import { setTitleWithArticle } from '@/collections/Products/hooks/setTitleWithArticle'
@@ -31,6 +30,9 @@ import { checkRole } from '@/access/utilities'
 import { localizedSlugField } from '@/fields/slug'
 import { collectionLabels, label, localized } from '@/i18n'
 
+
+/** Кнопка «Перекласти» біля мітки, коли поле заповнене іншою мовою (В31). */
+const translatable = { Label: '@/components/TranslatableLabel#TranslatableLabel' }
 
 // @ts-ignore
 export const ProductsCollection: CollectionOverride = ({ defaultCollection }) => ({
@@ -94,7 +96,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   },
   fields: [
     { name: 'title', label: label('custom:field:title'), type: 'text', localized: false, required: true },
-    { name: 'subtitle', label: label('custom:field:subtitle'), type: 'text', localized: true, required: true },
+    { name: 'subtitle', label: label('custom:field:subtitle'), type: 'text', localized: true, required: true, admin: { components: translatable } },
     { name: 'article', label: label('custom:field:article'), type: 'text', localized: false, required: true, admin: { position: 'sidebar' }, index: true },
     { name: 'brand', label: label('custom:field:brand'), type: 'relationship', relationTo: 'brands', required: true, admin: { position: 'sidebar' } },
     {
@@ -120,6 +122,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
       localized: true,
       admin: {
         rows: 10,
+        components: translatable,
       },
     },
     {
@@ -153,6 +156,8 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
             {
               name: 'description',
               type: 'richText',
+              localized: true,
+              admin: { components: translatable },
               editor: lexicalEditor({
                 features: ({ rootFeatures }) => {
                   return [
@@ -300,6 +305,5 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
   hooks: {
    beforeOperation: [guardManagerPublish, guardSortFields],
    afterRead: [populateRelatedProducts],
-   afterChange: [autoTranslate],
   },
 })

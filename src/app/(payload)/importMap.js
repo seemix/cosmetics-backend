@@ -59,6 +59,7 @@ import { PercentBpField as PercentBpField_9ad825a4df64f536b9e61e8f62e7f58e } fro
 import { VariantOptionsSelector as VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
 import { PriceCell as PriceCell_e27bf7b8cc50640dcdd584767b8eac3c } from '@payloadcms/plugin-ecommerce/client'
 import { PriceInput as PriceInput_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
+import { TranslatableLabel as TranslatableLabel_0b50ea5355c62992750f93da8018d10d } from '@/components/TranslatableLabel'
 import { StockPanel as StockPanel_996bde851071df39cfc22ae448b046ee } from '@/components/StockPanel/Field'
 import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { TableFeatureClient as TableFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
@@ -76,6 +77,7 @@ import { ReservationWidget as ReservationWidget_cb45535bb182148f674f8ef190d3ca5e
 import { CollectionIconCards as CollectionIconCards_ac29671d64f2750b056a386aa1536945 } from '@/components/CollectionIconCards'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
+/** @type import('payload').ImportMap */
 export const importMap = {
   "@/collections/Orders/components/list/CustomerNameCell#OrderCustomerNameCell": OrderCustomerNameCell_371dc88377e09537870ae67f6741f4dc,
   "@/collections/Orders/components/list/StatusCell#OrderStatusCell": OrderStatusCell_a1566a1cd28a27f66f0524cfa16c0f63,
@@ -138,6 +140,7 @@ export const importMap = {
   "@payloadcms/plugin-ecommerce/rsc#VariantOptionsSelector": VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb,
   "@payloadcms/plugin-ecommerce/client#PriceCell": PriceCell_e27bf7b8cc50640dcdd584767b8eac3c,
   "@payloadcms/plugin-ecommerce/rsc#PriceInput": PriceInput_b91672ccd6e8b071c11142ab941fedfb,
+  "@/components/TranslatableLabel#TranslatableLabel": TranslatableLabel_0b50ea5355c62992750f93da8018d10d,
   "@/components/StockPanel/Field#StockPanel": StockPanel_996bde851071df39cfc22ae448b046ee,
   "@payloadcms/richtext-lexical/client#FixedToolbarFeatureClient": FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#TableFeatureClient": TableFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,

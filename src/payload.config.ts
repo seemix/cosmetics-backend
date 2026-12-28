@@ -52,6 +52,7 @@ import { stockCacheCheck, stockCacheRebuild } from '@/endpoints/stockCacheCheck'
 import { getProductStock } from '@/endpoints/getProductStock'
 import { navPinnedEndpoints } from '@/endpoints/navPinned'
 import { novaPostEndpoints } from '@/endpoints/novapost'
+import { translateFieldEndpoints } from '@/endpoints/translateField'
 import { reportActionEndpoints, reportEndpoints } from '@/endpoints/reports'
 import sharp from 'sharp'
 import payloadSidebar from 'payload-sidebar-plugin'
@@ -195,7 +196,7 @@ export default buildConfig({
         apiKey: process.env.RESEND_API_KEY,
       })
     : undefined,
-  endpoints: [getMenu, stockCacheCheck, stockCacheRebuild, cashCacheCheck, cashCacheRebuild, getProductStock, ...reportEndpoints, ...reportActionEndpoints, ...navPinnedEndpoints, ...novaPostEndpoints],
+  endpoints: [getMenu, stockCacheCheck, stockCacheRebuild, cashCacheCheck, cashCacheRebuild, getProductStock, ...reportEndpoints, ...reportActionEndpoints, ...navPinnedEndpoints, ...novaPostEndpoints, ...translateFieldEndpoints],
   //globals: [Header, Footer],
   globals: [AccountingSettings, DeliverySettings],
   plugins: [

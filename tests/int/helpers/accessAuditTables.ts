@@ -461,6 +461,22 @@ export const ENDPOINTS: EndpointCase[] = [
     garbage: { method: 'GET', path: '/orders/reservation-summary?x[]=1&limit=-1' },
   },
   {
+    key: 'GET /translate-field',
+    access: 'staff',
+    why: 'В31: чи є в локалізованого поля текст іншою мовою; роль перевіряється першою, документ читається з правами користувача',
+    request: (fx) => ({ method: 'GET', path: `/translate-field?collection=products&id=${fx.productId}&field=subtitle&to=ro` }),
+    expect: { guest: 401, customer: 403, manager: 200, admin: 200 },
+    garbage: { method: 'GET', path: '/translate-field?collection=__proto__&id[]=1&field=%00&to=xx' },
+  },
+  {
+    key: 'POST /translate-field',
+    access: 'staff',
+    why: 'В31: переклад поля через DeepL для форми, у базу не пише; роль перевіряється першою',
+    // Без параметрів: 400 до звернення до DeepL; успішний шлях покрито в translateField.int.spec.ts.
+    request: () => ({ method: 'POST', path: '/translate-field', body: {} }),
+    expect: { guest: 401, customer: 403, manager: 400, admin: 400 },
+  },
+  {
     key: 'GET /nav/pinned',
     access: 'staff',
     why: 'закріплені пункти бічного меню, лише свої; admin і manager',

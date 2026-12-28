@@ -15,9 +15,7 @@ if (!databaseName?.endsWith('_test')) {
   )
 }
 
-// DeepL: autoTranslate у Products не має ходити в зовнішній API. Мок повертає результат
-// без поля `text`, тому хук нічого не перекладає й виходить до `payload.update`.
-// Без цього update у хуку (виклик без `req`, поза транзакцією створення) падає з NotFound.
+// DeepL: тести не ходять у зовнішній API. Потрібний переклад тест підставляє через `vi.spyOn`.
 vi.mock('deepl-node', () => ({
   Translator: class {
     async translateText() {

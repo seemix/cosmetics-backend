@@ -1056,6 +1056,15 @@ export const ru: CustomTranslationsObject = {
       hintCancelled: 'Заказы, отменённые после утверждения расчёта: менеджеру могли переплатить.',
       colOrder: 'Заказ',
     },
+    translate: {
+      action: 'Перевести',
+      busy: 'Перевод…',
+      overwriteHeading: 'Заменить текущий текст?',
+      overwriteBody: 'Поле уже заполнено на этом языке. Перевод заменит этот текст.',
+      noSource: 'На другом языке у поля нет сохранённого текста',
+      notConfigured: 'Перевод недоступен: не задан ключ DeepL',
+      failed: 'Не удалось перевести, попробуйте ещё раз',
+    },
     statement: {
       title: 'Выписка',
       customer: 'Покупатель',

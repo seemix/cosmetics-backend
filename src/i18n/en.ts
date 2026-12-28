@@ -1059,6 +1059,15 @@ export const en = {
       hintCancelled: 'Orders cancelled after the payroll was approved: the manager may have been overpaid.',
       colOrder: 'Order',
     },
+    translate: {
+      action: 'Translate',
+      busy: 'Translating…',
+      overwriteHeading: 'Replace the current text?',
+      overwriteBody: 'The field already has text in this language. The translation will replace it.',
+      noSource: 'The field has no saved text in another language',
+      notConfigured: 'Translation is unavailable: the DeepL key is not configured',
+      failed: 'Translation failed, please try again',
+    },
     statement: {
       title: 'Statement',
       customer: 'Customer',

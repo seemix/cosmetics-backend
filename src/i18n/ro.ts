@@ -1056,6 +1056,15 @@ export const ro: CustomTranslationsObject = {
       hintCancelled: 'Comenzi anulate după aprobarea calculului: managerul ar fi putut primi mai mult decât se cuvenea.',
       colOrder: 'Comanda',
     },
+    translate: {
+      action: 'Tradu',
+      busy: 'Se traduce…',
+      overwriteHeading: 'Înlocuiți textul actual?',
+      overwriteBody: 'Câmpul are deja text în această limbă. Traducerea îl va înlocui.',
+      noSource: 'Câmpul nu are text salvat în altă limbă',
+      notConfigured: 'Traducerea nu este disponibilă: cheia DeepL nu este configurată',
+      failed: 'Traducerea nu a reușit, încercați din nou',
+    },
     statement: {
       title: 'Extras',
       customer: 'Client',
