@@ -28,11 +28,9 @@ import { adminOrPublishedStatus } from '@/access/adminOrPublishedStatus'
 import { canReadWholesalePrice } from '@/access/canReadWholesalePrice'
 import { checkRole } from '@/access/utilities'
 import { localizedSlugField } from '@/fields/slug'
+import { translatable } from '@/fields/translatable'
 import { collectionLabels, label, localized } from '@/i18n'
 
-
-/** Кнопка «Перекласти» біля мітки, коли поле заповнене іншою мовою (В31). */
-const translatable = { Label: '@/components/TranslatableLabel#TranslatableLabel' }
 
 // @ts-ignore
 export const ProductsCollection: CollectionOverride = ({ defaultCollection }) => ({

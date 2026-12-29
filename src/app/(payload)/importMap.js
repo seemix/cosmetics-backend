@@ -29,6 +29,7 @@ import { RemainderField as RemainderField_f4c80518a7484e7a45a954fbb7133370 } fro
 import { PostCashOperationButton as PostCashOperationButton_09c6f61693d7355c7f32b24679ea1d96 } from '@/collections/Finance/components/PostCashOperationButton'
 import { CustomerInMeta as CustomerInMeta_cab27409faf120b0829eb203c92c918e } from '@/collections/Finance/components/CustomerInMeta'
 import { StatementDownload as StatementDownload_6f6dfcdfcaac8972a8622c3ee4ed2a7a } from '@/collections/Finance/components/StatementDownload'
+import { TranslatableLabel as TranslatableLabel_0b50ea5355c62992750f93da8018d10d } from '@/components/TranslatableLabel'
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -59,7 +60,6 @@ import { PercentBpField as PercentBpField_9ad825a4df64f536b9e61e8f62e7f58e } fro
 import { VariantOptionsSelector as VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
 import { PriceCell as PriceCell_e27bf7b8cc50640dcdd584767b8eac3c } from '@payloadcms/plugin-ecommerce/client'
 import { PriceInput as PriceInput_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
-import { TranslatableLabel as TranslatableLabel_0b50ea5355c62992750f93da8018d10d } from '@/components/TranslatableLabel'
 import { StockPanel as StockPanel_996bde851071df39cfc22ae448b046ee } from '@/components/StockPanel/Field'
 import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { TableFeatureClient as TableFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
@@ -110,6 +110,7 @@ export const importMap = {
   "@/collections/Finance/components/PostCashOperationButton#PostCashOperationButton": PostCashOperationButton_09c6f61693d7355c7f32b24679ea1d96,
   "@/collections/Finance/components/CustomerInMeta#CustomerInMeta": CustomerInMeta_cab27409faf120b0829eb203c92c918e,
   "@/collections/Finance/components/StatementDownload#StatementDownload": StatementDownload_6f6dfcdfcaac8972a8622c3ee4ed2a7a,
+  "@/components/TranslatableLabel#TranslatableLabel": TranslatableLabel_0b50ea5355c62992750f93da8018d10d,
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -140,7 +141,6 @@ export const importMap = {
   "@payloadcms/plugin-ecommerce/rsc#VariantOptionsSelector": VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb,
   "@payloadcms/plugin-ecommerce/client#PriceCell": PriceCell_e27bf7b8cc50640dcdd584767b8eac3c,
   "@payloadcms/plugin-ecommerce/rsc#PriceInput": PriceInput_b91672ccd6e8b071c11142ab941fedfb,
-  "@/components/TranslatableLabel#TranslatableLabel": TranslatableLabel_0b50ea5355c62992750f93da8018d10d,
   "@/components/StockPanel/Field#StockPanel": StockPanel_996bde851071df39cfc22ae448b046ee,
   "@payloadcms/richtext-lexical/client#FixedToolbarFeatureClient": FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#TableFeatureClient": TableFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,

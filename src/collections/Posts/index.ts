@@ -5,6 +5,7 @@ import { publicAccess } from '@/access/publicAccess'
 import { getPosts } from '@/collections/Posts/endpoints/getPosts'
 import { getSinglePost } from '@/collections/Posts/endpoints/getSinglePost'
 import { localizedSlugField } from '@/fields/slug'
+import { translatable } from '@/fields/translatable'
 import { collectionLabels, label, localized } from '@/i18n'
 
 export const Posts: CollectionConfig = {
@@ -28,6 +29,7 @@ export const Posts: CollectionConfig = {
       type: 'text',
       localized: true,
       required: true,
+      admin: { components: translatable },
     },
     localizedSlugField(),
     {
@@ -62,6 +64,7 @@ export const Posts: CollectionConfig = {
       required: false,
       admin: {
         rows: 5,
+        components: translatable,
       },
     },
     {
@@ -70,6 +73,7 @@ export const Posts: CollectionConfig = {
       type: 'richText',
       editor: lexicalEditor(),
       localized: true,
+      admin: { components: translatable },
     },
   ],
   endpoints: [getPosts, getSinglePost],

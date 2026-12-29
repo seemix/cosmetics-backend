@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { adminOrManager } from '@/access/adminOrManager'
 import { publicAccess } from '@/access/publicAccess'
 import { localizedSlugField } from '@/fields/slug'
+import { translatable } from '@/fields/translatable'
 import { collectionLabels, label, localized } from '@/i18n'
 
 export const Categories: CollectionConfig = {
@@ -26,6 +27,7 @@ export const Categories: CollectionConfig = {
       type: 'text',
       required: true,
       localized: true,
+      admin: { components: translatable },
     },
     {
       name: 'parent',

@@ -4,6 +4,7 @@ import { adminOrManager } from '@/access/adminOrManager'
 import { publicAccess } from '@/access/publicAccess'
 import { getPageBySlug } from '@/collections/Pages/endpoints/getPageBySlug'
 import { localizedSlugField } from '@/fields/slug'
+import { translatable } from '@/fields/translatable'
 import { collectionLabels, label, localized } from '@/i18n'
 
 export const Pages: CollectionConfig = {
@@ -27,6 +28,7 @@ export const Pages: CollectionConfig = {
       type: 'text',
       required: true,
       localized: true,
+      admin: { components: translatable },
     },
     localizedSlugField({ localized: false }),
     {
@@ -35,6 +37,7 @@ export const Pages: CollectionConfig = {
       type: 'richText',
       editor: lexicalEditor(),
       localized: true,
+      admin: { components: translatable },
     }
   ],
   endpoints: [getPageBySlug]

@@ -142,6 +142,36 @@ describe('переклад поля через /api/translate-field', () => {
     expect((await call('post', query)).status).toBe(503)
   })
 
+  it('кнопку мають усі локалізовані текстові поля, і лише вони', () => {
+    const withButton: string[] = []
+    const localizedFields: string[] = []
+    for (const { slug, flattenedFields } of payload.config.collections) {
+      for (const field of flattenedFields) {
+        if (!['text', 'textarea', 'richText'].includes(field.type)) continue
+        const components = (field.admin as { components?: { Label?: unknown } } | undefined)?.components
+        if (components?.Label === '@/components/TranslatableLabel#TranslatableLabel') withButton.push(`${slug}.${field.name}`)
+        if ('localized' in field && field.localized) localizedFields.push(`${slug}.${field.name}`)
+      }
+    }
+
+    expect(withButton).toEqual(expect.arrayContaining(['categories.title', 'brands.description', 'pages.content', 'posts.excerpt']))
+    expect(withButton.sort()).toEqual(localizedFields.sort())
+  })
+
+  it('перекладає поле колекції без чернеток', async () => {
+    const brand = await data.brand()
+    await payload.update({
+      collection: 'brands',
+      id: brand.id,
+      locale: 'ru',
+      data: { description: richText(block('paragraph', [text('Бренд')])) as never },
+    })
+
+    const { status, body } = await call('post', { collection: 'brands', id: brand.id, field: 'description', to: 'ro' })
+    expect(status).toBe(200)
+    expect(body.value.root.children[0].children).toEqual([text('RO:Бренд')])
+  })
+
   it('міграція переносить старий опис у ru (товар і версії), повторний запуск нічого не псує', async () => {
     const args = { payload, req: {} as never, session: undefined }
     const products = payload.db.collections.products.collection

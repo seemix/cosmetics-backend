@@ -4,6 +4,7 @@ import { adminOrManager } from '@/access/adminOrManager'
 import { publicAccess } from '@/access/publicAccess'
 import { getBrandInfo } from '@/collections/Brands/endpoints/getBrandInfo'
 import { localizedSlugField } from '@/fields/slug'
+import { translatable } from '@/fields/translatable'
 import { collectionLabels, label, localized } from '@/i18n'
 
 export const Brands: CollectionConfig = {
@@ -48,6 +49,7 @@ export const Brands: CollectionConfig = {
       type: 'richText',
       editor: lexicalEditor(),
       localized: true,
+      admin: { components: translatable },
     },
   ],
   endpoints: [getBrandInfo],
