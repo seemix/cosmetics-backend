@@ -1,4 +1,3 @@
-import axios from 'axios'
 import type { CollectionAfterChangeHook } from 'payload'
 
 import { emailHeader } from '@/email-templates/email-header'
@@ -8,7 +7,7 @@ import { getNormalizedOrders } from '@/collections/Orders/services/getNormalized
 import { buildTelegramMessage } from '@/collections/Orders/services/buildTelegramMessage'
 import { isQueuedAfterCommit, runAfterCommit } from '@/services/notifications/afterCommit'
 import { sendEmailSafely } from '@/services/notifications/email'
-import { callTelegram } from '@/services/notifications/telegram'
+import { callTelegram, describeTelegramError } from '@/services/notifications/telegram'
 import { SHIPMENT_STATUS_CONTEXT } from '@/services/novapost/tracking'
 
 type HookArgs = Parameters<CollectionAfterChangeHook>[0]
@@ -62,11 +61,12 @@ const notify = async ({ doc, req, operation }: HookArgs) => {
     const message = buildTelegramMessage(newDoc)
 
     if (operation === 'create') {
-      const res = await callTelegram(botToken, 'sendMessage', {
-        chat_id: chatId,
-        text: message,
-        parse_mode: 'HTML',
-      })
+      const res = await callTelegram(
+        botToken,
+        'sendMessage',
+        { chat_id: chatId, text: message, parse_mode: 'HTML' },
+        { retry: true },
+      )
 
       const messageId = res.data?.result?.message_id
       if (messageId) {
@@ -101,7 +101,7 @@ const notify = async ({ doc, req, operation }: HookArgs) => {
         })
 
       } catch (e: any) {
-        const errorDesc = describeError(e)
+        const errorDesc = describeTelegramError(e)
         if (!errorDesc.includes('message is not modified')) {
           req.payload.logger.error(`Telegram update error: ${errorDesc}`)
         }
@@ -109,15 +109,6 @@ const notify = async ({ doc, req, operation }: HookArgs) => {
     }
 
   } catch (error) {
-    req.payload.logger.error(`Notification hook error: ${describeError(error)}`)
+    req.payload.logger.error(`Notification hook error (order #${doc.orderNumber}): ${describeTelegramError(error)}`)
   }
-}
-
-/** Причина відмови Telegram лежить у `response.data.description` (напр. "can't parse entities"). */
-const describeError = (error: unknown): string => {
-  if (axios.isAxiosError(error)) {
-    const description = (error.response?.data as { description?: string } | undefined)?.description
-    return description ? `${error.message}: ${description}` : error.message
-  }
-  return String(error)
 }
