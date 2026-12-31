@@ -561,7 +561,7 @@ pm2 save
 - [ ] Видалити бази `cosmetics_rehearsal` і `cosmetics_verify`, репетиційний архів і `cback.rehearsal.env`.
 - [ ] Прибрати `/root/cback-old` і `/root/cfront-old`: до того вони потрібні для відкату. Копію кроку 3 зберігати довше.
 - [ ] Прибрати режим обслуговування з nginx або лишити для наступних релізів.
-- [ ] Оновити шляхи `/root/cback-old` і `/root/cfront-old` у `docs/ops/backup-plan.md` та налаштувати автоматичні копії.
+- [ ] Налаштувати автоматичні копії за `docs/ops/backup-plan.md` (шляхи проду ті самі).
 - [ ] Запуск складського обліку: окремо, за `docs/accounting/runbook.md`.
 
 ## 11. Ризики
