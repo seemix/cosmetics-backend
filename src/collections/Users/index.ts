@@ -72,7 +72,10 @@ export const Users: CollectionConfig = {
   // Без них `readFullName` не мав би з чого скласти заголовок, коли запитано лише `fullName`.
   forceSelect: { name: true, surname: true },
   auth: {
-   // cookies: { domain: '.nextlevelshop.md', secure: true, sameSite: 'Lax' },
+    // Прод: спільний домен адмінки й сайту (`COOKIE_DOMAIN=.nextlevelshop.md`). Без змінної cookie лише поточного хоста.
+    ...(process.env.COOKIE_DOMAIN
+      ? { cookies: { domain: process.env.COOKIE_DOMAIN, secure: true, sameSite: 'Lax' as const } }
+      : {}),
     depth: 3,
     tokenExpiration: 1209600,
     useSessions: false,
