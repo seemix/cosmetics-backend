@@ -1,4 +1,5 @@
 import { withPublishedProducts } from '@/access/publishedProducts'
+import type { Category } from '@/payload-types'
 import { PayloadRequest } from 'payload'
 import { ProductsByRelationResult } from '@/collections/Products/endpoints/types'
 import { sortGenerator } from '@/services/sortPage.service'
@@ -87,6 +88,29 @@ export async function formatPaginatedProducts(productsRes: any, req: PayloadRequ
   }
 }
 
+/**
+ * Id категорії та всіх її підкатегорій будь-якої глибини: сторінка верхньої категорії
+ * показує і товари підкатегорій, бо самі товари зазвичай прив'язані лише до нижньої.
+ */
+async function withSubcategories(req: PayloadRequest, rootId: string): Promise<string[]> {
+  const { docs } = await req.payload.find({
+    collection: 'categories',
+    depth: 0,
+    pagination: false,
+    select: { parent: true },
+    req,
+  })
+
+  // Set доповнюється під час обходу; повторний id не додається, тож цикл у parent безпечний.
+  const ids = new Set([rootId])
+  for (const id of ids) {
+    for (const category of docs) {
+      if (category.parent && String(category.parent) === id) ids.add(String(category.id))
+    }
+  }
+  return [...ids]
+}
+
 function emptyResult(page: number, limit: number): ProductsByRelationResult {
   return {
     products: [],
@@ -123,6 +147,8 @@ export async function getProductsByRelation(
     where: { slug: { equals: slug } },
     locale: req.locale,
     limit: 1,
+    // Батьківська категорія потрібна для breadcrumbs.
+    depth: 1,
     req,
   })
 
@@ -130,6 +156,11 @@ export async function getProductsByRelation(
   if (!relation) {
     return emptyResult(page, limit)
   }
+
+  const relationWhere =
+    config.relationField === 'categories'
+      ? { in: await withSubcategories(req, String(relation.id)) }
+      : { equals: relation.id }
 
   // Отримуємо ВСІ товари зв'язку без пагінації (limit: 0),
   // щоб коректно перенести unavailable товари на абсолютно останню сторінку загалом.
@@ -149,7 +180,7 @@ export async function getProductsByRelation(
       inventory: false,
       ...filter,
     },
-    where: withPublishedProducts({ [config.relationField]: { equals: relation.id } }, req.user),
+    where: withPublishedProducts({ [config.relationField]: relationWhere }, req.user),
     req,
   })
 
@@ -190,12 +221,11 @@ export async function getProductsByRelation(
   const extension: Record<string, unknown> = {}
 
   if (config.relationField === 'categories') {
-    const category = firstProduct?.categories?.[0]
-    if (category) {
-      extension.categories = category.parent
-        ? [category.parent, { ...category, parent: undefined }]
-        : [category]
-    }
+    // Саме відкрита категорія, а не категорія першого товару: той може бути з підкатегорії.
+    const category = relation as Category
+    extension.categories = category.parent
+      ? [category.parent, { ...category, parent: undefined }]
+      : [category]
   }
 
   if (config.relationField === 'brand' && firstProduct.brand) {

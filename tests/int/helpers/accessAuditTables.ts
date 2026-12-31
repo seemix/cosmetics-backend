@@ -867,6 +867,7 @@ export const LOCAL_API_REVIEW: Record<string, LocalApiClass> = {
   'collections/Products/services/productsByRelation.service.ts:findGlobal:accounting-settings#1': 'service',
   'collections/Products/services/productsByRelation.service.ts:find:stock-balances#1': 'service',
   'collections/Products/services/productsByRelation.service.ts:find:(змінна)#1': 'public',
+  'collections/Products/services/productsByRelation.service.ts:find:categories#1': 'public',
   'collections/Products/services/productsByRelation.service.ts:find:products#1': 'public',
   'collections/Users/endpoints/addFavoritesItem.ts:update:users#1': 'own',
   'collections/Users/endpoints/getFavorites.ts:findByID:users#1': 'own',
