@@ -470,6 +470,9 @@ git tag crm-release && git push origin master crm-release
 
 ## 9. Відкат
 
+Шляхи оновлено 2027-01-01: прод працює з `/root/cback` і `/root/cfront`, старі версії лежать у `/root/cback-old` і `/root/cfront-old`
+(перезібрані під цей шлях, пробний запуск успішний). У розд. 5–7 лишилися шляхи на момент релізу.
+
 **Коли:** не працює вхід, оформлення замовлення чи ціни; міграція впала; кількість документів зменшилась;
 вийшли за 45 хвилин вікна. Дрібні помилки вигляду й перекладів відкату не потребують.
 
@@ -491,8 +494,8 @@ pm2 delete cback cfront
 mongosh "mongodb://127.0.0.1:27017/cosmetics?replicaSet=rs0" --quiet --eval 'db.dropDatabase()'
 mongorestore --uri="mongodb://127.0.0.1:27017/?replicaSet=rs0" --gzip \
   --archive="$B/cosmetics.archive.gz" --nsInclude='cosmetics.*'
-cd /root/cback  && pm2 start npm --name cback  -- start
-cd /root/cfront && pm2 start npm --name cfront -- start -- -p 3001
+cd /root/cback-old  && pm2 start npm --name cback  -- start
+cd /root/cfront-old && pm2 start npm --name cfront -- start -- -p 3001
 pm2 save
 ```
 
@@ -505,7 +508,7 @@ pm2 save
 повертаємо старий код на поточній базі:
 
 1. Увімкнути обслуговування, зупинити `cback` і `cfront`, зробити свіжу копію (крок 3, але `media` брати
-   з `/root/cback-v2/public`).
+   з `/root/cback/public`).
 2. Повернути описи товарів у старий формат. Це єдина міграція, несумісна зі старим кодом; решта додає поля й колекції,
    яких він не читає. Підтвердити це на репетиції (6.4). Румунські описи, додані після релізу, зникнуть (лишаться в копії).
 
@@ -531,14 +534,14 @@ pm2 save
    ```
 
    Хто зареєструвався або змінив пароль після релізу, відновлює пароль через лист.
-4. `rsync -a /root/cback-v2/public/media/ /root/cback/public/media/`.
+4. `rsync -a /root/cback/public/media/ /root/cback-old/public/media/`.
 5. Запустити старі версії, як у 9.1, перевірити, відкрити сайт.
 
 `payload migrate:down` **не використовувати**: міграції виконані двома пакетами (5 і 7), тож він відкочує їх
 групами, а не по одній, і може видалити склади, каси та баланси клієнтів.
 
 Повертати обидва проекти разом (розд. 2.3). `master` при цьому не переписувати (без force push): старий код уже лежить
-у `/root/cback` і `/root/cfront` та доступний за тегом `pre-crm-release`.
+у `/root/cback-old` і `/root/cfront-old` та доступний за тегом `pre-crm-release`.
 
 ## 10. Після релізу
 
@@ -556,9 +559,9 @@ pm2 save
 
 **Через 1–2 тижні стабільної роботи**
 - [ ] Видалити бази `cosmetics_rehearsal` і `cosmetics_verify`, репетиційний архів і `cback.rehearsal.env`.
-- [ ] Прибрати `/root/cback` і `/root/cfront`: до того вони потрібні для відкату. Копію кроку 3 зберігати довше.
+- [ ] Прибрати `/root/cback-old` і `/root/cfront-old`: до того вони потрібні для відкату. Копію кроку 3 зберігати довше.
 - [ ] Прибрати режим обслуговування з nginx або лишити для наступних релізів.
-- [ ] Оновити шляхи `/root/cback` і `/root/cfront` у `docs/ops/backup-plan.md` та налаштувати автоматичні копії.
+- [ ] Оновити шляхи `/root/cback-old` і `/root/cfront-old` у `docs/ops/backup-plan.md` та налаштувати автоматичні копії.
 - [ ] Запуск складського обліку: окремо, за `docs/accounting/runbook.md`.
 
 ## 11. Ризики
@@ -606,4 +609,10 @@ pm2 save
 - Старі версії `/root/cback`, `/root/cfront`; стенд `/root/balu` і база `crm`.
 - Бази `cosmetics_verify` (стан до релізу), `cosmetics_rehearsal`, `cosmetics_rollback` (репетиція): видалити пізніше за згодою власника.
 
-**Лишилось:** крок 8 (`master`) і розд. 10.
+**Після релізу**
+- `master` в обох репозиторіях оновлено, тег `crm-release` поставлено.
+- Каталоги повернуто до звичних назв: `/root/cback`, `/root/cfront`; `-v2` видалено, старі версії перейменовано на `-old`.
+  Шлях вбудовано в збірку, тож після перейменування каталогу потрібна перезбірка.
+- Відкладені зміни (git stash) зі старого `cback` збережено в каталозі копії: `cback-stash-20260905.patch`.
+
+**Лишилось:** розд. 10.
