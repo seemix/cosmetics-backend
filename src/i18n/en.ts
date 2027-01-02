@@ -392,6 +392,7 @@ export const en = {
       lastUsedAt: 'Last used',
       divisionAddress: 'Point address',
       sourceAddress: 'Saved address',
+      clientLocale: 'Order language',
       shipment: 'Shipment',
       ttn: 'Waybill number',
       carrier: 'Carrier',

@@ -266,6 +266,7 @@ export const createOrder: Endpoint = {
             sourceAddress,
             SRL,
             comment,
+            clientLocale: req.locale === 'ru' ? 'ru' : 'ro',
           },
           locale: (req.locale as 'ru' | 'ro') || 'ro',
           context: { orderSource: 'web' },

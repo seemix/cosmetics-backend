@@ -489,6 +489,18 @@ export const OrdersCollection: CollectionOverride = ({ defaultCollection }) => (
       admin: { readOnly: true, position: 'sidebar', condition: (data) => data?.quickSale === true },
     },
     {
+      // Мова сайту, якою клієнт оформив замовлення; пише лише `createOrder`. У списку й Telegram — після імені: «[ro]».
+      name: 'clientLocale',
+      label: label('custom:field:clientLocale'),
+      type: 'select',
+      options: [
+        { label: 'ru', value: 'ru' },
+        { label: 'ro', value: 'ro' },
+      ],
+      access: reservationFieldAccess,
+      admin: { hidden: true, disableListColumn: true, disableListFilter: true },
+    },
+    {
       // Нове замовлення сайту, яке ще ніхто з персоналу не відкрив. Ставить `assignAccountingFields`, знімає `markOrderRead`.
       name: 'unread',
       label: label('custom:field:unread'),

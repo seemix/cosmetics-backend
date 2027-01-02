@@ -408,7 +408,7 @@ describe('B2. власні й чужі документи (реальні зап
 
 const CUSTOMER_FORBIDDEN = [
   'accounting', 'cogsBani', 'revenueBani', 'stockPostedAt', 'cancelledAt',
-  'manager', 'createdBy', 'source', 'quickSale', 'warehouse', 'roles', 'hash', 'salt',
+  'manager', 'createdBy', 'source', 'quickSale', 'clientLocale', 'warehouse', 'roles', 'hash', 'salt',
 ]
 // Група accounting видима для manager лише з полями резерву (В23); собівартість, виручка й проведення закриті.
 const MANAGER_FORBIDDEN = ['cogsBani', 'revenueBani', 'stockPostedAt', 'cancelledAt', 'roles', 'hash', 'salt']

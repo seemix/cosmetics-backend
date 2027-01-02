@@ -23,6 +23,7 @@ const dashedPhone = (raw: unknown): string => {
  * (форма заповнює її з клієнта), а якщо там порожньо — з картки клієнта.
  * Замовлення швидкої продажі (без клієнта) замість «—» мають мітку з блискавкою.
  * У списку замовлень під ім'ям по центру — телефон: з адреси доставки, інакше з картки клієнта.
+ * Після імені — мова, якою клієнт оформив замовлення на сайті: «[ro]»; без неї (старі, з адмінки) лише ім'я.
  * Також у списку касових операцій: адреси там немає, тож ім'я завжди з картки, а телефон не показується.
  */
 export const OrderCustomerNameCell = async ({ cellData, collectionSlug, i18n, payload, rowData }: DefaultServerCellComponentProps) => {
@@ -44,8 +45,10 @@ export const OrderCustomerNameCell = async ({ cellData, collectionSlug, i18n, pa
           .catch(() => null)
       : null
 
-  const name =
+  const customerName =
     shippingName || (user && (fullName(user.name, (user as { surname?: unknown }).surname) || user.email)) || '—'
+  const clientLocale = (rowData as { clientLocale?: unknown } | undefined)?.clientLocale
+  const name = clientLocale ? `${customerName} [${clientLocale}]` : customerName
   const phone = shippingPhone || (withPhone ? dashedPhone((user as { phone?: unknown } | null)?.phone) : '')
 
   if (!phone) return <span>{name}</span>
