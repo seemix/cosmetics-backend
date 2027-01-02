@@ -390,6 +390,7 @@ export const ru: CustomTranslationsObject = {
       lastUsedAt: 'Последнее использование',
       divisionAddress: 'Адрес пункта',
       sourceAddress: 'Сохранённый адрес',
+      clientLocale: 'Язык заказа',
       shipment: 'Отправление',
       ttn: 'ТТН',
       carrier: 'Перевозчик',

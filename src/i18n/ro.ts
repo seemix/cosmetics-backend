@@ -390,6 +390,7 @@ export const ro: CustomTranslationsObject = {
       lastUsedAt: 'Ultima utilizare',
       divisionAddress: 'Adresa punctului',
       sourceAddress: 'Adresă salvată',
+      clientLocale: 'Limba comenzii',
       shipment: 'Expediere',
       ttn: 'Numărul declarației',
       carrier: 'Transportator',

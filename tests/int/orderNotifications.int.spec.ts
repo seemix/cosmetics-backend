@@ -1,7 +1,9 @@
 import axios from 'axios'
 import { getPayload, type Payload } from 'payload'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { OrderCustomerNameCell } from '@/collections/Orders/components/list/CustomerNameCell'
 import config from '@/payload.config'
 import { withTimeout } from '@/services/notifications/withTimeout'
 
@@ -129,6 +131,31 @@ describe('сповіщення про замовлення: зовнішні с�
 
       expect(status).toBe(201)
       expect((await loadOrder(payload, data, body.order.id)).telegramMessageId).toBe('42')
+    } finally {
+      post.mockRestore()
+    }
+  })
+
+  it.each(['ru', 'ro'] as const)('зберігає мову замовлення %s і показує її після імені в Telegram і списку', async (locale) => {
+    vi.stubEnv('TELEGRAM_BOT_TOKEN', 'test-token')
+    vi.stubEnv('TELEGRAM_CHAT_ID', 'test-chat')
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: { result: { message_id: 8 } } })
+
+    try {
+      const { status, body } = await callCreateOrder(payload, { body: await orderBody(), locale })
+      expect(status).toBe(201)
+
+      const order = await loadOrder(payload, data, body.order.id)
+      expect(order.clientLocale).toBe(locale)
+
+      const sent = post.mock.calls.find(([url]) => String(url).includes('/sendMessage'))
+      expect((sent?.[1] as { text: string }).text).toContain(`${order.shippingAddress?.name} [${locale}]\n`)
+
+      const cell = (rowData: unknown) =>
+        OrderCustomerNameCell({ cellData: null, collectionSlug: 'orders', payload, rowData } as never)
+      expect(renderToStaticMarkup(await cell(order))).toContain(`${order.shippingAddress?.name} [${locale}]<`)
+      // Старі замовлення мови не мають: лише ім'я.
+      expect(renderToStaticMarkup(await cell({ ...order, clientLocale: undefined }))).not.toContain('[')
     } finally {
       post.mockRestore()
     }

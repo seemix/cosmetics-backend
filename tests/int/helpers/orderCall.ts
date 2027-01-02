@@ -26,7 +26,7 @@ export const legacyShippingSnapshot = {
 /** Викликає хендлер createOrder напряму й повертає статус та тіло відповіді. */
 export async function callCreateOrder(
   payload: Payload,
-  options: { user?: unknown; body: unknown },
+  options: { user?: unknown; body: unknown; locale?: string },
 ) {
   const response = (await createOrder.handler(makeRequest(payload, options))) as Response
   return { status: response.status, body: (await response.json()) as any }

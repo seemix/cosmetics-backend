@@ -37,6 +37,7 @@ const notify = async ({ doc, req, operation }: HookArgs) => {
       shippingAddress: doc.shippingAddress,
       SRL: doc.SRL,
       comment: doc.comment,
+      clientLocale: doc.clientLocale,
       promoCodeApplied: doc.promoCodeApplied,
       discount: doc.discount
     }

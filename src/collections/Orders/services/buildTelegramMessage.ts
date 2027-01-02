@@ -10,7 +10,7 @@ export const escapeHtml = (value: unknown): string =>
 export function buildTelegramMessage(
   order: CustomOrder,
 ) {
-  const { orderNumber, items, total, shippingAddress, paymentType, comment, SRL, promoCodeApplied, discount } = order
+  const { orderNumber, items, total, shippingAddress, paymentType, comment, SRL, promoCodeApplied, discount, clientLocale } = order
 
   const products = items
     ?.map((item: any, i: number) => {
@@ -40,7 +40,7 @@ export function buildTelegramMessage(
   return `
 <b>🛒 Новый заказ №${orderNumber}</b>
 
-👤 ${escapeHtml(shippingAddress?.name)}
+👤 ${escapeHtml(shippingAddress?.name)}${clientLocale ? ` [${clientLocale}]` : ''}
 📞 ${escapeHtml(phoneText)}
 📧 ${escapeHtml(shippingAddress?.email)}
 💰 ${paymentType === 'cash' ? 'Наличными' : `По перечислению \nSRL: ${escapeHtml(SRL)}`}

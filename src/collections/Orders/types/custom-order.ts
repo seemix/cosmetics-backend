@@ -35,6 +35,8 @@ export type CustomOrder = {
   status: 'pending' | 'backorder' | 'shipped' | 'cancelled'
   shippingAddress: ShippingAddress
   comment?: string
+  /** Мова сайту, якою клієнт оформив замовлення; у старих і створених в адмінці порожня. */
+  clientLocale?: 'ru' | 'ro' | null
   createdAt?: string
   updatedAt?: string
 }
